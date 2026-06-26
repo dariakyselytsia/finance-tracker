@@ -1,0 +1,81 @@
+# Finance tracker
+
+Money tracking for two people: each has a personal Ledger, and there is a shared one. All amounts are in Polish złoty (PLN).
+
+The UI is in Ukrainian, so each term also gives its UI label in parentheses.
+
+## Ledgers
+
+**Ledger** (Журнал):
+A record of Transactions. There are three: hers (`her`), his (`his`) and shared (`shared`). A personal Ledger is visible only to its owner. The shared Ledger is visible to both and holds only Shared expenses.
+_Avoid_: list, wallet, account
+
+**Shared expense** (Спільна витрата):
+An Expense in a personal Ledger that is marked as shared. It exists once, also appears in the shared Ledger, and counts in the statistics of both Ledgers. Income is never shared.
+_Avoid_: shared transaction, copy, duplicate
+
+**Transaction** (Транзакція):
+One record of money in PLN: an Expense or an Income, assigned to exactly one Category.
+_Avoid_: operation, entry, record
+
+**Expense** (Витрата):
+A Transaction that decreases money.
+_Avoid_: purchase, charge
+
+**Income** (Дохід):
+A Transaction that increases money, such as a salary or a refund.
+_Avoid_: receipt (that is a Receipt), inflow
+
+**Payer** (Платник):
+The person (`her` or `his`) who paid for a Shared expense. Always the owner of the personal Ledger the Expense lives in.
+_Avoid_: author, owner
+
+**Category** (Категорія):
+A group that Transactions are totalled by, such as "Groceries" or "Transport". Each Ledger has its own set of Categories, and each Category is either an expense or an income Category. Both people can see the names of all Categories, including those in personal Ledgers. A Category that has Transactions is archived instead of deleted: it can't be picked for new Transactions, but history keeps it.
+_Avoid_: tag, type
+
+**Other** (Інше):
+A special Category that every Ledger has and that can never be archived or deleted. Receipt lines that match no other Category go here.
+_Avoid_: uncategorized, unsorted
+
+**Category limit** (Ліміт категорії):
+The amount planned to be spent in one Category in a calendar month. Planned, not built yet.
+_Avoid_: budget (use only for the set of all limits)
+
+## Receipts
+
+**Receipt** (Чек):
+A scanned till receipt with a Store, a date and a total. It produces one Expense per "Ledger + Category" pair of its lines. It belongs to the person who scanned it. The other person sees the Store, date, total and the lines of Shared expenses, but not the personal lines.
+_Avoid_: invoice, bill
+
+**Store** (Магазин):
+The chain where the purchase was made, with a normalized name such as "Biedronka" or "Lidl", without the address or branch number.
+_Avoid_: shop location, seller
+
+**Receipt line** (Позиція чека):
+One line of a Receipt: the name as printed, quantity, unit price, total and Category. The total is always final, after all discounts. The model has no separate discounts.
+_Avoid_: product, item (Product is a future, generalized concept)
+
+**Generic name** (Загальна назва):
+A product name without the brand, in Ukrainian and Polish, such as «молоко» / «mleko». Receipt lines from different Receipts are compared by it.
+_Avoid_: brand, printed name
+
+**Pack size** (Фасування):
+How much product one unit of purchase holds, with a unit: pcs, g, kg, ml or l. For example 1 l or 500 g.
+_Avoid_: weight, volume
+
+**Comparable price** (Порівняльна ціна):
+The price of a Receipt line brought to 1 kg, 1 l or 1 pc, so different Pack sizes and Receipts can be compared.
+_Avoid_: unit price (that is the price printed on the Receipt)
+
+## Between us
+
+**Debt** (Борг):
+An amount one of the two owes the other, with a note and a date. It is either open or repaid. It is separate from Transactions and doesn't affect statistics.
+_Avoid_: loan, a "Debts" Category
+
+## Shopping
+
+**Shopping list** (Список покупок):
+A single list, shared by both, of things to buy. A separate feature, not connected to Ledgers.
+_Avoid_: "list" without qualification
