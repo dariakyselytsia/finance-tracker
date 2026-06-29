@@ -35,7 +35,8 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Firebase Auth with the Google provider. The `members/{uid}` documents for both people are created by hand in the console.
 - "Sign in" and "No access" screens (for a Google account not in `members`).
 - `firestore.rules`: everything denied by default, and a `me()` function that reads `get(/members/uid).who`.
-- Rules tests on the Firebase Emulator with `@firebase/rules-unit-testing` (free, local). Privacy is critical here, so rules tests start in this step and grow with every step after it.
+- Rules tests on the Firebase Emulator with `@firebase/rules-unit-testing` (free). Privacy is critical here, so rules tests start in this step and grow with every step after it. They run in CI before every deploy; running them locally needs Java 21.
+- The "No access" screen shows the account's UID with a copy button, which is what goes into `members/{uid}`.
 - **Done when:** you both sign in, and any other account sees "No access".
 
 ### 2. Categories

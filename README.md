@@ -17,11 +17,22 @@ npm run dev            # http://localhost:5173/finance-tracker/
 npm run build
 ```
 
+## Access
+Sign-in is with Google. Only accounts that have a `members/{uid}` document (`{ who: 'her' | 'his' }`) get in. These documents are created by hand in the Firebase console. Any other account sees a "No access" screen that shows its UID, ready to copy into the console.
+
 ## Firestore rules
 ```sh
-npx firebase-tools login
+npx firebase login
 npm run deploy:rules
 ```
+
+Rules tests run against the Firestore emulator, which needs Java 21:
+
+```sh
+npm run test:rules
+```
+
+CI runs them before every deploy, so a failing rules test blocks the deploy.
 
 ## Deploy
 Pushing to `main` triggers GitHub Actions ([deploy.yml](.github/workflows/deploy.yml)), which builds the site with the `VITE_FIREBASE_*` secrets and publishes it to GitHub Pages.
