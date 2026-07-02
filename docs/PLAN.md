@@ -48,6 +48,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - "+" form: Expense or Income, amount, date, Category, note.
 - Main screen: Ledger switch, month ← →, totals (expenses, income, difference), bars by Category, list of Transactions grouped by day.
 - Edit and delete.
+- Deleting a Category becomes possible only when it has no Transactions; otherwise the UI offers to archive it. Step 2 allows deleting any ordinary Category, because no Transactions exist yet.
 - Composite indexes for the "owner + date" and "shared + date" queries in `firestore.indexes.json`.
 - Unit tests (Vitest) for pure logic: money, totals, grouping.
 - **Done when:** a personal Ledger can be kept by hand, offline included.
