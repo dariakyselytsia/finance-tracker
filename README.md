@@ -20,10 +20,10 @@ npm run build
 ## Access
 Sign-in is with Google. Only accounts that have a `members/{uid}` document (`{ who: 'her' | 'his' }`) get in. These documents are created by hand in the Firebase console. Any other account sees a "No access" screen that shows its UID, ready to copy into the console.
 
-## Firestore rules
+## Firestore rules and indexes
 ```sh
 npx firebase login
-npm run deploy:rules
+npm run deploy:firestore
 ```
 
 Rules tests run against the Firestore emulator, which needs Java 21:

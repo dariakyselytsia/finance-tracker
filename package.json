@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "test:rules": "firebase emulators:exec --only firestore --project demo-finance-tracker \"vitest run tests/rules --no-file-parallelism\"",
-    "deploy:rules": "firebase deploy --only firestore:rules",
-    "test": "vitest run tests/unit"
+    "test": "vitest run tests/unit",
+    "deploy:firestore": "firebase deploy --only firestore"
   },
   "dependencies": {
     "firebase": "^13.2.0",

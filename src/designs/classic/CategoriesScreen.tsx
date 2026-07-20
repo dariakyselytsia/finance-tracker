@@ -16,6 +16,7 @@ import {
   renameCategory,
   setCategoryArchived,
 } from '../../data/categoryStore';
+import { categoryInUse } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
 import app from './App.module.css';
 import styles from './Categories.module.css';
@@ -36,6 +37,21 @@ export function CategoriesScreen({ db, who, categories }: Props) {
   // Writes apply locally at once; a rejection arrives later from the server.
   const write = (p: Promise<void>) =>
     p.catch((err: unknown) => setError(`Не вдалося зберегти: ${err instanceof Error ? err.message : String(err)}`));
+
+  // A Category with Transactions is archived instead; the check needs the server.
+  async function remove(c: Category) {
+    let used: boolean;
+    try {
+      used = await categoryInUse(db, who, c);
+    } catch {
+      setError('Щоб видалити Категорію, потрібен інтернет: треба перевірити, чи немає в ній Транзакцій.');
+      return;
+    }
+    if (!used) write(deleteCategory(db, c));
+    else if (confirm(`У «${c.name}» є Транзакції, тому її не можна видалити. Перенести в архів?`)) {
+      write(setCategoryArchived(db, c, true));
+    }
+  }
 
   return (
     <div className={styles.screen} data-ledger={ledger}>
@@ -72,7 +88,7 @@ export function CategoriesScreen({ db, who, categories }: Props) {
           onCreate={(name, order) => write(createCategory(db, ledger, kind, name, order))}
           onRename={(c, name) => write(renameCategory(db, c, name))}
           onArchive={(c, archived) => write(setCategoryArchived(db, c, archived))}
-          onDelete={(c) => write(deleteCategory(db, c))}
+          onDelete={(c) => void remove(c)}
         />
       ))}
     </div>
