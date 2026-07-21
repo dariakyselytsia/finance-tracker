@@ -16,7 +16,7 @@ import {
 import type { Category, CategoryKind } from './categories';
 import { monthRange, type Month } from './dates';
 import type { Transaction, TransactionDraft } from './transactions';
-import type { Person } from './types';
+import type { LedgerId, Person } from './types';
 
 function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } {
   // 'estimate' gives pending writes (offline) a local time instead of null.
@@ -35,10 +35,13 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
   };
 }
 
-/** Live Transactions of one person's personal Ledger for one month, newest first. */
+/**
+ * Live Transactions of one Ledger for one month, newest first. A personal Ledger
+ * includes its owner's Shared expenses; the shared Ledger holds both people's.
+ */
 export function subscribeMonth(
   db: Firestore,
-  owner: Person,
+  ledger: LedgerId,
   month: Month,
   onChange: (txs: Transaction[]) => void,
   onError: (err: Error) => void,
@@ -46,7 +49,7 @@ export function subscribeMonth(
   const [from, to] = monthRange(month);
   const q = query(
     collection(db, 'transactions'),
-    where('owner', '==', owner),
+    ledger === 'shared' ? where('shared', '==', true) : where('owner', '==', ledger),
     where('date', '>=', from),
     where('date', '<', to),
   );
@@ -69,16 +72,21 @@ export function createTransaction(db: Firestore, owner: Person, draft: Transacti
   return setDoc(doc(collection(db, 'transactions')), {
     owner,
     ...draft,
+    shared: draft.shared && draft.kind === 'expense',
     note: draft.note.trim(),
-    shared: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 }
 
+/**
+ * Rules compare values, so the other person may send the unchanged `kind` and
+ * `shared` along with the fields they are allowed to change.
+ */
 export function updateTransaction(db: Firestore, id: string, draft: TransactionDraft): Promise<void> {
   return updateDoc(doc(db, 'transactions', id), {
     ...draft,
+    shared: draft.shared && draft.kind === 'expense',
     note: draft.note.trim(),
     updatedAt: serverTimestamp(),
   });

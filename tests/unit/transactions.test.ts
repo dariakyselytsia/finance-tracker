@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expenseBreakdown, groupByDay, totals, type Transaction } from '../../src/data/transactions';
+import { expenseBreakdown, groupByDay, paidBy, totals, type Transaction } from '../../src/data/transactions';
 
 let n = 0;
 function tx(over: Partial<Transaction>): Transaction {
@@ -37,9 +37,28 @@ describe('expenseBreakdown', () => {
       tx({ kind: 'income', categoryId: 'salary', amount: 99999 }),
     ];
     expect(expenseBreakdown(list)).toEqual([
-      { categoryId: 'groceries', amount: 3000, share: 0.75 },
-      { categoryId: 'fun', amount: 1000, share: 0.25 },
+      { ledger: 'her', categoryId: 'groceries', amount: 3000, share: 0.75 },
+      { ledger: 'her', categoryId: 'fun', amount: 1000, share: 0.25 },
     ]);
+  });
+
+  it('keeps a personal and a shared Category with the same id apart', () => {
+    const list = [tx({ categoryId: 'groceries', amount: 1000 }), tx({ categoryId: 'groceries', shared: true, amount: 3000 })];
+    expect(expenseBreakdown(list).map((b) => `${b.ledger}/${b.categoryId}`)).toEqual([
+      'shared/groceries',
+      'her/groceries',
+    ]);
+  });
+});
+
+describe('paidBy', () => {
+  it('sums Shared expenses per Payer, ignoring personal ones', () => {
+    const list = [
+      tx({ shared: true, amount: 3000 }),
+      tx({ shared: true, owner: 'his', amount: 1200 }),
+      tx({ shared: false, amount: 99999 }),
+    ];
+    expect(paidBy(list)).toEqual({ her: 3000, his: 1200 });
   });
 });
 

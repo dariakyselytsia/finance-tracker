@@ -3,15 +3,19 @@ import { categoriesOf, type Category, type CategoryKind } from '../../data/categ
 import { isIsoDate, today } from '../../data/dates';
 import { amountInputValue, parseAmount } from '../../data/money';
 import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/transactions';
-import type { Person } from '../../data/types';
+import type { LedgerId, Person } from '../../data/types';
 import app from './App.module.css';
+import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
 
 interface Props {
+  /** The person using the app. */
   who: Person;
   categories: Category[];
   /** The Transaction being edited, or null for a new one. */
   transaction: Transaction | null;
+  /** A new Transaction starts as a Shared expense (opened from the shared Ledger). */
+  startShared: boolean;
   onSave: (draft: TransactionDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -19,18 +23,28 @@ interface Props {
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', income: 'Дохід' };
 
-export function TransactionSheet({ who, categories, transaction, onSave, onDelete, onClose }: Props) {
+export function TransactionSheet({ who, categories, transaction, startShared, onSave, onDelete, onClose }: Props) {
+  // The other person may edit a Shared expense, but not its kind, its sharing or its existence.
+  const isOwner = !transaction || transaction.owner === who;
+
   const [kind, setKind] = useState<CategoryKind>(transaction?.kind ?? 'expense');
+  const [shared, setShared] = useState(transaction?.shared ?? startShared);
   const [amount, setAmount] = useState(transaction ? amountInputValue(transaction.amount) : '');
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   const [date, setDate] = useState(transaction?.date ?? today());
   const [note, setNote] = useState(transaction?.note ?? '');
   const [tried, setTried] = useState(false);
 
+  const isShared = shared && kind === 'expense';
+  const ledger: LedgerId = isShared ? 'shared' : who;
+
   // Archived Categories can't be picked, but an edited Transaction keeps its own.
-  const choices = categoriesOf(categories, who, kind).filter(
-    (c) => !c.archived || (transaction && c.id === transaction.categoryId && kind === transaction.kind),
-  );
+  const keepsOwn = (c: Category) =>
+    transaction !== null &&
+    c.id === transaction.categoryId &&
+    kind === transaction.kind &&
+    isShared === transaction.shared;
+  const choices = categoriesOf(categories, ledger, kind).filter((c) => !c.archived || keepsOwn(c));
 
   const parsed = parseAmount(amount);
   const problems = {
@@ -55,44 +69,85 @@ export function TransactionSheet({ who, categories, transaction, onSave, onDelet
     e.preventDefault();
     setTried(true);
     if (!valid || parsed === null) return;
-    onSave({ kind, amount: parsed, date, categoryId, note });
+    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, note });
+  }
+
+  /** Keeps the picked Category when the new set has the same id (the defaults do). */
+  function keepCategoryIfIn(nextLedger: LedgerId, nextKind: CategoryKind) {
+    if (!categoriesOf(categories, nextLedger, nextKind).some((c) => c.id === categoryId && !c.archived)) {
+      setCategoryId('');
+    }
   }
 
   function switchKind(k: CategoryKind) {
     setKind(k);
-    if (!categoriesOf(categories, who, k).some((c) => c.id === categoryId)) setCategoryId('');
+    keepCategoryIfIn(shared && k === 'expense' ? 'shared' : who, k);
   }
+
+  function toggleShared() {
+    setShared(!shared);
+    keepCategoryIfIn(!shared ? 'shared' : who, kind);
+  }
+
+  const title = transaction ? 'Редагувати Транзакцію' : 'Нова Транзакція';
 
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <div
         className={`${app.card} ${styles.sheet}`}
-        data-ledger={who}
+        data-ledger={ledger}
         role="dialog"
         aria-modal="true"
-        aria-label={transaction ? 'Редагувати Транзакцію' : 'Нова Транзакція'}
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <form onSubmit={submit} className={styles.form} noValidate>
           <div className={styles.head}>
-            <div className={styles.segmented} role="radiogroup" aria-label="Тип">
-              {(['expense', 'income'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k}
-                  className={styles.segment}
-                  onClick={() => switchKind(k)}
-                >
-                  {KIND_LABELS[k]}
-                </button>
-              ))}
-            </div>
+            {isOwner ? (
+              <div className={styles.segmented} role="radiogroup" aria-label="Тип">
+                {(['expense', 'income'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    className={styles.segment}
+                    onClick={() => switchKind(k)}
+                  >
+                    {KIND_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.payer}>
+                Спільна витрата · {transaction && PERSON_MARK[transaction.owner]}{' '}
+                {transaction?.owner === 'her' ? 'платила' : 'платив'}
+              </p>
+            )}
             <button type="button" className={styles.close} aria-label="Закрити" onClick={onClose}>
               ×
             </button>
           </div>
+
+          {isOwner && kind === 'expense' && (
+            <button
+              type="button"
+              className={styles.toggle}
+              role="switch"
+              aria-checked={isShared}
+              onClick={toggleShared}
+            >
+              <span className={styles.toggleTrack} aria-hidden="true">
+                <span className={styles.toggleThumb} />
+              </span>
+              <span>
+                Спільна витрата
+                <span className={styles.toggleHint}>
+                  {isShared ? 'видно обом, Категорії зі спільного Журналу' : 'тільки в моєму Журналі'}
+                </span>
+              </span>
+            </button>
+          )}
 
           <label className={styles.amountField}>
             <span className={styles.label}>Сума</span>
@@ -113,7 +168,7 @@ export function TransactionSheet({ who, categories, transaction, onSave, onDelet
           </label>
 
           <fieldset className={styles.fieldset}>
-            <legend className={styles.label}>Категорія</legend>
+            <legend className={styles.label}>Категорія{isShared ? ' (спільна)' : ''}</legend>
             <div className={styles.chips} role="radiogroup" aria-label="Категорія">
               {choices.map((c) => (
                 <button
@@ -155,7 +210,7 @@ export function TransactionSheet({ who, categories, transaction, onSave, onDelet
           </div>
 
           <div className={styles.actions}>
-            {transaction && (
+            {transaction && isOwner && (
               <button
                 type="button"
                 className={`${app.button} ${styles.delete}`}
