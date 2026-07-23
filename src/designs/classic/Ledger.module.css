@@ -205,6 +205,17 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 12px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bar:hover .fill {
+  filter: brightness(0.92);
 }
 
 .barName {

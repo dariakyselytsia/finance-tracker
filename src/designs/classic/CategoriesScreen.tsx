@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useCallback, useId, useState, type FormEvent } from 'react';
 import type { Firestore } from 'firebase/firestore';
 import {
   LEDGER_KINDS,
@@ -17,6 +17,7 @@ import {
   setCategoryArchived,
 } from '../../data/categoryStore';
 import { categoryInUse } from '../../data/transactionStore';
+import { CategorySheet } from './CategorySheet';
 import type { LedgerId, Person } from '../../data/types';
 import app from './App.module.css';
 import styles from './Categories.module.css';
@@ -33,6 +34,10 @@ interface Props {
 export function CategoriesScreen({ db, who, categories }: Props) {
   const [ledger, setLedger] = useState<LedgerId>(who);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ ledger: LedgerId; id: string } | null>(null);
+  // Looked up on every render, so a rename shows in the open sheet.
+  const openCategory = open && categories.find((c) => c.ledger === open.ledger && c.id === open.id);
+  const closeSheet = useCallback(() => setOpen(null), []);
 
   // Writes apply locally at once; a rejection arrives later from the server.
   const write = (p: Promise<void>) =>
@@ -85,12 +90,24 @@ export function CategoriesScreen({ db, who, categories }: Props) {
           ledger={ledger}
           kind={kind}
           all={categories}
-          onCreate={(name, order) => write(createCategory(db, ledger, kind, name, order))}
+          onCreate={(name, order) => write(createCategory(db, ledger, kind, name, order).saved)}
           onRename={(c, name) => write(renameCategory(db, c, name))}
           onArchive={(c, archived) => write(setCategoryArchived(db, c, archived))}
           onDelete={(c) => void remove(c)}
+          onOpen={(c) => setOpen({ ledger: c.ledger, id: c.id })}
         />
       ))}
+
+      {openCategory && (
+        <CategorySheet
+          db={db}
+          who={who}
+          category={openCategory}
+          categories={categories}
+          onClose={closeSheet}
+          onError={setError}
+        />
+      )}
     </div>
   );
 }
@@ -103,9 +120,10 @@ interface SectionProps {
   onRename: (c: Category, name: string) => void;
   onArchive: (c: Category, archived: boolean) => void;
   onDelete: (c: Category) => void;
+  onOpen: (c: Category) => void;
 }
 
-function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelete }: SectionProps) {
+function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelete, onOpen }: SectionProps) {
   const siblings = categoriesOf(all, ledger, kind);
   const active = siblings.filter((c) => !c.archived);
   const archived = siblings.filter((c) => c.archived);
@@ -122,6 +140,7 @@ function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelet
             onRename={onRename}
             onArchive={onArchive}
             onDelete={onDelete}
+            onOpen={onOpen}
           />
         ))}
       </ul>
@@ -144,6 +163,7 @@ function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelet
                 onRename={onRename}
                 onArchive={onArchive}
                 onDelete={onDelete}
+                onOpen={onOpen}
               />
             ))}
           </ul>
@@ -159,9 +179,10 @@ interface RowProps {
   onRename: (c: Category, name: string) => void;
   onArchive: (c: Category, archived: boolean) => void;
   onDelete: (c: Category) => void;
+  onOpen: (c: Category) => void;
 }
 
-function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete }: RowProps) {
+function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onOpen }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.name);
   const problem = editing ? nameProblem(draft, siblings, c.id) : null;
@@ -201,7 +222,14 @@ function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete }: R
 
   return (
     <li className={styles.row} data-archived={c.archived}>
-      <span className={styles.name}>{c.name}</span>
+      <button
+        type="button"
+        className={styles.name}
+        title="Транзакції цієї Категорії"
+        onClick={() => onOpen(c)}
+      >
+        {c.name}
+      </button>
       {c.isOther ? (
         <span className={styles.badge} title="Сюди потрапляє все, для чого немає Категорії. Її не можна змінити.">
           завжди є

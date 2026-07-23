@@ -82,20 +82,20 @@ function clean(name: string): string {
 // Writes are fire-and-forget on purpose: with the offline cache, the promise
 // resolves only once the server confirms, but the change is visible at once.
 
+/**
+ * The id is known at once, so Transactions can be moved into the new Category
+ * before the server confirms it (writes reach the server in order).
+ */
 export function createCategory(
   db: Firestore,
   ledger: LedgerId,
   kind: CategoryKind,
   name: string,
   order: number,
-): Promise<void> {
-  return setDoc(doc(collection(db, 'ledgers', ledger, 'categories')), {
-    name: clean(name),
-    kind,
-    archived: false,
-    isOther: false,
-    order,
-  });
+): { id: string; saved: Promise<void> } {
+  const ref = doc(collection(db, 'ledgers', ledger, 'categories'));
+  const saved = setDoc(ref, { name: clean(name), kind, archived: false, isOther: false, order });
+  return { id: ref.id, saved };
 }
 
 export function renameCategory(db: Firestore, c: Category, name: string): Promise<void> {

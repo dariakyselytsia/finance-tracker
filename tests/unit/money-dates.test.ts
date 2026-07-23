@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amountInputValue, formatMoney, parseAmount } from '../../src/data/money';
-import { addMonths, dayLabel, isIsoDate, monthLabel, monthRange } from '../../src/data/dates';
+import { addMonths, dateLabel, dayLabel, isIsoDate, monthLabel, monthRange } from '../../src/data/dates';
 
 // Intl uses a narrow no-break space as the group separator; compare with plain spaces.
 const plain = (s: string) => s.replace(/[  ]/g, ' ');
@@ -70,5 +70,11 @@ describe('isIsoDate', () => {
     expect(isIsoDate('2026-02-28')).toBe(true);
     expect(isIsoDate('2026-02-30')).toBe(false);
     expect(isIsoDate('2026-2-3')).toBe(false);
+  });
+});
+
+describe('dateLabel', () => {
+  it('gives day, month and year', () => {
+    expect(dateLabel('2026-12-06')).toBe('6 грудня 2026');
   });
 });
