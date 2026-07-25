@@ -15,6 +15,8 @@ export interface Transaction {
   /** A Shared expense: also shown in the shared Ledger, paid by `owner`. Never income. */
   shared: boolean;
   note: string;
+  /** Set when the Expense was made from a Receipt; it then changes only through the Receipt. */
+  receiptId: string | null;
   /** Written locally but not yet confirmed by the server (e.g. offline). */
   pending: boolean;
 }

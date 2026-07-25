@@ -12,6 +12,7 @@ function tx(over: Partial<Transaction>): Transaction {
     categoryId: 'groceries',
     shared: false,
     note: '',
+    receiptId: null,
     pending: false,
     ...over,
   };

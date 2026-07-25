@@ -86,6 +86,15 @@
   cursor: pointer;
 }
 
+.locked {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .payer {
   margin: 0;
   font-family: var(--font-mono);
@@ -213,6 +222,10 @@
   color: var(--ink);
   font-size: 15px;
   cursor: pointer;
+}
+.chip:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .chip[aria-checked='true'] {
   border-color: var(--accent);
