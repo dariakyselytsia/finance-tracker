@@ -45,7 +45,7 @@ _Avoid_: budget (use only for the set of all limits)
 ## Receipts
 
 **Receipt** (Чек):
-A scanned till receipt with a Store, a date and a total. It produces one Expense per "Ledger + Category" pair of its lines. It belongs to the person who scanned it. The other person sees the Store, date, total and the lines of Shared expenses, but not the personal lines.
+A scanned till receipt with a Store, a date and a total: the final amount paid, Deposits included. It produces one Expense per "Ledger + Category" pair of its lines. It belongs to the person who scanned it. The other person sees the Store, date, total and the lines of Shared expenses, but not the personal lines.
 _Avoid_: invoice, bill
 
 **Store** (Магазин):
@@ -53,7 +53,7 @@ The chain where the purchase was made, with a normalized name such as "Biedronka
 _Avoid_: shop location, seller
 
 **Receipt line** (Позиція чека):
-One line of a Receipt: the name as printed, quantity, unit price, total and Category. The total is always final, after all discounts. The model has no separate discounts.
+One line of a Receipt: the name as printed, quantity, unit price, total and Category. The total is always final, after all discounts. The model has no separate discounts. A deposit line becomes a Deposit, not part of an Expense.
 _Avoid_: product, item (Product is a future, generalized concept)
 
 **Generic name** (Загальна назва):
@@ -67,6 +67,10 @@ _Avoid_: weight, volume
 **Comparable price** (Порівняльна ціна):
 The price of a Receipt line brought to 1 kg, 1 l or 1 pc, so different Pack sizes and Receipts can be compared.
 _Avoid_: unit price (that is the price printed on the Receipt)
+
+**Deposit** (Кауція):
+Money paid on a Receipt for returnable packaging (Polish "kaucja", "opakowanie zwrotne"), held until the packaging is returned. It is either awaiting return or returned. One Deposit per Receipt and Ledger. It is not an Expense and doesn't affect statistics. A shared Deposit can be marked returned by either person.
+_Avoid_: expense, bottle tax, «тара»
 
 ## Between us
 

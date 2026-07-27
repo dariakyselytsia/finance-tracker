@@ -78,6 +78,13 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Saving writes the Receipt, its lines and its Expenses in one `writeBatch`.
 - **Done when:** a real Biedronka or Lidl receipt turns into the right Expenses.
 
+### 6b. Deposits
+- Gemini marks deposit lines ("Kaucja", "Opakowanie zwrotne", "Tara zwrotna"/"zastawna"); they become one Deposit per Receipt and Ledger instead of Expenses. SUMA is the final amount paid, Deposits included.
+- Gemini also reads each line's unit price and discount; the review flags lines where quantity × unit price − discount ≠ total, which catches misread digits.
+- `deposits/{id}`: `owner, shared, amount, store, date, receiptId, status: 'open'|'returned', returnedAt, returnedBy, createdAt`. Visible like Transactions; a shared Deposit can be marked returned (or back) by either person.
+- The Ledger shows the total awaiting return; the Deposits sheet marks one or several as returned.
+- Later: recognise "Zwrot kaucji" on a following Receipt and offer to close open Deposits.
+
 ### 7. Viewing and editing a Receipt
 - An Expense from a Receipt opens its Receipt. The owner edits lines, and the Expenses are recomputed. Deleting a Receipt deletes all its Expenses.
 - The other person sees the Store, date, total and shared lines, and can edit only the note.

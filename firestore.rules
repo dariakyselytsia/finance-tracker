@@ -187,7 +187,7 @@ service cloud.firestore {
 
     function validLine(d) {
       return d.keys().hasOnly(['owner', 'shared', 'rawName', 'nameUk', 'namePl', 'qty', 'qtyUnit',
-                                'packAmount', 'packUnit', 'total', 'categoryId',
+                                'packAmount', 'packUnit', 'total', 'deposit', 'categoryId',
                                 'comparablePrice', 'comparableUnit'])
         && d.keys().hasAll(['owner', 'shared', 'rawName', 'nameUk', 'namePl', 'qty', 'qtyUnit',
                             'packAmount', 'packUnit', 'total', 'categoryId',
@@ -201,9 +201,52 @@ service cloud.firestore {
         && (d.packAmount == null || (d.packAmount is number && d.packAmount > 0))
         && (d.packUnit == null || d.packUnit in ['g', 'kg', 'ml', 'l', 'pcs'])
         && d.total is int && d.total >= 0 && d.total <= 100000000
+        // Older lines (before Deposits) have no flag.
+        && (d.get('deposit', false) is bool)
         && d.categoryId is string
         && (d.comparablePrice == null || d.comparablePrice is int)
         && (d.comparableUnit == null || d.comparableUnit in ['kg', 'l', 'pcs']);
+    }
+
+    // A Deposit (kaucja) waits for its packaging to be returned. Visible like a
+    // Transaction; a shared one can be marked returned, or back, by either person.
+    match /deposits/{depositId} {
+      allow read: if isMember()
+        && (resource.data.owner == me() || resource.data.shared == true);
+      allow create: if isMember()
+        && request.resource.data.owner == me()
+        && validDeposit(request.resource.data)
+        && request.resource.data.status == 'open'
+        && request.resource.data.returnedAt == null
+        && request.resource.data.returnedBy == null
+        && fromOwnReceipt(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember()
+        && (resource.data.owner == me() || resource.data.shared == true)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'returnedAt', 'returnedBy'])
+        && validDeposit(request.resource.data)
+        && (request.resource.data.status == 'returned'
+              ? (request.resource.data.returnedBy == me()
+                 && request.resource.data.returnedAt == request.time)
+              : (request.resource.data.returnedBy == null
+                 && request.resource.data.returnedAt == null));
+      allow delete: if isMember() && resource.data.owner == me();
+    }
+
+    function validDeposit(d) {
+      return d.keys().hasOnly(['owner', 'shared', 'amount', 'store', 'date', 'receiptId', 'status',
+                                'returnedAt', 'returnedBy', 'createdAt'])
+        && d.keys().hasAll(['owner', 'shared', 'amount', 'store', 'date', 'status',
+                            'returnedAt', 'returnedBy', 'createdAt'])
+        && d.shared is bool
+        && d.amount is int && d.amount > 0 && d.amount <= 100000000
+        && d.store is string && d.store.size() <= 60
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (d.get('receiptId', null) == null || d.receiptId is string)
+        && d.status in ['open', 'returned']
+        && (d.returnedAt == null || d.returnedAt is timestamp)
+        && (d.returnedBy == null || d.returnedBy in ['her', 'his']);
     }
 
     // Everything not matched above is denied.
