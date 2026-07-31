@@ -21,6 +21,8 @@ export const LINE_NAME_MAX = 120;
 export interface ReceiptLineDraft {
   /** Stable React key; not stored. */
   key: string;
+  /** Firestore id of a line already saved, or null for a new one. */
+  id: string | null;
   rawName: string;
   nameUk: string;
   namePl: string;
@@ -78,6 +80,7 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | null =>
 export function emptyLine(ledger: LedgerId): ReceiptLineDraft {
   return {
     key: newLineKey(),
+    id: null,
     rawName: '',
     nameUk: '',
     namePl: '',
@@ -120,6 +123,7 @@ export function draftFromModel(raw: ModelReceipt, ledger: LedgerId, categories: 
     const unitPrice = positive(l.unitPrice);
     return {
       key: newLineKey(),
+      id: null,
       rawName,
       nameUk: text(l.nameUk, LINE_NAME_MAX).toLocaleLowerCase('uk') || rawName.toLocaleLowerCase('uk'),
       namePl: text(l.namePl, LINE_NAME_MAX).toLocaleLowerCase('pl') || rawName.toLocaleLowerCase('pl'),
@@ -235,4 +239,56 @@ export function moveLine(
 /** The other Ledger a line can go to, for the person scanning. */
 export function otherLedger(ledger: LedgerId, who: Person): LedgerId {
   return ledger === 'shared' ? who : 'shared';
+}
+
+/** What a saved Receipt already has, as far as re-saving it is concerned. */
+export interface SavedReceipt {
+  id: string;
+  store: string;
+  lineIds: string[];
+  transactions: { id: string; ledger: LedgerId; categoryId: string; note: string }[];
+  deposits: { id: string; ledger: LedgerId; amount: Grosze }[];
+}
+
+export interface ReceiptPlan {
+  lineIdsToDelete: string[];
+  transactionIdsToDelete: string[];
+  transactionsToCreate: (ReceiptExpense & { note: string })[];
+  depositIdsToDelete: string[];
+  depositsToCreate: ReceiptDeposit[];
+}
+
+/**
+ * What to write when a Receipt is saved, new or edited. Expenses from a
+ * Receipt only take note edits directly, so they are re-created; a note the
+ * person changed carries over to the Expense with the same Ledger and Category.
+ * A Deposit whose Ledger and amount stay the same is kept, so it stays returned.
+ */
+export function planReceiptSave(draft: ReceiptDraft, saved: SavedReceipt | null): ReceiptPlan {
+  const store = draft.store.trim();
+  const keptLines = new Set(draft.lines.map((l) => l.id).filter((id): id is string => id !== null));
+  const oldNote = (e: ReceiptExpense) =>
+    saved?.transactions.find((t) => t.ledger === e.ledger && t.categoryId === e.categoryId)?.note;
+
+  const transactionsToCreate = receiptExpenses(draft.lines).map((e) => {
+    const note = oldNote(e);
+    // A note that was just the old Store name follows the Store.
+    return { ...e, note: note === undefined || note === saved?.store ? store : note };
+  });
+
+  const depositsToCreate: ReceiptDeposit[] = [];
+  const keptDeposits = new Set<string>();
+  for (const d of receiptDeposits(draft.lines)) {
+    const same = saved?.deposits.find((s) => s.ledger === d.ledger && s.amount === d.amount && !keptDeposits.has(s.id));
+    if (same) keptDeposits.add(same.id);
+    else depositsToCreate.push(d);
+  }
+
+  return {
+    lineIdsToDelete: (saved?.lineIds ?? []).filter((id) => !keptLines.has(id)),
+    transactionIdsToDelete: (saved?.transactions ?? []).map((t) => t.id),
+    transactionsToCreate,
+    depositIdsToDelete: (saved?.deposits ?? []).filter((d) => !keptDeposits.has(d.id)).map((d) => d.id),
+    depositsToCreate,
+  };
 }
