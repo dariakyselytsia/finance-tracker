@@ -8,12 +8,15 @@ import { useStoredChoice } from '../../hooks/useStoredChoice';
 import type { Person } from '../../data/types';
 import { Card } from './Card';
 import { CategoriesScreen } from './CategoriesScreen';
+import { DebtsScreen } from './DebtsScreen';
+import { PageHeader } from './PageHeader';
+import { PERSON_MARK } from './people';
 import { LedgerScreen } from './LedgerScreen';
 import styles from './App.module.css';
 
-type Screen = 'ledger' | 'categories';
-const SCREENS: readonly Screen[] = ['ledger', 'categories'];
-const SCREEN_LABELS: Record<Screen, string> = { ledger: 'Журнал', categories: 'Категорії' };
+type Screen = 'ledger' | 'categories' | 'debts';
+const SCREENS: readonly Screen[] = ['ledger', 'categories', 'debts'];
+const SCREEN_LABELS: Record<Screen, string> = { ledger: 'Журнал', categories: 'Категорії', debts: 'Борги' };
 
 export function MemberApp({
   firebaseApp,
@@ -32,6 +35,31 @@ export function MemberApp({
 
   return (
     <>
+      <PageHeader
+        actions={
+          <div className={styles.accountWrap} data-ledger={who}>
+            <button
+              type="button"
+              className={styles.account}
+              aria-expanded={menuOpen}
+              aria-label="Акаунт"
+              onClick={() => setMenuOpen((o) => !o)}
+              title={user.email ?? undefined}
+            >
+              {PERSON_MARK[who]}
+            </button>
+            {menuOpen && (
+              <div className={styles.menu}>
+                <span className={styles.menuEmail}>{user.email}</span>
+                <button type="button" className={styles.button} onClick={() => void signOutUser()}>
+                  Вийти
+                </button>
+              </div>
+            )}
+          </div>
+        }
+      />
+
       <nav className={styles.nav} aria-label="Розділи" data-ledger={who}>
         <div className={styles.tabs} role="tablist">
           {SCREENS.map((s) => (
@@ -47,23 +75,6 @@ export function MemberApp({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className={styles.account}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-          title={user.email ?? undefined}
-        >
-          {who === 'her' ? '♡' : '✧'}
-        </button>
-        {menuOpen && (
-          <div className={styles.menu}>
-            <span className={styles.menuEmail}>{user.email}</span>
-            <button type="button" className={styles.button} onClick={() => void signOutUser()}>
-              Вийти
-            </button>
-          </div>
-        )}
       </nav>
 
       {categories.status === 'error' ? (
@@ -74,6 +85,8 @@ export function MemberApp({
         <p className={styles.muted}>завантаження…</p>
       ) : screen === 'categories' ? (
         <CategoriesScreen db={db} who={who} categories={categories.categories} />
+      ) : screen === 'debts' ? (
+        <DebtsScreen db={db} who={who} />
       ) : (
         <LedgerScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
       )}
