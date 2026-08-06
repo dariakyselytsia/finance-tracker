@@ -10,13 +10,19 @@ import { Card } from './Card';
 import { CategoriesScreen } from './CategoriesScreen';
 import { DebtsScreen } from './DebtsScreen';
 import { PageHeader } from './PageHeader';
+import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
 import { LedgerScreen } from './LedgerScreen';
 import styles from './App.module.css';
 
-type Screen = 'ledger' | 'categories' | 'debts';
-const SCREENS: readonly Screen[] = ['ledger', 'categories', 'debts'];
-const SCREEN_LABELS: Record<Screen, string> = { ledger: 'Журнал', categories: 'Категорії', debts: 'Борги' };
+type Screen = 'ledger' | 'categories' | 'debts' | 'shopping';
+const SCREENS: readonly Screen[] = ['ledger', 'shopping', 'debts', 'categories'];
+const SCREEN_LABELS: Record<Screen, string> = {
+  ledger: 'Журнал',
+  categories: 'Категорії',
+  debts: 'Борги',
+  shopping: 'Покупки',
+};
 
 export function MemberApp({
   firebaseApp,
@@ -85,6 +91,8 @@ export function MemberApp({
         <p className={styles.muted}>завантаження…</p>
       ) : screen === 'categories' ? (
         <CategoriesScreen db={db} who={who} categories={categories.categories} />
+      ) : screen === 'shopping' ? (
+        <ShoppingScreen db={db} />
       ) : screen === 'debts' ? (
         <DebtsScreen db={db} who={who} />
       ) : (

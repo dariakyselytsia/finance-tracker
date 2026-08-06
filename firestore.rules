@@ -290,6 +290,28 @@ service cloud.firestore {
         && (d.repaidAt == null || d.repaidAt is timestamp);
     }
 
+    // The one Shopping list, shared by both: either person adds, ticks off,
+    // edits and removes items.
+    match /shopping/{itemId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && validItem(request.resource.data)
+        && request.resource.data.done == false
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember()
+        && validItem(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'qty', 'done']);
+      allow delete: if isMember();
+    }
+
+    function validItem(d) {
+      return d.keys().hasOnly(['text', 'qty', 'done', 'createdAt'])
+        && d.keys().hasAll(['text', 'qty', 'done', 'createdAt'])
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 100
+        && d.qty is string && d.qty.size() <= 20
+        && d.done is bool;
+    }
+
     // Everything not matched above is denied.
   }
 }
