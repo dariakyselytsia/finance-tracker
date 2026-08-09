@@ -168,9 +168,13 @@ service cloud.firestore {
       match /lines/{lineId} {
         allow read: if isMember()
           && (resource.data.owner == me() || resource.data.shared == true);
+        // A shared line only on a Receipt marked as having shared lines, so
+        // the other person never sees a line of a Receipt they can't open.
         allow create, update: if isMember()
           && request.resource.data.owner == me()
           && getAfter(/databases/$(database)/documents/receipts/$(receiptId)).data.owner == me()
+          && (!request.resource.data.shared
+              || getAfter(/databases/$(database)/documents/receipts/$(receiptId)).data.hasShared == true)
           && validLine(request.resource.data);
         allow delete: if isMember() && resource.data.owner == me();
       }

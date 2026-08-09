@@ -1,7 +1,6 @@
 // Loaded only when someone scans a Receipt, so the AI SDK stays out of the main bundle.
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type AI, type Part } from 'firebase/ai';
 import type { FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { categoriesOf, OTHER_ID, type Category } from './categories';
 import type { PreparedImage } from './image';
 import { draftFromModel, PACK_UNITS, QTY_UNITS, type ModelReceipt, type ReceiptDraft } from './receipts';
@@ -15,22 +14,6 @@ import type { LedgerId } from './types';
 export const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const;
 
 let ai: AI | null = null;
-
-/**
- * Firebase AI Logic only answers requests carrying an App Check token, which
- * proves they come from this site. The attestation is Google Cloud Fraud
- * Defense (formerly reCAPTCHA Enterprise): invisible, and free up to 10 000
- * assessments a month without billing. For local testing,
- * VITE_APPCHECK_DEBUG_TOKEN is a debug token registered in the console.
- */
-function ensureAppCheck(app: FirebaseApp): void {
-  if (ai) return;
-  const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-  const debugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
-  if (!siteKey) throw new Error('Не налаштовано App Check (VITE_RECAPTCHA_SITE_KEY).');
-  if (debugToken) (self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
-  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
-}
 
 function schema(categoryIds: string[]) {
   return Schema.object({
@@ -89,7 +72,8 @@ export async function scanReceipt(
   ledger: LedgerId,
   allCategories: readonly Category[],
 ): Promise<ReceiptDraft> {
-  ensureAppCheck(app);
+  // Firebase AI Logic only answers requests with an App Check token (see firebase.ts).
+  if (!import.meta.env.VITE_RECAPTCHA_SITE_KEY) throw new Error('Не налаштовано App Check (VITE_RECAPTCHA_SITE_KEY).');
   ai ??= getAI(app, { backend: new GoogleAIBackend() });
   const categories = categoriesOf(allCategories, ledger, 'expense').filter((c) => !c.archived);
   const ids = categories.map((c) => c.id);

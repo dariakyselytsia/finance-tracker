@@ -112,6 +112,10 @@ describe('saving a Receipt', () => {
   it('is denied to strangers', async () => {
     await assertFails(saveReceipt(as(STRANGER), 'r6'));
   });
+
+  it('allows shared lines only on a Receipt marked as having them', async () => {
+    await assertFails(saveReceipt(as(HER), 'r7', { receipt: { hasShared: false } }));
+  });
 });
 
 describe('seeing a Receipt', () => {

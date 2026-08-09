@@ -11,5 +11,5 @@ The main requirement is that the app is completely free. So it is a static site 
 ## Consequences
 
 - The Firebase project is not linked to billing. So Gemini is limited to the free tier, but no money can be charged even if the quota is abused.
-- Firebase AI Logic enforces App Check (the console turns it on for projects set up since July 2026), so every Gemini request carries an App Check token. The attestation is Google Cloud Fraud Defense (formerly reCAPTCHA Enterprise), free up to 10 000 assessments a month without billing; tokens live a day, so two people use a few dozen a month. reCAPTCHA Classic (v3) was rejected as deprecated.
+- Firebase AI Logic enforces App Check (the console turns it on for projects set up since July 2026), so every request carries an App Check token; App Check starts with the app, so Firestore requests carry one too and Firestore can enforce it as well. The attestation is Google Cloud Fraud Defense (formerly reCAPTCHA Enterprise), free up to 10 000 assessments a month without billing; tokens live a day, so two people use a few dozen a month. reCAPTCHA Classic (v3) was rejected as deprecated.
 - Receipt photos are not stored, because Cloud Storage needs the Blaze plan.
