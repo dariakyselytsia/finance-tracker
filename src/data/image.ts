@@ -31,5 +31,9 @@ export async function prepareImage(file: Blob, maxSide = 1600, quality = 0.85): 
     reader.onerror = () => reject(reader.error ?? new Error('Не вдалося прочитати фото'));
     reader.readAsDataURL(blob);
   });
-  return { base64: dataUrl.slice(dataUrl.indexOf(',') + 1), mimeType: 'image/jpeg', previewUrl: URL.createObjectURL(blob) };
+  return {
+    base64: dataUrl.slice(dataUrl.indexOf(',') + 1),
+    mimeType: 'image/jpeg',
+    previewUrl: URL.createObjectURL(blob),
+  };
 }

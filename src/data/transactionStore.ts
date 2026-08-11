@@ -7,8 +7,6 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
-  setDoc,
-  updateDoc,
   where,
   writeBatch,
   type Firestore,
@@ -16,6 +14,8 @@ import {
 } from 'firebase/firestore';
 import type { Category, CategoryKind } from './categories';
 import { monthRange, type Month } from './dates';
+import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
+import { linkedDebtId, owedFor, SPLITS, type Split } from './split';
 import type { Transaction, TransactionDraft } from './transactions';
 import type { LedgerId, Person } from './types';
 
@@ -30,6 +30,7 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
     date: String(v.date),
     categoryId: String(v.categoryId),
     shared: Boolean(v.shared),
+    split: (SPLITS as readonly string[]).includes(v.split) && v.shared ? (v.split as Split) : 'none',
     note: String(v.note ?? ''),
     receiptId: typeof v.receiptId === 'string' ? v.receiptId : null,
     pending: d.metadata.hasPendingWrites,
@@ -70,32 +71,59 @@ export function subscribeMonth(
 // Writes resolve only when the server confirms, which never happens offline,
 // so callers don't wait for them: the local cache shows the change at once.
 
-export function createTransaction(db: Firestore, owner: Person, draft: TransactionDraft): Promise<void> {
-  return setDoc(doc(collection(db, 'transactions')), {
-    owner,
-    ...draft,
-    shared: draft.shared && draft.kind === 'expense',
-    note: draft.note.trim(),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+/** Only an expense can be shared, and only a Shared expense can be split. */
+function normalize(draft: TransactionDraft) {
+  const shared = draft.shared && draft.kind === 'expense';
+  return { ...draft, shared, split: shared ? draft.split : 'none', note: draft.note.trim() };
 }
 
 /**
- * Rules compare values, so the other person may send the unchanged `kind` and
- * `shared` along with the fields they are allowed to change.
+ * Saves a Transaction, new or edited, and keeps the Debt its Split creates in
+ * step: one batch, so they never disagree. Only the Payer (the owner) touches
+ * that Debt; the other person never changes what a split Expense is owed.
+ * `warning` is set when the Debt couldn't be checked (offline, not cached);
+ * `saved` resolves once the server confirms, which offline is only later.
  */
-export function updateTransaction(db: Firestore, id: string, draft: TransactionDraft): Promise<void> {
-  return updateDoc(doc(db, 'transactions', id), {
-    ...draft,
-    shared: draft.shared && draft.kind === 'expense',
-    note: draft.note.trim(),
-    updatedAt: serverTimestamp(),
-  });
+export async function saveTransaction(
+  db: Firestore,
+  who: Person,
+  existing: Transaction | null,
+  draft: TransactionDraft,
+  debtNote: string,
+): Promise<{ warning: string | null; saved: Promise<void> }> {
+  const d = normalize(draft);
+  const ref = existing ? doc(db, 'transactions', existing.id) : doc(collection(db, 'transactions'));
+  const batch = writeBatch(db);
+  if (existing) batch.update(ref, { ...d, updatedAt: serverTimestamp() });
+  else batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+
+  let warning: string | null = null;
+  const isPayer = !existing || existing.owner === who;
+  const touchesDebt = isPayer && (d.split !== 'none' || (existing !== null && existing.split !== 'none'));
+  if (touchesDebt) {
+    const dref = debtRef(db, linkedDebtId.transaction(ref.id));
+    const debt = existing ? await readLinkedDebt(dref) : null;
+    if (debt === undefined) warning = 'Борг за цю витрату оновиться, коли буде інтернет: зміни її ще раз онлайн.';
+    else
+      syncLinkedDebt(batch, dref, debt, {
+        payer: who,
+        amount: owedFor(d.amount, d.split),
+        note: debtNote,
+        date: d.date,
+        link: { transactionId: ref.id },
+      });
+  }
+  return { warning, saved: batch.commit() };
 }
 
-export function deleteTransaction(db: Firestore, id: string): Promise<void> {
-  return deleteDoc(doc(db, 'transactions', id));
+/** Deletes a Transaction and, if it was split, its Debt while still open. */
+export async function deleteTransaction(db: Firestore, t: Transaction): Promise<void> {
+  if (t.split === 'none') return deleteDoc(doc(db, 'transactions', t.id));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'transactions', t.id));
+  const dref = debtRef(db, linkedDebtId.transaction(t.id));
+  if ((await readLinkedDebt(dref))?.status === 'open') batch.delete(dref);
+  await batch.commit();
 }
 
 /** Rules allow a person to read their own Transactions and every Shared expense. */

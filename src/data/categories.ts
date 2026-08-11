@@ -52,11 +52,7 @@ function sameName(a: string, b: string): boolean {
  * Why a name can't be used for a Category in this Ledger and kind, or null if it can.
  * `exceptId` is the Category being renamed.
  */
-export function nameProblem(
-  name: string,
-  siblings: readonly Category[],
-  exceptId?: string,
-): string | null {
+export function nameProblem(name: string, siblings: readonly Category[], exceptId?: string): string | null {
   const clean = normalizeName(name);
   if (!clean) return 'Назва не може бути порожньою';
   if (clean.length > NAME_MAX) return `Назва довша за ${NAME_MAX} символів`;

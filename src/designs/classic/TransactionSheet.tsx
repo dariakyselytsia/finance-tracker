@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { categoriesOf, type Category, type CategoryKind } from '../../data/categories';
 import { isIsoDate, today } from '../../data/dates';
-import { amountInputValue, parseAmount } from '../../data/money';
+import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split';
 import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/transactions';
 import type { LedgerId, Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
@@ -26,6 +27,14 @@ interface Props {
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', income: 'Дохід' };
 
+/** "Whose expense" labels, from the point of view of the person paying. */
+export function whoseLabel(w: Whose, payer: Person): string {
+  if (w === 'mine') return 'моя';
+  if (w === 'shared') return 'спільна';
+  if (w === 'half') return '50/50';
+  return payer === 'her' ? 'на нього' : 'на неї';
+}
+
 export function TransactionSheet({
   who,
   categories,
@@ -41,16 +50,21 @@ export function TransactionSheet({
   // An Expense from a Receipt changes through its Receipt; here only the note.
   const fromReceipt = transaction?.receiptId != null;
   const locked = fromReceipt;
+  // A split Expense's amount and date drive the other person's Debt: Payer only.
+  const amountLocked = locked || (!isOwner && transaction !== null && transaction.split !== 'none');
 
   const [kind, setKind] = useState<CategoryKind>(transaction?.kind ?? 'expense');
-  const [shared, setShared] = useState(transaction?.shared ?? startShared);
+  const [whose, setWhose] = useState<Whose>(
+    transaction ? whoseOf(transaction.shared, transaction.split) : startShared ? 'shared' : 'mine',
+  );
   const [amount, setAmount] = useState(transaction ? amountInputValue(transaction.amount) : '');
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   const [date, setDate] = useState(transaction?.date ?? today());
   const [note, setNote] = useState(transaction?.note ?? '');
   const [tried, setTried] = useState(false);
 
-  const isShared = shared && kind === 'expense';
+  const isShared = whose !== 'mine' && kind === 'expense';
+  const split = isShared ? fromWhose(whose).split : 'none';
   const ledger: LedgerId = isShared ? 'shared' : who;
 
   // Archived Categories can't be picked, but an edited Transaction keeps its own.
@@ -75,7 +89,7 @@ export function TransactionSheet({
     e.preventDefault();
     setTried(true);
     if (!valid || parsed === null) return;
-    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, note });
+    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, split, note });
   }
 
   /** Keeps the picked Category when the new set has the same id (the defaults do). */
@@ -87,13 +101,15 @@ export function TransactionSheet({
 
   function switchKind(k: CategoryKind) {
     setKind(k);
-    keepCategoryIfIn(shared && k === 'expense' ? 'shared' : who, k);
+    keepCategoryIfIn(whose !== 'mine' && k === 'expense' ? 'shared' : who, k);
   }
 
-  function toggleShared() {
-    setShared(!shared);
-    keepCategoryIfIn(!shared ? 'shared' : who, kind);
+  function pickWhose(w: Whose) {
+    setWhose(w);
+    keepCategoryIfIn(w !== 'mine' ? 'shared' : who, kind);
   }
+
+  const owed = parsed === null ? 0 : owedFor(parsed, split);
 
   const title = transaction ? 'Редагувати Транзакцію' : 'Нова Транзакція';
 
@@ -127,6 +143,9 @@ export function TransactionSheet({
             ) : (
               <p className={styles.payer}>
                 {fromReceipt ? 'Витрата з Чека' : 'Спільна витрата'}
+                {transaction &&
+                  transaction.split !== 'none' &&
+                  ` · ${whoseLabel(transaction.split, transaction.owner)}`}
                 {transaction?.shared && (
                   <>
                     {' · '}
@@ -156,23 +175,36 @@ export function TransactionSheet({
           )}
 
           {isOwner && !locked && kind === 'expense' && (
-            <button
-              type="button"
-              className={styles.toggle}
-              role="switch"
-              aria-checked={isShared}
-              onClick={toggleShared}
-            >
-              <span className={styles.toggleTrack} aria-hidden="true">
-                <span className={styles.toggleThumb} />
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.label}>Чия витрата</legend>
+              <div className={`${styles.segmented} ${styles.whose}`} role="radiogroup" aria-label="Чия витрата">
+                {WHOSE.map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    role="radio"
+                    aria-checked={whose === w}
+                    className={styles.segment}
+                    onClick={() => pickWhose(w)}
+                  >
+                    {whoseLabel(w, who)}
+                  </button>
+                ))}
+              </div>
+              <span className={styles.toggleHint}>
+                {whose === 'mine'
+                  ? 'тільки в моєму Журналі'
+                  : whose === 'shared'
+                    ? 'видно обом, ніхто нікому не винен'
+                    : `${PERSON_MARK[who === 'her' ? 'his' : 'her']} ${who === 'her' ? 'буде винен' : 'буде винна'} ${formatMoney(owed)}`}
               </span>
-              <span>
-                Спільна витрата
-                <span className={styles.toggleHint}>
-                  {isShared ? 'видно обом, Категорії зі спільного Журналу' : 'тільки в моєму Журналі'}
-                </span>
-              </span>
-            </button>
+            </fieldset>
+          )}
+
+          {!isOwner && amountLocked && !locked && (
+            <p className={styles.locked}>
+              Суму й дату поділеної витрати змінює той, хто платив, бо від них залежить Борг.
+            </p>
           )}
 
           <label className={styles.amountField}>
@@ -185,7 +217,7 @@ export function TransactionSheet({
                 autoComplete="off"
                 placeholder="0"
                 autoFocus={!transaction}
-                readOnly={locked}
+                readOnly={amountLocked}
                 aria-invalid={tried && Boolean(problems.amount)}
                 onChange={(e) => setAmount(e.target.value)}
               />
@@ -221,7 +253,7 @@ export function TransactionSheet({
                 type="date"
                 className={styles.input}
                 value={date}
-                readOnly={locked}
+                readOnly={amountLocked}
                 aria-invalid={tried && Boolean(problems.date)}
                 onChange={(e) => setDate(e.target.value)}
               />

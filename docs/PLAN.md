@@ -100,18 +100,23 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - App Check (Fraud Defense, already used for Firebase AI Logic since step 6) for Firestore too.
 - Full review of the rules and tests, and a README in the style of pack-list.
 
-### 11. Debts from Shared expenses
-- Work out who owes whom from Shared expenses (each Payer's share), alongside the Debts recorded by hand.
-- To settle first: the split (always 50/50, or per expense), which period counts, and how settling up is recorded (a repaid Debt, or a settlement entry).
+### 11. Debts from Shared expenses ✓
+- One "Whose expense" control replaces the shared toggle, on the Expense form and on every Receipt line: **mine** (personal), **shared** (nobody owes), **50/50** (the other owes half), **on him / on her** (the other owes all). A Split always means a Shared expense with a shared-set Category.
+- A Split creates a **linked Debt**, other person → Payer: one per manually entered Expense, one per Receipt (summing every split line, note = Store). While open it follows its Expense or Receipt (amount, date, deleted with it); once repaid it is final.
+- Only the Payer changes a split Expense's amount, date and Split; the other person can still change its Category and note.
+- Linked Debts have fixed ids (`tx_<id>`, `receipt_<id>`); they are edited through their Expense or Receipt, not on the Debts tab.
+- No Settlement records: a linked Debt is closed with "repaid" like any Debt.
 
-### 12. Charts and dashboards
+### 12. Receipt lines inside the Ledger
+- An Expense from a Receipt can be expanded in the Ledger to show its Receipt lines, read-only, without opening the Receipt.
+- Adding to the Shopping list from a Ledger: from an expanded Receipt line (or an Expense), put that product on the Shopping list in one tap.
+
+### 13. Charts and dashboards
 - Per product: price history by Generic name, using Comparable prices (zł/kg, zł/l, zł/pc), and which Store is cheaper.
 - Per Category: spending over months.
 - Overall dashboards for a Ledger: month against month, income against expenses, personal against shared.
 - To settle first: which views come first, and whether this is a new tab or part of the Ledger.
-
-### 13. Receipt lines inside the Ledger
-- An Expense from a Receipt can be expanded in the Ledger to show its Receipt lines, read-only, without opening the Receipt.
+- To settle first: statistics with Splits. Today a split Expense counts in full for the Payer and not at all for the other person; should personal statistics show each person's share instead (Payer 50, other 50 for a 100 zł 50/50 Expense)?
 
 ### 14. Shared and personal in one Category bar
 - In the personal Ledger's "Expenses by Category", a Category that has both personal and Shared expenses shows as one bar, split in two colours (personal and shared), instead of two separate bars.
@@ -123,6 +128,5 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 ## Later
 - Category limits (budgeting)
 - Data export and import
-- Adding to the Shopping list from a Ledger
 - Other designs
 - Recognise "Zwrot kaucji" on a following Receipt and offer to close open Deposits

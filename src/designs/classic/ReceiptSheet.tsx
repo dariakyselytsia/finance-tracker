@@ -10,6 +10,7 @@ import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
 import { PERSON_MARK } from './people';
 import { Review } from './ScanSheet';
+import { whoseLabel } from './TransactionSheet';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 
@@ -119,7 +120,10 @@ function SharedView({ receipt, categories }: { receipt: LoadedReceipt; categorie
           <li key={l.key} className={own.row}>
             <span className={own.main}>
               <span>{l.nameUk || l.rawName}</span>
-              <span className={own.note}>{l.deposit ? 'кауція' : nameOf(l.categoryId)}</span>
+              <span className={own.note}>
+                {l.deposit ? 'кауція' : nameOf(l.categoryId)}
+                {l.split !== 'none' && ` · ${whoseLabel(l.split, receipt.owner)}`}
+              </span>
             </span>
             <span className={own.amount}>{formatMoney(l.total)}</span>
           </li>

@@ -13,7 +13,7 @@ import {
   type Transaction,
   type TransactionDraft,
 } from '../../data/transactions';
-import { createTransaction, deleteTransaction, updateTransaction } from '../../data/transactionStore';
+import { deleteTransaction, saveTransaction } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
 import { depositLedger, openTotal } from '../../data/deposits';
 import { useDeposits } from '../../hooks/useDeposits';
@@ -24,7 +24,7 @@ import { CategorySheet } from './CategorySheet';
 import { DepositsSheet } from './DepositsSheet';
 import { ReceiptSheet } from './ReceiptSheet';
 import { ScanSheet } from './ScanSheet';
-import { TransactionSheet } from './TransactionSheet';
+import { TransactionSheet, whoseLabel } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
 
@@ -69,8 +69,18 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const close = useCallback(() => setEditing(null), []);
 
   function save(draft: TransactionDraft) {
-    const tx = editing?.tx;
-    write(tx ? updateTransaction(db, tx.id, draft) : createTransaction(db, who, draft));
+    const tx = editing?.tx ?? null;
+    // A split Expense's Debt is described by its Category and note.
+    const debtNote = [nameOf(draft.shared ? 'shared' : who, draft.categoryId), draft.note.trim()]
+      .filter(Boolean)
+      .join(' · ');
+    saveTransaction(db, who, tx, draft, debtNote).then(
+      ({ warning, saved }) => {
+        if (warning) setError(warning);
+        void write(saved);
+      },
+      (err: unknown) => setError(`Не вдалося зберегти: ${err instanceof Error ? err.message : String(err)}`),
+    );
     setEditing(null);
     // Follow the Transaction if it was dated into another month.
     setMonth(monthOf(draft.date));
@@ -112,11 +122,21 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
       </div>
 
       <div className={styles.monthBar}>
-        <button type="button" className={styles.arrow} aria-label="Попередній місяць" onClick={() => setMonth(addMonths(month, -1))}>
+        <button
+          type="button"
+          className={styles.arrow}
+          aria-label="Попередній місяць"
+          onClick={() => setMonth(addMonths(month, -1))}
+        >
           ←
         </button>
         <h2 className={styles.month}>{monthLabel(month)}</h2>
-        <button type="button" className={styles.arrow} aria-label="Наступний місяць" onClick={() => setMonth(addMonths(month, 1))}>
+        <button
+          type="button"
+          className={styles.arrow}
+          aria-label="Наступний місяць"
+          onClick={() => setMonth(addMonths(month, 1))}
+        >
           →
         </button>
       </div>
@@ -230,7 +250,11 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                           <span className={styles.txMain}>
                             <span className={styles.txCategory}>
                               {nameOf(categoryLedger(t), t.categoryId)}
-                              {!isShared && t.shared && <span className={styles.badge}>спільна</span>}
+                              {t.split !== 'none' ? (
+                                <span className={styles.badge}>{whoseLabel(t.split, t.owner)}</span>
+                              ) : (
+                                !isShared && t.shared && <span className={styles.badge}>спільна</span>
+                              )}
                             </span>
                             {t.note && <span className={styles.txNote}>{t.note}</span>}
                           </span>
@@ -292,7 +316,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
           startShared={isShared}
           onSave={save}
           onDelete={() => {
-            if (editing.tx) write(deleteTransaction(db, editing.tx.id));
+            if (editing.tx) write(deleteTransaction(db, editing.tx));
             setEditing(null);
           }}
           onClose={close}

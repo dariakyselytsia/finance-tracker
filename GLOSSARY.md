@@ -14,6 +14,10 @@ _Avoid_: list, wallet, account
 An Expense in a personal Ledger that is marked as shared. It exists once, also appears in the shared Ledger, and counts in the statistics of both Ledgers. Income is never shared.
 _Avoid_: shared transaction, copy, duplicate
 
+**Split** (Поділ):
+How a Shared expense is divided between the two people: not at all (shared, nobody owes), in half (50/50), or all on the other person. A split creates a linked Debt from the other person to the Payer. A personal expense is never split.
+_Avoid_: share, settlement
+
 **Transaction** (Транзакція):
 One record of money in PLN: an Expense or an Income, assigned to exactly one Category.
 _Avoid_: operation, entry, record
@@ -75,7 +79,7 @@ _Avoid_: expense, bottle tax, «тара»
 ## Between us
 
 **Debt** (Борг):
-An amount one of the two owes the other, with a note and a date. It is either open or repaid. It is separate from Transactions and doesn't affect statistics.
+An amount one of the two owes the other, with a note and a date. It is either open or repaid. It doesn't affect statistics. It is recorded by hand, or comes from a Split: then it is linked to its Expense or Receipt (one Debt per Receipt), follows their changes while open, and is final once repaid.
 _Avoid_: loan, a "Debts" Category
 
 ## Shopping

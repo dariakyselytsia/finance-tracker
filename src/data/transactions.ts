@@ -1,6 +1,7 @@
 import type { CategoryKind } from './categories';
 import type { IsoDate } from './dates';
 import type { Grosze } from './money';
+import type { Split } from './split';
 import type { LedgerId, Person } from './types';
 
 export interface Transaction {
@@ -14,6 +15,8 @@ export interface Transaction {
   categoryId: string;
   /** A Shared expense: also shown in the shared Ledger, paid by `owner`. Never income. */
   shared: boolean;
+  /** How a Shared expense is divided; always 'none' for a personal one. */
+  split: Split;
   note: string;
   /** Set when the Expense was made from a Receipt; it then changes only through the Receipt. */
   receiptId: string | null;
@@ -29,6 +32,8 @@ export interface TransactionDraft {
   categoryId: string;
   /** Only expenses can be shared. */
   shared: boolean;
+  /** Only Shared expenses can be split. */
+  split: Split;
   note: string;
 }
 
@@ -78,9 +83,7 @@ export function expenseBreakdown(txs: readonly Transaction[]): CategoryShare[] {
     sums.set(key, entry);
     all += t.amount;
   }
-  return [...sums.values()]
-    .map((e) => ({ ...e, share: all ? e.amount / all : 0 }))
-    .sort((a, b) => b.amount - a.amount);
+  return [...sums.values()].map((e) => ({ ...e, share: all ? e.amount / all : 0 })).sort((a, b) => b.amount - a.amount);
 }
 
 /** How much each person paid for the Shared expenses in the list. */

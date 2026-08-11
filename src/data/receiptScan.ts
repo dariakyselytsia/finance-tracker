@@ -33,7 +33,9 @@ function schema(categoryIds: string[]) {
             qtyUnit: Schema.enumString({ enum: [...QTY_UNITS] }),
             packAmount: Schema.number({ description: 'Size of one piece, e.g. 500 for 500 g.' }),
             packUnit: Schema.enumString({ enum: [...PACK_UNITS] }),
-            unitPrice: Schema.number({ description: 'Price of one unit (or per kg / l) as printed, before discounts.' }),
+            unitPrice: Schema.number({
+              description: 'Price of one unit (or per kg / l) as printed, before discounts.',
+            }),
             discount: Schema.number({ description: 'Discount on this line in złoty as a positive number, 0 if none.' }),
             total: Schema.number({ description: 'Final line price in złoty after every discount.' }),
             isDeposit: Schema.boolean({ description: 'True for returnable packaging deposits ("kaucja").' }),

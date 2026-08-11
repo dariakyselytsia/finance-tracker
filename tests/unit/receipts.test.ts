@@ -49,6 +49,7 @@ const line = (over: Partial<ReceiptLineDraft>): ReceiptLineDraft => ({
   discount: 0,
   deposit: false,
   ledger: 'her',
+  split: 'none',
   categoryId: 'groceries',
   ...over,
 });
@@ -61,7 +62,17 @@ describe('draftFromModel', () => {
         date: '2026-12-06',
         total: 12.49,
         lines: [
-          { rawName: 'MLEKO LAC 3,2% 1L', nameUk: 'Молоко', namePl: 'Mleko', qty: 2, qtyUnit: 'pcs', packAmount: 1, packUnit: 'l', total: 7.98, categoryId: 'groceries' },
+          {
+            rawName: 'MLEKO LAC 3,2% 1L',
+            nameUk: 'Молоко',
+            namePl: 'Mleko',
+            qty: 2,
+            qtyUnit: 'pcs',
+            packAmount: 1,
+            packUnit: 'l',
+            total: 7.98,
+            categoryId: 'groceries',
+          },
         ],
       },
       'her',
@@ -69,7 +80,16 @@ describe('draftFromModel', () => {
     );
     expect(d.store).toBe('Biedronka');
     expect(d.total).toBe(1249);
-    expect(d.lines[0]).toMatchObject({ nameUk: 'молоко', namePl: 'mleko', qty: 2, packAmount: 1, packUnit: 'l', total: 798, categoryId: 'groceries', ledger: 'her' });
+    expect(d.lines[0]).toMatchObject({
+      nameUk: 'молоко',
+      namePl: 'mleko',
+      qty: 2,
+      packAmount: 1,
+      packUnit: 'l',
+      total: 798,
+      categoryId: 'groceries',
+      ledger: 'her',
+    });
   });
 
   it('sends unknown, archived or other-Ledger Categories to Other', () => {
@@ -82,26 +102,43 @@ describe('draftFromModel', () => {
   });
 
   it('defaults bad dates to today and bad numbers to safe values', () => {
-    const d = draftFromModel({ date: '31.12.2026', total: 'abc', lines: [{ qty: -2, total: -5, qtyUnit: 'box' }] }, 'her', categories);
+    const d = draftFromModel(
+      { date: '31.12.2026', total: 'abc', lines: [{ qty: -2, total: -5, qtyUnit: 'box' }] },
+      'her',
+      categories,
+    );
     expect(d.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(d.total).toBe(0);
     expect(d.lines[0]).toMatchObject({ qty: 1, total: 0, qtyUnit: 'pcs', packAmount: null, packUnit: null });
   });
 
   it('drops a pack size on weighed goods', () => {
-    const d = draftFromModel({ lines: [{ qty: 0.734, qtyUnit: 'kg', packAmount: 1, packUnit: 'kg', total: 4.39 }] }, 'her', categories);
+    const d = draftFromModel(
+      { lines: [{ qty: 0.734, qtyUnit: 'kg', packAmount: 1, packUnit: 'kg', total: 4.39 }] },
+      'her',
+      categories,
+    );
     expect(d.lines[0]).toMatchObject({ qtyUnit: 'kg', packAmount: null, packUnit: null });
   });
 });
 
 describe('comparablePrice', () => {
   it('compares packs per litre', () => {
-    expect(comparablePrice(line({ qty: 2, packAmount: 1, packUnit: 'l', total: 798 }))).toEqual({ price: 399, unit: 'l' });
-    expect(comparablePrice(line({ qty: 1, packAmount: 500, packUnit: 'ml', total: 250 }))).toEqual({ price: 500, unit: 'l' });
+    expect(comparablePrice(line({ qty: 2, packAmount: 1, packUnit: 'l', total: 798 }))).toEqual({
+      price: 399,
+      unit: 'l',
+    });
+    expect(comparablePrice(line({ qty: 1, packAmount: 500, packUnit: 'ml', total: 250 }))).toEqual({
+      price: 500,
+      unit: 'l',
+    });
   });
 
   it('compares grams per kilogram', () => {
-    expect(comparablePrice(line({ qty: 1, packAmount: 200, packUnit: 'g', total: 599 }))).toEqual({ price: 2995, unit: 'kg' });
+    expect(comparablePrice(line({ qty: 1, packAmount: 200, packUnit: 'g', total: 599 }))).toEqual({
+      price: 2995,
+      unit: 'kg',
+    });
   });
 
   it('uses the weight of weighed goods', () => {
@@ -109,7 +146,10 @@ describe('comparablePrice', () => {
   });
 
   it('counts pieces in a pack, or the pieces bought', () => {
-    expect(comparablePrice(line({ qty: 1, packAmount: 10, packUnit: 'pcs', total: 1290 }))).toEqual({ price: 129, unit: 'pcs' });
+    expect(comparablePrice(line({ qty: 1, packAmount: 10, packUnit: 'pcs', total: 1290 }))).toEqual({
+      price: 129,
+      unit: 'pcs',
+    });
     expect(comparablePrice(line({ qty: 3, total: 600 }))).toEqual({ price: 200, unit: 'pcs' });
   });
 });
@@ -134,11 +174,17 @@ describe('receiptExpenses', () => {
 
 describe('moveLine', () => {
   it('keeps a Category the other Ledger also has', () => {
-    expect(moveLine(line({ categoryId: 'groceries' }), 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: 'groceries' });
+    expect(moveLine(line({ categoryId: 'groceries' }), 'shared', categories)).toMatchObject({
+      ledger: 'shared',
+      categoryId: 'groceries',
+    });
   });
 
   it('falls back to Other otherwise', () => {
-    expect(moveLine(line({ categoryId: 'beauty' }), 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: 'other-expense' });
+    expect(moveLine(line({ categoryId: 'beauty' }), 'shared', categories)).toMatchObject({
+      ledger: 'shared',
+      categoryId: 'other-expense',
+    });
   });
 });
 
@@ -203,7 +249,10 @@ describe('planReceiptSave', () => {
   const draft = (lines: ReceiptLineDraft[], store = 'Lidl') => ({ store, date: '2026-12-06', total: 0, lines });
 
   it('creates everything for a new Receipt', () => {
-    const plan = planReceiptSave(draft([line({ total: 500 }), line({ deposit: true, categoryId: '', total: 50 })]), null);
+    const plan = planReceiptSave(
+      draft([line({ total: 500 }), line({ deposit: true, categoryId: '', total: 50 })]),
+      null,
+    );
     expect(plan).toEqual({
       lineIdsToDelete: [],
       transactionIdsToDelete: [],
@@ -225,6 +274,7 @@ describe('planReceiptSave', () => {
       { id: 'd1', ledger: 'her' as const, amount: 50 },
       { id: 'd2', ledger: 'shared' as const, amount: 100 },
     ],
+    debt: null,
   };
 
   it('re-creates Expenses, keeping changed notes and following the Store otherwise', () => {
@@ -248,7 +298,10 @@ describe('planReceiptSave', () => {
 
   it('keeps unchanged Deposits, so a returned one stays returned', () => {
     const plan = planReceiptSave(
-      draft([line({ id: 'c', deposit: true, categoryId: '', total: 50 }), line({ deposit: true, ledger: 'shared', categoryId: '', total: 150 })]),
+      draft([
+        line({ id: 'c', deposit: true, categoryId: '', total: 50 }),
+        line({ deposit: true, ledger: 'shared', categoryId: '', total: 150 }),
+      ]),
       saved,
     );
     expect(plan.depositIdsToDelete).toEqual(['d2']);
@@ -258,5 +311,14 @@ describe('planReceiptSave', () => {
   it('deletes lines that were removed', () => {
     const plan = planReceiptSave(draft([line({ id: 'a' }), line({ id: null })]), saved);
     expect(plan.lineIdsToDelete).toEqual(['b', 'c']);
+  });
+});
+
+describe('moveLine and Splits', () => {
+  it('drops the Split when a line goes personal', () => {
+    expect(moveLine(line({ ledger: 'shared', split: 'half' }), 'her', categories)).toMatchObject({
+      ledger: 'her',
+      split: 'none',
+    });
   });
 });

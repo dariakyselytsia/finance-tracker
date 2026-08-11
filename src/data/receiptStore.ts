@@ -21,6 +21,8 @@ import {
   type ReceiptLineDraft,
   type SavedReceipt,
 } from './receipts';
+import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
+import { linkedDebtId, receiptOwed, SPLITS, type Split } from './split';
 import type { Person } from './types';
 
 /**
@@ -62,6 +64,7 @@ export function saveReceipt(
       packUnit: l.packUnit,
       total: l.total,
       deposit: l.deposit,
+      split: l.ledger === 'shared' && !l.deposit ? l.split : 'none',
       categoryId: l.categoryId,
       comparablePrice: cmp?.price ?? null,
       comparableUnit: cmp?.unit ?? null,
@@ -101,6 +104,19 @@ export function saveReceipt(
     });
   }
 
+  // One Debt per Receipt for every split shared line together. Left alone when
+  // it couldn't be read; a new Receipt has none yet.
+  const existingDebt = saved ? saved.debt : null;
+  if (existingDebt !== undefined) {
+    syncLinkedDebt(batch, debtRef(db, linkedDebtId.receipt(receipt.id)), existingDebt, {
+      payer: owner,
+      amount: receiptOwed(draft.lines),
+      note: store || 'Чек',
+      date: draft.date,
+      link: { receiptId: receipt.id },
+    });
+  }
+
   return batch.commit();
 }
 
@@ -111,6 +127,8 @@ export function deleteReceipt(db: Firestore, saved: SavedReceipt): Promise<void>
   for (const id of saved.lineIds) batch.delete(doc(receipt, 'lines', id));
   for (const t of saved.transactions) batch.delete(doc(db, 'transactions', t.id));
   for (const d of saved.deposits) batch.delete(doc(db, 'deposits', d.id));
+  // A repaid Debt is final and stays.
+  if (saved.debt?.status === 'open') batch.delete(debtRef(db, linkedDebtId.receipt(saved.id)));
   batch.delete(receipt);
   return batch.commit();
 }
@@ -140,6 +158,7 @@ function lineFromDoc(id: string, v: DocumentData, owner: Person): ReceiptLineDra
     // Lines saved before Deposits existed have no flag.
     deposit: v.deposit === true,
     ledger: v.shared ? 'shared' : owner,
+    split: v.shared && (SPLITS as readonly string[]).includes(v.split) ? (v.split as Split) : 'none',
     categoryId: String(v.categoryId ?? ''),
   };
 }
@@ -157,10 +176,11 @@ export async function loadReceipt(db: Firestore, who: Person, id: string): Promi
   // Queries must match the rules: your own documents, or the shared ones.
   const scope = isOwner ? where('owner', '==', who) : where('shared', '==', true);
 
-  const [lines, txs, deposits] = await Promise.all([
+  const [lines, txs, deposits, debt] = await Promise.all([
     getDocs(query(collection(db, 'receipts', id, 'lines'), scope)),
     getDocs(query(collection(db, 'transactions'), where('receiptId', '==', id), scope)),
     getDocs(query(collection(db, 'deposits'), where('receiptId', '==', id), scope)),
+    readLinkedDebt(debtRef(db, linkedDebtId.receipt(id))),
   ]);
 
   const store = String(r.store ?? '');
@@ -179,12 +199,18 @@ export async function loadReceipt(db: Firestore, who: Person, id: string): Promi
       lineIds: lines.docs.map((d) => d.id),
       transactions: txs.docs.map((d) => {
         const v = d.data();
-        return { id: d.id, ledger: v.shared ? 'shared' : owner, categoryId: String(v.categoryId), note: String(v.note ?? '') };
+        return {
+          id: d.id,
+          ledger: v.shared ? 'shared' : owner,
+          categoryId: String(v.categoryId),
+          note: String(v.note ?? ''),
+        };
       }),
       deposits: deposits.docs.map((d) => {
         const v = d.data();
         return { id: d.id, ledger: v.shared ? 'shared' : owner, amount: Number(v.amount) };
       }),
+      debt,
     },
   };
 }

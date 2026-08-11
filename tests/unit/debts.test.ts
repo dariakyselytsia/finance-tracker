@@ -11,6 +11,7 @@ const debt = (over: Partial<Debt>): Debt => ({
   date: '2026-12-06',
   status: 'open',
   createdBy: 'her',
+  linked: false,
   pending: false,
   ...over,
 });
