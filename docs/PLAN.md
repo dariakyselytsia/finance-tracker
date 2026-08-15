@@ -134,6 +134,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Products in manual entry too: when adding an Expense by hand or from banking, besides the Category the person can pick a product from the existing ones (Generic names already seen on Receipts) or add a new one, so prices and history work without a Receipt.
 - To settle first: one Expense per screenshot or many from a statement; how to avoid duplicates with a Receipt scanned for the same purchase; what a "product" on a manual Expense stores (Generic name, quantity, Pack size) and whether it becomes a Receipt line.
 
+### 18. Currencies
+- When adding an Expense by hand or from banking, pick its currency (PLN by default). It is stored in that currency and shown converted to złoty, with the original amount still visible.
+- A display currency for the whole app (PLN by default) and an option to show every Transaction in the currency it was recorded in.
+- To settle first: where exchange rates come from (the NBP API of the Polish central bank is free and needs no key); which day's rate (the Transaction date) and whether it is stored with the Transaction so totals never shift; how month totals and statistics add up mixed currencies; whether Receipts, Deposits and Debts can be in another currency too. This changes the glossary rule that all amounts are in PLN.
+
 ## Later
 - Category limits (budgeting)
 - Data export and import
