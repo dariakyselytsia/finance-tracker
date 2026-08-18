@@ -141,7 +141,7 @@ export interface LoadedReceipt {
   saved: SavedReceipt;
 }
 
-function lineFromDoc(id: string, v: DocumentData, owner: Person): ReceiptLineDraft {
+export function lineFromDoc(id: string, v: DocumentData, owner: Person): ReceiptLineDraft {
   return {
     key: id,
     id,
@@ -213,4 +213,23 @@ export async function loadReceipt(db: Firestore, who: Person, id: string): Promi
       debt,
     },
   };
+}
+
+/**
+ * The Receipt lines an Expense was made from: same Ledger and Category,
+ * deposits left out. The other person gets only shared lines, as the rules allow.
+ */
+export async function loadExpenseLines(
+  db: Firestore,
+  who: Person,
+  tx: { owner: Person; receiptId: string; shared: boolean; categoryId: string },
+): Promise<ReceiptLineDraft[]> {
+  const scope = tx.owner === who ? where('owner', '==', who) : where('shared', '==', true);
+  const snap = await getDocs(query(collection(db, 'receipts', tx.receiptId, 'lines'), scope));
+  return snap.docs
+    .filter((d) => {
+      const v = d.data();
+      return Boolean(v.shared) === tx.shared && v.categoryId === tx.categoryId && v.deposit !== true;
+    })
+    .map((d) => lineFromDoc(d.id, d.data(), tx.owner));
 }

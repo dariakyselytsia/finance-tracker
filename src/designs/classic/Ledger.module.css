@@ -303,6 +303,17 @@
   cursor: pointer;
 }
 
+.chevron {
+  flex: 0 0 auto;
+  width: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+.tx[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
 .txMain {
   flex: 1;
   min-width: 0;

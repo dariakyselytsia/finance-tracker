@@ -299,3 +299,23 @@
 .delete {
   color: #a2324f;
 }
+
+/* Adds an Expense's note to the Shopping list */
+.shopping {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.shopping:disabled {
+  border-style: solid;
+  color: #2f7a55;
+  cursor: default;
+}

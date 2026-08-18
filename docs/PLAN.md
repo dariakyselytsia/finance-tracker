@@ -107,7 +107,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Linked Debts have fixed ids (`tx_<id>`, `receipt_<id>`); they are edited through their Expense or Receipt, not on the Debts tab.
 - No Settlement records: a linked Debt is closed with "repaid" like any Debt.
 
-### 12. Receipt lines inside the Ledger
+### 12. Receipt lines inside the Ledger ✓
 - An Expense from a Receipt can be expanded in the Ledger to show its Receipt lines, read-only, without opening the Receipt.
 - Adding to the Shopping list from a Ledger: from an expanded Receipt line (or an Expense), put that product on the Shopping list in one tap.
 
