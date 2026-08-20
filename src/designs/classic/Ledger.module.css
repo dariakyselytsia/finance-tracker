@@ -136,7 +136,8 @@
 
 @media (min-width: 900px) {
   .grid {
-    grid-template-columns: minmax(280px, 360px) 1fr;
+    /* minmax(0, …): the days column never grows with what's expanded inside it. */
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   }
   .side {
     position: sticky;
@@ -305,9 +306,13 @@
 
 .chevron {
   flex: 0 0 auto;
-  width: 14px;
-  color: var(--muted);
-  font-size: 12px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   transition: transform 0.15s ease;
 }
 .tx[aria-expanded='true'] .chevron {

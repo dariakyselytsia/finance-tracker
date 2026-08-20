@@ -300,3 +300,19 @@ export function planReceiptSave(draft: ReceiptDraft, saved: SavedReceipt | null)
     depositsToCreate,
   };
 }
+
+/**
+ * Lines of the same product, Pack size, Ledger and Split shown as one: two
+ * "пиво 2 × 0,4 л" lines become "пиво 4 × 0,4 л" with the totals added.
+ */
+export function groupSameProducts(lines: readonly ReceiptLineDraft[]): ReceiptLineDraft[] {
+  const out = new Map<string, ReceiptLineDraft>();
+  for (const l of lines) {
+    const name = (l.nameUk || l.rawName).toLocaleLowerCase('uk');
+    const key = [name, l.qtyUnit, l.packAmount ?? '', l.packUnit ?? '', l.ledger, l.split, l.deposit].join('|');
+    const seen = out.get(key);
+    if (seen) out.set(key, { ...seen, qty: Math.round((seen.qty + l.qty) * 1000) / 1000, total: seen.total + l.total });
+    else out.set(key, l);
+  }
+  return [...out.values()];
+}
