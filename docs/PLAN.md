@@ -124,6 +124,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 
 ### 15. Desktop and mobile polish
 - Go through every screen and sheet on phone, iPad and desktop widths so nothing is cut off, overflows or wraps badly.
+- The Receipt sheet (scan review and saved Receipt) scrolls sideways on a phone: keep every sheet fixed to the screen width, scrolling only vertically, with nothing inside (long printed names, the line controls, inputs) wider than the sheet.
 
 ### 16. Writing off mutual Debts
 - A button that writes off Debts that cancel each other out: if I owe him 10 zł and he owes me 10 zł, both are closed at once and disappear from the open list. Expenses don't change.
