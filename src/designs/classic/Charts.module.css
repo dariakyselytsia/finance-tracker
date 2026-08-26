@@ -1,0 +1,100 @@
+/* Charts draw on the card they sit in: its --bg is the surface, text keeps the text inks. */
+.chart,
+.mini {
+  width: 100%;
+  min-width: 0;
+}
+.chart svg,
+.mini svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid,
+.baseline {
+  stroke: var(--line);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.baseline {
+  stroke: var(--muted);
+  stroke-opacity: 0.45;
+}
+
+.tick,
+.year {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.tick[data-selected='true'] {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.year {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* The picked month: a wash behind its columns. */
+.band {
+  fill: var(--panel);
+  opacity: 0.6;
+}
+
+/* Hit targets are the whole slot, bigger than the marks. */
+.hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.hit:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.dot {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.dot[data-selected='true'] {
+  stroke: var(--ink);
+}
+
+.miniBar {
+  fill: var(--accent);
+  opacity: 0.35;
+}
+.miniNow {
+  fill: var(--accent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.swatch {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch[data-shape='dot'] {
+  border-radius: 999px;
+}

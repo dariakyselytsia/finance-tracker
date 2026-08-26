@@ -8,7 +8,7 @@ import {
   updateDoc,
   type Firestore,
 } from 'firebase/firestore';
-import type { IsoDate } from './dates';
+import { toIsoDate, type IsoDate } from './dates';
 import type { Grosze } from './money';
 import type { Person } from './types';
 
@@ -22,6 +22,8 @@ export interface Debt {
   note: string;
   date: IsoDate;
   status: 'open' | 'repaid';
+  /** The local day it was marked repaid; null while open. */
+  repaidOn: IsoDate | null;
   /** Only they can edit (while open) or delete it. */
   createdBy: Person;
   /** Comes from a Split: changes only through its Expense or Receipt. */
@@ -69,7 +71,10 @@ export function subscribeDebts(
       onChange(
         snap.docs
           .map((d) => {
-            const v = d.data();
+            // 'estimate' gives a repayment not yet confirmed (offline) a local time.
+            const v = d.data({ serverTimestamps: 'estimate' });
+            const repaid = v.status === 'repaid';
+            const repaidAt: Date | undefined = v.repaidAt?.toDate?.();
             return {
               id: d.id,
               debtor: v.debtor as Person,
@@ -77,7 +82,8 @@ export function subscribeDebts(
               amount: Number(v.amount),
               note: String(v.note ?? ''),
               date: String(v.date),
-              status: v.status === 'repaid' ? ('repaid' as const) : ('open' as const),
+              status: repaid ? ('repaid' as const) : ('open' as const),
+              repaidOn: repaid && repaidAt ? toIsoDate(repaidAt) : null,
               createdBy: v.createdBy as Person,
               linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
               pending: d.metadata.hasPendingWrites,

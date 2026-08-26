@@ -1,0 +1,286 @@
+/* The Overview sheet is wider on iPad and desktop, and never scrolls sideways. */
+.sheet {
+  overflow-x: hidden;
+}
+.sheet button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* [role] outweighs Sheet.module.css's own max-width, whichever loads last. */
+@media (min-width: 640px) {
+  .sheet[role='dialog'] {
+    max-width: 720px;
+  }
+}
+
+.tab {
+  flex: 1 1 0;
+}
+
+.period {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The picked month (or purchase) in words, under its chart. */
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.readoutHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.change {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.readout .row {
+  font-size: 14px;
+}
+.row[data-sub='true'] {
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A short line in the series colour: identity without a box. */
+.key {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.rowValue {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rowValue[data-tone='plus'],
+.table td[data-tone='plus'] {
+  color: #2f7a55;
+}
+.rowValue[data-tone='minus'],
+.table td[data-tone='minus'] {
+  color: #a2324f;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  padding: 7px 0 7px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+.table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+.table thead th {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.table tbody th {
+  font-weight: 400;
+}
+.table tbody tr[data-selected] {
+  cursor: pointer;
+}
+.table tbody tr[data-selected='true'] {
+  background: var(--panel);
+}
+
+.trends,
+.purchases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trends li + li,
+.purchases li + li {
+  border-top: 1px solid var(--line);
+}
+
+.trend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.trendMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trendName {
+  overflow-wrap: anywhere;
+}
+
+.trendMeta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.picker {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 560px) {
+  .picker {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.stores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stores li + li {
+  border-top: 1px solid var(--line);
+}
+
+.store {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 0;
+}
+
+.storeName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  overflow-wrap: anywhere;
+}
+.storeName .storeDot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.storeMeta {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.purchase {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+/* The Overview card in the Ledger */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.card:hover {
+  filter: brightness(0.99);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardHead > :first-child {
+  margin: 0;
+}
+
+.cardMore {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cardMeta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}

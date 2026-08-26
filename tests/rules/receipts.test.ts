@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
@@ -194,5 +195,16 @@ describe('editing a saved Receipt', () => {
     await assertSucceeds(getDocs(query(collection(as(HER), 'transactions'), byReceipt, mine)));
     await assertSucceeds(getDocs(query(collection(as(HIS), 'transactions'), byReceipt, shared)));
     await assertFails(getDocs(query(collection(as(HIS), 'transactions'), byReceipt, mine)));
+  });
+});
+
+describe('price history', () => {
+  it('reads lines across Receipts: your own, or shared ones, never all of them', async () => {
+    const lines = (db: Firestore) => collectionGroup(db, 'lines');
+    await assertSucceeds(getDocs(query(lines(as(HER)), where('owner', '==', 'her'))));
+    await assertSucceeds(getDocs(query(lines(as(HIS)), where('shared', '==', true))));
+    await assertFails(getDocs(query(lines(as(HIS)), where('owner', '==', 'her'))));
+    await assertFails(getDocs(lines(as(HIS))));
+    await assertFails(getDocs(query(lines(as(STRANGER)), where('shared', '==', true))));
   });
 });

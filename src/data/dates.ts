@@ -85,3 +85,28 @@ export function dateLabel(date: IsoDate): string {
   const [y, m, d] = date.split('-').map(Number);
   return `${d} ${MONTHS_GENITIVE[m - 1]} ${y}`;
 }
+
+const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+
+/** "гру" */
+export function monthShort(month: Month): string {
+  return MONTHS_SHORT[Number(month.slice(5, 7)) - 1];
+}
+
+/** "гру 26" */
+export function monthShortYear(month: Month): string {
+  return `${monthShort(month)} ${month.slice(2, 4)}`;
+}
+
+/** "січ – гру 2026", or "лис 25 – жов 26" across years. */
+export function monthSpan(from: Month, to: Month): string {
+  if (from === to) return monthLabel(from);
+  return from.slice(0, 4) === to.slice(0, 4)
+    ? `${monthShort(from)} – ${monthShort(to)} ${to.slice(0, 4)}`
+    : `${monthShortYear(from)} – ${monthShortYear(to)}`;
+}
+
+/** "3 гру 2026" */
+export function dateShort(date: IsoDate): string {
+  return `${Number(date.slice(8, 10))} ${monthShort(monthOf(date))} ${date.slice(0, 4)}`;
+}

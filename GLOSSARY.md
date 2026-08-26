@@ -79,8 +79,18 @@ _Avoid_: expense, bottle tax, «тара»
 ## Between us
 
 **Debt** (Борг):
-An amount one of the two owes the other, with a note and a date. It is either open or repaid. It doesn't affect statistics. It is recorded by hand, or comes from a Split: then it is linked to its Expense or Receipt (one Debt per Receipt), follows their changes while open, and is final once repaid.
+An amount one of the two owes the other, with a note and a date. It is either open or repaid. It is recorded by hand, or comes from a Split: then it is linked to its Expense or Receipt (one Debt per Receipt), follows their changes while open, and is final once repaid. A manual Debt doesn't affect statistics. A linked Debt does once repaid: the Overview counts it as income for the creditor and as an expense for the debtor, in the month it was repaid. No Transaction is written for it.
 _Avoid_: loan, a "Debts" Category
+
+## Statistics
+
+**Overview** (Огляд):
+Twelve months of one Ledger at a time: expenses and income (or, in the shared Ledger, who paid how much) per month, month against month, and each Category's expenses per month. Expenses count as paid: a 50/50 Expense counts in full for the Payer, and evens out when its Debt is repaid. It can be paged back to the month of the Ledger's first Transaction. It also holds price history.
+_Avoid_: dashboard, report, "my share"
+
+**Price history** (Історія цін):
+The Comparable prices of one product (by Generic name) over time, from every Receipt line the person can see, with the Store of each purchase and which Store is cheapest now.
+_Avoid_: price tracking
 
 ## Shopping
 
