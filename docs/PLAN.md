@@ -139,6 +139,10 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - A display currency for the whole app (PLN by default) and an option to show every Transaction in the currency it was recorded in.
 - To settle first: where exchange rates come from (the NBP API of the Polish central bank is free and needs no key); which day's rate (the Transaction date) and whether it is stored with the Transaction so totals never shift; how month totals and statistics add up mixed currencies; whether Receipts, Deposits and Debts can be in another currency too. This changes the glossary rule that all amounts are in PLN.
 
+### 19. Overview review
+- Step 13's Overview and price history work but don't look or read well yet: go through every chart and table on a phone with real data, and rework what is unclear, crowded or not useful.
+- To settle first: what exactly doesn't work for each chart (layout, what is shown, how a month or product is picked), and which views are missing or can go.
+
 ## Later
 - Category limits (budgeting)
 - Data export and import
