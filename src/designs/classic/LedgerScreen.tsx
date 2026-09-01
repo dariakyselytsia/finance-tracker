@@ -5,6 +5,7 @@ import type { Category } from '../../data/categories';
 import { addMonths, dayLabel, monthLabel, monthOf, today, type Month } from '../../data/dates';
 import { formatMoney } from '../../data/money';
 import {
+  categoryBars,
   categoryLedger,
   expenseBreakdown,
   groupByDay,
@@ -40,6 +41,7 @@ interface Props {
 }
 
 type Editing = { tx: Transaction | null } | null;
+type CategoryRef = { ledger: LedgerId; id: string };
 
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
 
@@ -69,7 +71,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const deposits = useDeposits(db, who).filter((d) => depositLedger(d) === ledger);
   const depositsOpen = openTotal(deposits);
   const closeScan = useCallback(() => setScanning(false), []);
-  const [openCat, setOpenCat] = useState<{ ledger: LedgerId; id: string } | null>(null);
+  // A bar can hold a personal and a shared Category; the sheet switches between them.
+  const [openCat, setOpenCat] = useState<{ ledger: LedgerId; id: string; pair: CategoryRef[] } | null>(null);
   const state = useMonthTransactions(db, ledger, month);
   const openCategory = openCat && categories.find((c) => c.ledger === openCat.ledger && c.id === openCat.id);
   const closeCategory = useCallback(() => setOpenCat(null), []);
@@ -126,7 +129,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const txs = !isShared && hideShared ? all.filter((t) => !t.shared) : all;
   const sum = totals(txs);
   const paid = paidBy(txs);
-  const breakdown = expenseBreakdown(txs);
+  const bars = categoryBars(expenseBreakdown(txs), nameOf);
 
   return (
     <div className={styles.screen} data-ledger={ledger}>
@@ -222,31 +225,57 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
               </button>
             )}
 
-            {breakdown.length > 0 && (
+            {bars.length > 0 && (
               <section className={app.card} data-ledger={ledger}>
                 <h2 className={app.cardTitle}>Витрати за Категоріями</h2>
                 <ul className={styles.bars}>
-                  {breakdown.map((b) => (
-                    <li key={`${b.ledger}/${b.categoryId}`}>
-                      <button
-                        type="button"
-                        className={styles.bar}
-                        title="Усі Транзакції цієї Категорії"
-                        onClick={() => setOpenCat({ ledger: b.ledger, id: b.categoryId })}
-                      >
-                        <span className={styles.barName}>
-                          {nameOf(b.ledger, b.categoryId)}
-                          {!isShared && b.ledger === 'shared' && <span className={styles.badge}>спільна</span>}
-                        </span>
-                        <span className={styles.barAmount}>
-                          {formatMoney(b.amount)} <span className={styles.barShare}>{Math.round(b.share * 100)}%</span>
-                        </span>
-                        <span className={styles.track} aria-hidden="true">
-                          <span className={styles.fill} style={{ width: `${Math.max(b.share * 100, 2)}%` }} />
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {bars.map((b) => {
+                    const parts = [b.personal, b.shared].filter((p) => p !== null);
+                    const first = parts[0];
+                    const both = b.personal !== null && b.shared !== null;
+                    return (
+                      <li key={b.key}>
+                        <button
+                          type="button"
+                          className={styles.bar}
+                          title="Усі Транзакції цієї Категорії"
+                          onClick={() =>
+                            setOpenCat({
+                              ledger: first.ledger,
+                              id: first.categoryId,
+                              pair: both ? parts.map((p) => ({ ledger: p.ledger, id: p.categoryId })) : [],
+                            })
+                          }
+                        >
+                          <span className={styles.barName}>
+                            {nameOf(first.ledger, first.categoryId)}
+                            {!isShared && !b.personal && <span className={styles.badge}>спільна</span>}
+                          </span>
+                          <span className={styles.barAmount}>
+                            {formatMoney(b.amount)}{' '}
+                            <span className={styles.barShare}>{Math.round(b.share * 100)}%</span>
+                          </span>
+                          <span className={styles.track} aria-hidden="true">
+                            <span className={styles.fills} style={{ width: `${Math.max(b.share * 100, 2)}%` }}>
+                              {parts.map((p) => (
+                                <span
+                                  key={p.ledger}
+                                  className={styles.fill}
+                                  data-shared={!isShared && p.ledger === 'shared'}
+                                  style={{ flexGrow: p.amount }}
+                                />
+                              ))}
+                            </span>
+                          </span>
+                          {both && b.personal && b.shared && (
+                            <span className={styles.barParts}>
+                              особисті {formatMoney(b.personal.amount)} · спільні {formatMoney(b.shared.amount)}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             )}
@@ -445,11 +474,20 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
         />
       )}
 
-      {openCategory && (
+      {openCat && openCategory && (
         <CategorySheet
           db={db}
           who={who}
+          key={`${openCategory.ledger}/${openCategory.id}`}
           category={openCategory}
+          pair={openCat.pair
+            .map((r) => categories.find((c) => c.ledger === r.ledger && c.id === r.id))
+            .filter((c) => c !== undefined)}
+          onSwitch={(c) => setOpenCat({ ...openCat, ledger: c.ledger, id: c.id })}
+          onOpenReceipt={(id) => {
+            setOpenCat(null);
+            setOpenReceipt(id);
+          }}
           categories={categories}
           onClose={closeCategory}
           onError={setError}

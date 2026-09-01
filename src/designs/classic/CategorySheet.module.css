@@ -94,3 +94,14 @@
   color: #2f7a55;
   font-size: 14px;
 }
+
+/* особиста / спільна: two equal halves */
+.switch {
+  flex: 1 1 0;
+}
+
+/* Keeps rows without a checkbox in line with those that have one. */
+.checkSpace {
+  flex: 0 0 auto;
+  width: 22px;
+}

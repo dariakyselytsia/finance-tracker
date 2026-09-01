@@ -117,9 +117,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - **Ціни:** a dropdown of every product (Generic name) with a search, the Comparable price of each purchase over time coloured by Store, which Store is cheapest by latest price, and every purchase. Lines come from one collection group query over `lines` (own lines, plus shared ones), so the rules gain a matching `{path=**}/lines` read rule and `firestore.indexes.json` a collection group index on `owner` and `shared`.
 - Settled: statistics count expenses as paid, not as each person's share. A repaid linked Debt counts as income for the creditor and as an expense for the debtor ("Повернення боргів") in the month it was repaid, computed by the Overview, so no Transaction is written into the other person's Ledger. Manual Debts don't count: lending was never recorded as an expense. Written-off Debts (step 16) won't count either.
 
-### 14. Shared and personal in one Category bar
-- In the personal Ledger's "Expenses by Category", a Category that has both personal and Shared expenses shows as one bar, split in two colours (personal and shared), instead of two separate bars.
-- To settle first: how a personal Category and a shared one count as "the same" (same name, or same id as the defaults).
+### 14. Shared and personal in one Category bar ✓
+- In the personal Ledger's "Expenses by Category", a personal Category and a shared one with the same name (ignoring case and spaces) show as one bar, split in two colours (the Ledger's own and the shared Ledger's purple), with "особисті … · спільні …" under it. A Category with only Shared expenses stays one purple bar marked "спільна". Renaming one of the two splits the bar again.
+- Tapping a merged bar opens the Category sheet with an "особиста / спільна" switch.
+- Only in the Ledger; the Overview's "Категорії по місяцях" is part of step 19. With "без спільних" on, bars are personal only.
+- The Category sheet no longer shows a disabled checkbox on an Expense from a Receipt: it shows "Чек →" to open the Receipt, where its lines change Category, and says so; the move button shows only when something can be moved.
 
 ### 15. Desktop and mobile polish
 - Go through every screen and sheet on phone, iPad and desktop widths so nothing is cut off, overflows or wraps badly.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { expenseBreakdown, groupByDay, paidBy, totals, type Transaction } from '../../src/data/transactions';
+import {
+  categoryBars,
+  expenseBreakdown,
+  groupByDay,
+  paidBy,
+  totals,
+  type Transaction,
+} from '../../src/data/transactions';
 
 let n = 0;
 function tx(over: Partial<Transaction>): Transaction {
@@ -76,5 +83,36 @@ describe('groupByDay', () => {
     expect(days.map((d) => d.date)).toEqual(['2026-12-06', '2026-12-05']);
     expect(days[0].transactions).toEqual([b, c]);
     expect(days[0].balance).toBe(300);
+  });
+});
+
+describe('categoryBars', () => {
+  const names: Record<string, string> = {
+    'her/groceries': 'Продукти',
+    'shared/groceries': ' продукти ',
+    'shared/fun': 'Розваги',
+    'her/cafe': 'Кафе',
+  };
+  const nameOf = (l: string, id: string) => names[`${l}/${id}`] ?? 'Без категорії';
+
+  it('puts a personal and a shared Category with the same name into one bar, largest first', () => {
+    const list = [
+      tx({ amount: 3000 }),
+      tx({ amount: 2000, shared: true }),
+      tx({ amount: 6000, categoryId: 'fun', shared: true }),
+      tx({ amount: 1000, categoryId: 'cafe' }),
+    ];
+    const bars = categoryBars(expenseBreakdown(list), nameOf);
+    expect(bars.map((b) => [b.amount, b.personal?.categoryId ?? null, b.shared?.categoryId ?? null])).toEqual([
+      [6000, null, 'fun'],
+      [5000, 'groceries', 'groceries'],
+      [1000, 'cafe', null],
+    ]);
+    expect(bars[1].share).toBeCloseTo(5000 / 12000);
+  });
+
+  it('never puts two Categories of the same side together', () => {
+    const list = [tx({ categoryId: 'a' }), tx({ categoryId: 'b' })];
+    expect(categoryBars(expenseBreakdown(list), () => 'Same')).toHaveLength(2);
   });
 });
