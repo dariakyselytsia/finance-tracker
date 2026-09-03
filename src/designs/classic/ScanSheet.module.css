@@ -92,8 +92,7 @@
 }
 
 .lineTop,
-.lineMain,
-.lineBottom {
+.lineMain {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -172,7 +171,7 @@
 }
 
 .name {
-  flex: 1;
+  min-width: 0;
 }
 
 .inline {
@@ -186,23 +185,32 @@
 }
 
 .money {
-  width: 96px;
+  width: 84px;
+  min-width: 0;
   text-align: right;
   font-family: var(--font-mono);
 }
 
 .select {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   width: auto;
 }
 
 .meta {
-  flex: 0 1 auto;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--muted);
   text-align: right;
+}
+
+.depositNote {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .addLine {
@@ -271,4 +279,10 @@
 .ledgerTag[data-ledger-tag='shared'] {
   background: #e9dfee;
   color: #6b5a8a;
+}
+
+/* Amounts in "Буде записано" size to their text. */
+.preview .money {
+  width: auto;
+  white-space: nowrap;
 }
