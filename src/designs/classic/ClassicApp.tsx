@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { firebase, missingConfig } from '../../firebase';
 import { signInWithGoogle, signOutUser, useSession, type Session } from '../../auth/useSession';
 import { Card } from './Card';
+import { Loader, useSplashDone } from './Loader';
 import { MemberApp } from './MemberApp';
 import { PageHeader } from './PageHeader';
 import './theme.css';
@@ -9,6 +10,7 @@ import styles from './App.module.css';
 
 export default function ClassicApp() {
   const session = useSession();
+  const splashDone = useSplashDone();
 
   return (
     <div className={`classic ${styles.page}`}>
@@ -22,8 +24,10 @@ export default function ClassicApp() {
               Бракує змінних: <span className={styles.code}>{missingConfig.join(', ')}</span>
             </p>
           </Card>
-        ) : (
+        ) : splashDone ? (
           <SessionView session={session} />
+        ) : (
+          <Loader />
         )}
       </main>
     </div>
@@ -33,7 +37,7 @@ export default function ClassicApp() {
 function SessionView({ session }: { session: Session }) {
   switch (session.status) {
     case 'loading':
-      return <p className={styles.muted}>завантаження…</p>;
+      return <Loader />;
     case 'signedOut':
       return <SignIn />;
     case 'noAccess':
