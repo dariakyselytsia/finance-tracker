@@ -15,9 +15,11 @@
   width: min(280px, 100%);
   padding: 20px 22px 22px;
   border-radius: 18px;
-  background: #f08aa6;
+  /* The app's own soft card colours, not a brighter pink. */
+  background: #f7e6ec;
+  border: 1px solid rgba(196, 106, 133, 0.28);
   /* A solid ledge under the card, like a pressed button. */
-  box-shadow: 0 6px 0 #c9687f;
+  box-shadow: 0 6px 0 #efcdd8;
 }
 
 .label {
@@ -26,7 +28,7 @@
   font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #ffffff;
+  color: #c46a85;
 }
 
 .track {
@@ -36,6 +38,7 @@
   padding: 6px;
   border-radius: 10px;
   background: #ffffff;
+  border: 1px solid rgba(196, 106, 133, 0.2);
 }
 
 .fill {
@@ -43,7 +46,8 @@
   width: 0;
   height: 100%;
   border-radius: 6px;
-  background: #f6a9bd;
+  /* Her pink, the shared purple and his blue. */
+  background: linear-gradient(90deg, #c46a85, #6b5a8a, #4f7fb8);
   animation: fill 1.6s ease-in-out infinite;
 }
 
