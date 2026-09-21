@@ -31,8 +31,9 @@ export async function readLinkedDebt(ref: DocumentReference): Promise<LinkedDebt
     if (!snap.exists()) return null;
     const v = snap.data();
     return {
-      status: v.status === 'repaid' ? 'repaid' : 'open',
+      status: v.status === 'repaid' || v.status === 'written-off' ? v.status : 'open',
       amount: Number(v.amount),
+      writtenOff: Number(v.writtenOff ?? 0),
       note: String(v.note ?? ''),
       date: String(v.date),
     };

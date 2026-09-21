@@ -79,8 +79,12 @@ _Avoid_: expense, bottle tax, «тара»
 ## Between us
 
 **Debt** (Борг):
-An amount one of the two owes the other, with a note and a date. It is either open or repaid. It is recorded by hand, or comes from a Split: then it is linked to its Expense or Receipt (one Debt per Receipt), follows their changes while open, and is final once repaid. A manual Debt doesn't affect statistics. A linked Debt does once repaid: the Overview counts it as income for the creditor and as an expense for the debtor, in the month it was repaid. No Transaction is written for it.
+An amount one of the two owes the other, with a note and a date. It is open, repaid or written off. It is recorded by hand, or comes from a Split: then it is linked to its Expense or Receipt (one Debt per Receipt), follows their changes while open, and is final once repaid. A manual Debt doesn't affect statistics. A linked Debt does once repaid: the Overview counts it as income for the creditor and as an expense for the debtor, in the month it was repaid. No Transaction is written for it.
 _Avoid_: loan, a "Debts" Category
+
+**Write-off** (Списання):
+Cancelling linked Debts that the two owe each other, instead of paying them: as much as both owe is written off on both sides, oldest Debts first, so one Debt may be written off in part and stay open for the rest. Either person can do it. Expenses don't change, and a written-off amount never counts in the Overview. A Debt written off in full or in part no longer follows its Expense or Receipt. Manual Debts are never written off.
+_Avoid_: settle, cancel, repaid (a written-off Debt was not paid)
 
 ## Statistics
 

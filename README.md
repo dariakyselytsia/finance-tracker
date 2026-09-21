@@ -11,7 +11,7 @@ Money tracking for two. Each person keeps a personal Ledger, and there is a shar
 - **Categories.** Each Ledger has its own set of Categories, with defaults to start from. A Category with Transactions is archived instead of deleted. You can move Transactions from one Category to another, for example to sort out Other.
 - **Receipt scan.** Gemini, through Firebase AI Logic, reads a photo of a receipt. Before saving you review the lines: generic names in Ukrainian and Polish, Categories, comparable prices, and a check that the lines add up to the total. You can move any line between your own Ledger and the shared one. A saved Receipt can be edited or deleted later.
 - **Deposits.** Lines for returnable packaging (kaucja) become Deposits that wait to be marked returned. They are not counted as Expenses.
-- **Debts.** Shows who owes whom, from Debts recorded by hand.
+- **Debts.** Shows who owes whom, from Debts recorded by hand and from split expenses (50/50 or all on the other person). Debts from splits that you owe each other can be written off against each other.
 - **Overview.** Twelve months of a Ledger: expenses and income per month, month against month, and each Category over time. Its price history shows what a product (by generic name) cost on each Receipt, and which store is cheapest.
 - **Shopping list.** One list shared by both of you.
 

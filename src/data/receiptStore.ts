@@ -22,7 +22,7 @@ import {
   type SavedReceipt,
 } from './receipts';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
-import { linkedDebtId, receiptOwed, SPLITS, type Split } from './split';
+import { followsSource, linkedDebtId, receiptOwed, SPLITS, type Split } from './split';
 import type { Person } from './types';
 
 /**
@@ -127,8 +127,8 @@ export function deleteReceipt(db: Firestore, saved: SavedReceipt): Promise<void>
   for (const id of saved.lineIds) batch.delete(doc(receipt, 'lines', id));
   for (const t of saved.transactions) batch.delete(doc(db, 'transactions', t.id));
   for (const d of saved.deposits) batch.delete(doc(db, 'deposits', d.id));
-  // A repaid Debt is final and stays.
-  if (saved.debt?.status === 'open') batch.delete(debtRef(db, linkedDebtId.receipt(saved.id)));
+  // A repaid or written-off Debt is final and stays.
+  if (saved.debt && followsSource(saved.debt)) batch.delete(debtRef(db, linkedDebtId.receipt(saved.id)));
   batch.delete(receipt);
   return batch.commit();
 }

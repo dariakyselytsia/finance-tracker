@@ -271,8 +271,11 @@ service cloud.firestore {
 
     // A Debt between the two of us is visible to both. Anyone records one;
     // only the creditor marks it repaid (or back); only whoever recorded it
-    // edits it while open, or deletes it. A Debt from a Split is recorded by
-    // the Payer and follows its Expense or Receipt through those same rules.
+    // edits it while open and nothing is written off, or deletes it. A Debt
+    // from a Split is recorded by the Payer and follows its Expense or Receipt
+    // through those same rules. Either person writes off Debts from Splits
+    // against each other: the written-off part only grows, and a Debt is
+    // closed as written off once all of it is.
     match /debts/{debtId} {
       allow read: if isMember();
       allow create: if isMember()
@@ -280,24 +283,40 @@ service cloud.firestore {
         && request.resource.data.createdBy == me()
         && request.resource.data.status == 'open'
         && request.resource.data.repaidAt == null
+        && request.resource.data.get('writtenOff', 0) == 0
         && request.resource.data.createdAt == request.time;
       allow update: if isMember()
         && validDebt(request.resource.data)
         && ((resource.data.creditor == me()
+             && resource.data.status in ['open', 'repaid']
+             && request.resource.data.status in ['open', 'repaid']
              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'repaidAt'])
              && (request.resource.data.status == 'repaid'
                    ? request.resource.data.repaidAt == request.time
                    : request.resource.data.repaidAt == null))
             || (resource.data.createdBy == me()
                 && resource.data.status == 'open'
+                && resource.data.get('writtenOff', 0) == 0
                 && request.resource.data.diff(resource.data).affectedKeys()
-                     .hasOnly(['debtor', 'creditor', 'amount', 'note', 'date'])));
+                     .hasOnly(['debtor', 'creditor', 'amount', 'note', 'date']))
+            || writingOff(resource.data, request.resource.data));
       allow delete: if isMember() && resource.data.createdBy == me();
+    }
+
+    // Part (or all) of an open Debt from a Split written off.
+    function writingOff(before, after) {
+      return before.status == 'open'
+        && (before.get('transactionId', null) != null || before.get('receiptId', null) != null)
+        && after.diff(before).affectedKeys().hasOnly(['status', 'writtenOff', 'writtenOffAt'])
+        && after.writtenOff > before.get('writtenOff', 0)
+        && after.status == (after.writtenOff == after.amount ? 'written-off' : 'open')
+        && after.writtenOffAt == request.time;
     }
 
     function validDebt(d) {
       return d.keys().hasOnly(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
-                                'repaidAt', 'createdAt', 'transactionId', 'receiptId'])
+                                'repaidAt', 'createdAt', 'transactionId', 'receiptId',
+                                'writtenOff', 'writtenOffAt'])
         && d.keys().hasAll(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
                             'repaidAt', 'createdAt'])
         && d.debtor in ['her', 'his']
@@ -306,7 +325,10 @@ service cloud.firestore {
         && d.amount is int && d.amount > 0 && d.amount <= 100000000
         && d.note is string && d.note.size() <= 200
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && d.status in ['open', 'repaid']
+        && d.status in ['open', 'repaid', 'written-off']
+        && d.get('writtenOff', 0) is int
+        && d.get('writtenOff', 0) >= 0 && d.get('writtenOff', 0) <= d.amount
+        && (d.get('writtenOffAt', null) == null || d.writtenOffAt is timestamp)
         && d.createdBy in ['her', 'his']
         && (d.repaidAt == null || d.repaidAt is timestamp)
         // A Debt from a Split links to its Expense or Receipt.

@@ -14,7 +14,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 | `receipts/{id}` | `owner, store, date, total, hasShared, createdAt` | `owner == me` or `hasShared == true` | `owner` only |
 | `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, qtyUnit, packAmount, packUnit, total, deposit, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
 | `deposits/{id}` | `owner, shared, amount, store, date, receiptId, status: 'open'\|'returned', returnedAt, returnedBy, createdAt` | `owner == me` or `shared == true` | created with its Receipt; either person marks a shared one returned |
-| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid', createdBy, repaidAt, createdAt`, plus `transactionId` or `receiptId` when linked | both | anyone creates; only `creditor` changes `status`; `createdBy` edits while open and deletes |
+| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid'\|'written-off', writtenOff, writtenOffAt, createdBy, repaidAt, createdAt`, plus `transactionId` or `receiptId` when linked | both | anyone creates; only `creditor` marks repaid; `createdBy` edits while open and deletes; anyone writes off a linked one |
 | `shopping/{id}` | `text, qty?, done, createdAt` | both | both |
 
 **Transaction permissions.** The owner can do anything. The other person can edit only a Shared expense, and can't change `owner` or `shared` or delete it. If it has a `receiptId`, the other person can change only `note`.
@@ -129,9 +129,12 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - A Receipt line in review: the Generic name gets its own full row, the Category and amount share the next one, quantity and Comparable price under them.
 - Narrow phones (≤ 360 px) get less page and card padding. On the Debts tab the amount and "повернуто" stack, so the note keeps its width; Category rows' buttons are narrower.
 
-### 16. Writing off mutual Debts
-- A button that writes off Debts that cancel each other out: if I owe him 10 zł and he owes me 10 zł, both are closed at once and disappear from the open list. Expenses don't change.
-- To settle first: only exactly equal amounts, or the overlap of everything (I owe 30, he owes 10 → both of his and 10 of mine written off, 20 still owed); whether manual and linked Debts both count; whether a written-off Debt shows as "written off" rather than "repaid"; who may press it (both, or each confirms).
+### 16. Writing off mutual Debts ✓
+- When both owe each other through linked Debts, the Debts tab offers "Списати взаємні борги": the overlap is written off on both sides, oldest first (I owe 30, he owes 10 → his 10 and 10 of my 30 written off, 20 still owed). Either person can press it, after a confirmation. Expenses don't change.
+- Debts gain `writtenOff` (grosze) and `writtenOffAt`, and the status `written-off`. A Debt written off in full shows "списано" among the closed ones; one written off in part stays open with what is left, and can be repaid.
+- A Debt with anything written off is final, like a repaid one: it no longer follows its Expense or Receipt, and isn't deleted with them.
+- Rules: anyone may write off a linked open Debt, only ever more of it, closing it exactly when all of it is; the creditor's repaid toggle and the recorder's edits no longer apply to written-off amounts. Manual Debts can't be written off.
+- The Overview counts only what was repaid: a written-off part never shows as income or expense.
 
 ### 17. Expenses from banking screenshots and PDFs
 - Add an Expense (or several) from a screenshot or a PDF from the banking app (a card payment, a transfer, a statement): Gemini reads amount, date, merchant and suggests a Category; the person reviews before saving, as with Receipts.
