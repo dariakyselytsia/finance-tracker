@@ -14,6 +14,7 @@ Money tracking for two. Each person keeps a personal Ledger, and there is a shar
 - **Debts.** Shows who owes whom, from Debts recorded by hand and from split expenses (50/50 or all on the other person). Debts from splits that you owe each other can be written off against each other.
 - **Overview.** Twelve months of a Ledger: expenses and income per month, month against month, and each Category over time. Its price history shows what a product (by generic name) cost on each Receipt, and which store is cheapest.
 - **Shopping list.** One list shared by both of you.
+- **Themes.** Classic, Retro and Matrix (the looks of pack-list), picked in the account menu and remembered on each device. The layout stays the same; a theme changes colours, type and decoration.
 
 ## Stack
 Vite, React and TypeScript, with CSS modules and CSS variables for themes. Firebase provides Cloud Firestore with an offline cache, Auth (Google sign-in), AI Logic (Gemini) and App Check (Fraud Defense). There is no backend of our own, and everything stays on free tiers. See [ADR 0001](docs/adr/0001-no-backend-firebase-ai-logic.md) for why.

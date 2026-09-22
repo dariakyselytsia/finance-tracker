@@ -150,6 +150,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Step 13's Overview and price history work but don't look or read well yet: go through every chart and table on a phone with real data, and rework what is unclear, crowded or not useful.
 - To settle first: what exactly doesn't work for each chart (layout, what is shown, how a month or product is picked), and which views are missing or can go.
 
+### Themes ✓
+- Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).
+- Every colour in the classic CSS is a token in `theme.css` (surfaces, plus and minus, each person's and the shared colour, warnings); cards, card titles and accent fills read element tokens (`--card-bg`, `--title-*`, `--accent-fill`). A theme is a file in `src/designs/classic/themes/` overriding them on `.classic[data-theme='…']`. Matrix adds falling glyphs, a grid and scanlines behind the page.
+- More themes will come from designs made in Claude Design: each is one more CSS file and an entry in `themes.ts`.
+
 ## Later
 - Category limits (budgeting)
 - Data export and import

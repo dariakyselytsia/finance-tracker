@@ -90,8 +90,8 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.75);
-  color: #2f7a55;
+  background: var(--surface-soft);
+  color: var(--plus);
   font-size: 14px;
 }
 

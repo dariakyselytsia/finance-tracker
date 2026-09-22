@@ -80,11 +80,11 @@
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--surface-soft);
 }
 .line[data-ledger='shared'] {
-  background: #efe8f4;
-  border-color: rgba(107, 90, 138, 0.3);
+  background: var(--shared-bg);
+  border-color: var(--shared-line);
 }
 
 .lineTop {
@@ -115,15 +115,15 @@
   padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;
   cursor: pointer;
 }
 .line[data-ledger='shared'] .ledgerBtn {
-  border-color: #6b5a8a;
-  color: #6b5a8a;
+  border-color: var(--shared);
+  color: var(--shared);
 }
 
 .depositBtn {
@@ -140,20 +140,20 @@
 }
 .depositBtn[aria-pressed='true'] {
   border-style: solid;
-  border-color: #2f7a55;
-  background: #e3f3ea;
-  color: #2f7a55;
+  border-color: var(--plus);
+  background: var(--plus-soft);
+  color: var(--plus);
 }
 
 /* A line whose qty × unit price doesn't match its total: likely a misread digit */
 .line[data-suspicious='true'] {
-  border-color: #c98a1a;
-  box-shadow: 0 0 0 1px #c98a1a inset;
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn) inset;
 }
 
 .warn {
   margin: 0;
-  color: #8a5a00;
+  color: var(--warn-ink);
   font-size: 13px;
 }
 
@@ -233,13 +233,13 @@
   gap: 6px;
   padding: 12px;
   border-radius: 14px;
-  background: #fbe3e8;
-  color: #7a1f37;
+  background: var(--minus-soft);
+  color: var(--minus-ink);
   font-size: 14px;
 }
 .check[data-ok='true'] {
-  background: #e3f3ea;
-  color: #2f7a55;
+  background: var(--plus-soft);
+  color: var(--plus);
 }
 
 .sumaField {
@@ -277,8 +277,8 @@
   color: var(--muted);
 }
 .ledgerTag[data-ledger-tag='shared'] {
-  background: #e9dfee;
-  color: #6b5a8a;
+  background: var(--shared-soft);
+  color: var(--shared);
 }
 
 /* Amounts in "Буде записано" size to their text. */

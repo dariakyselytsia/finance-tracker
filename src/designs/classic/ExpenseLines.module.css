@@ -50,12 +50,12 @@
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--surface);
   font-size: 15px;
   cursor: pointer;
 }
 .cart:disabled {
-  color: #2f7a55;
+  color: var(--plus);
   cursor: default;
 }
 

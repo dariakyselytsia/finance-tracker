@@ -1,0 +1,96 @@
+/* Matrix: pack-list's terminal look on the same layout. Black screen, neon
+   lines with a glow, square frames; falling glyphs and scanlines behind
+   (MatrixDecor). Her Ledger is green, his cyan, the shared one pale. */
+.classic[data-theme='matrix'] {
+  color-scheme: dark;
+  --font-body: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --h1-font: 'Pixelify Sans', monospace;
+  --h1-spacing: 1px;
+  --h1-glow: 0 0 6px rgba(141, 255, 90, 0.9), 0 0 18px rgba(141, 255, 90, 0.5);
+  --page-ink: #8dff5a;
+  --page-muted: #4fae35;
+  --page-line: rgba(141, 255, 90, 0.28);
+  --page-bg: #030703;
+
+  --surface: #071207;
+  --surface-soft: rgba(141, 255, 90, 0.06);
+  --on-accent: #030703;
+  --backdrop: rgba(0, 0, 0, 0.72);
+
+  --plus: #8dff5a;
+  --plus-soft: rgba(141, 255, 90, 0.12);
+  --minus: #ff6b94;
+  --minus-soft: rgba(255, 107, 148, 0.14);
+  --minus-ink: #ff9bb6;
+  --warn: #ffd84d;
+  --warn-ink: #ffd84d;
+  --series-income: #ffd84d;
+
+  --her: #8dff5a;
+  --her-soft: rgba(141, 255, 90, 0.1);
+  --her-panel: rgba(141, 255, 90, 0.25);
+  --her-line: rgba(141, 255, 90, 0.3);
+  --his: #5cf2d6;
+  --his-soft: rgba(92, 242, 214, 0.1);
+  --shared: #e6ffe0;
+  --shared-soft: rgba(230, 255, 224, 0.12);
+  --shared-bg: rgba(230, 255, 224, 0.05);
+  --shared-line: rgba(230, 255, 224, 0.3);
+
+  --link: #8dff5a;
+  --link-hover: #c9ffb0;
+  --focus: #ffffff;
+}
+
+.classic[data-theme='matrix'] [data-ledger='her'] {
+  --bg: #040b04;
+  --panel: rgba(141, 255, 90, 0.14);
+  --accent: #8dff5a;
+  --ink: #c9ffb0;
+  --muted: #4fae35;
+  --line: rgba(141, 255, 90, 0.28);
+  --shadow: rgba(141, 255, 90, 0.14);
+  --track: rgba(141, 255, 90, 0.12);
+  --glow: rgba(141, 255, 90, 0.6);
+}
+
+.classic[data-theme='matrix'] [data-ledger='his'] {
+  --bg: #040b0a;
+  --panel: rgba(92, 242, 214, 0.14);
+  --accent: #5cf2d6;
+  --ink: #c8fff4;
+  --muted: #33a893;
+  --line: rgba(92, 242, 214, 0.28);
+  --shadow: rgba(92, 242, 214, 0.14);
+  --track: rgba(92, 242, 214, 0.12);
+  --glow: rgba(92, 242, 214, 0.6);
+}
+
+.classic[data-theme='matrix'] [data-ledger='shared'] {
+  --bg: #060a06;
+  --panel: rgba(230, 255, 224, 0.12);
+  --accent: #e6ffe0;
+  --ink: #e6ffe0;
+  --muted: #8fbf86;
+  --line: rgba(230, 255, 224, 0.25);
+  --shadow: rgba(230, 255, 224, 0.1);
+  --track: rgba(230, 255, 224, 0.1);
+  --glow: rgba(230, 255, 224, 0.5);
+}
+
+.classic[data-theme='matrix'] [data-ledger] {
+  --card-radius: 0;
+  --card-border: 1px solid var(--accent);
+  --card-shadow: 0 0 18px var(--shadow), inset 0 0 24px var(--shadow);
+  --title-font: 'Pixelify Sans', monospace;
+  --title-spacing: 2px;
+  --title-transform: uppercase;
+  --title-glow: 0 0 8px var(--glow);
+  --title-display: flex;
+  --title-after: '▮';
+}
+
+.classic[data-theme='matrix'] input::placeholder {
+  color: #4fae35;
+}

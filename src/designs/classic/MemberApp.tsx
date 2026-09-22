@@ -14,6 +14,7 @@ import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
 import { LedgerScreen } from './LedgerScreen';
 import { Loader } from './Loader';
+import { THEME_LABELS, THEMES, type ThemeId } from './themes';
 import styles from './App.module.css';
 
 type Screen = 'ledger' | 'categories' | 'debts' | 'shopping';
@@ -30,11 +31,15 @@ export function MemberApp({
   db,
   user,
   who,
+  theme,
+  setTheme,
 }: {
   firebaseApp: FirebaseApp;
   db: Firestore;
   user: User;
   who: Person;
+  theme: ThemeId;
+  setTheme: (t: ThemeId) => void;
 }) {
   const [screen, setScreen] = useStoredChoice<Screen>('finance:screen', SCREENS, 'ledger');
   const categories = useCategories(db, who);
@@ -58,6 +63,21 @@ export function MemberApp({
             {menuOpen && (
               <div className={styles.menu}>
                 <span className={styles.menuEmail}>{user.email}</span>
+                <div className={styles.themes} role="radiogroup" aria-label="Тема">
+                  <span className={styles.menuLabel}>Тема</span>
+                  {THEMES.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme === t}
+                      className={styles.themeBtn}
+                      onClick={() => setTheme(t)}
+                    >
+                      {THEME_LABELS[t]}
+                    </button>
+                  ))}
+                </div>
                 <button type="button" className={styles.button} onClick={() => void signOutUser()}>
                   Вийти
                 </button>

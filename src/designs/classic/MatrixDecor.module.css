@@ -1,0 +1,62 @@
+.grid,
+.rain,
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid {
+  background-image:
+    linear-gradient(rgba(141, 255, 90, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(141, 255, 90, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.rain {
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  opacity: 0.18;
+}
+
+.col {
+  width: 18px;
+  overflow: hidden;
+}
+
+.stream {
+  white-space: pre-line;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 18px;
+  color: #6cff3a;
+  text-align: center;
+  text-shadow: 0 0 6px rgba(108, 255, 58, 0.8);
+  will-change: transform;
+  animation-name: rain;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes rain {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Over everything, like a CRT screen; it never takes a tap. */
+.scanlines {
+  z-index: 60;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+}
+
+/* Phones: fewer columns fit, keep it light. */
+@media (max-width: 560px) {
+  .col:nth-child(2n) {
+    display: none;
+  }
+}

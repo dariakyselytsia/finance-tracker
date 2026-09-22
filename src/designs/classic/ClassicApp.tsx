@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { firebase, missingConfig } from '../../firebase';
 import { signInWithGoogle, signOutUser, useSession, type Session } from '../../auth/useSession';
 import { Card } from './Card';
@@ -6,14 +6,27 @@ import { Loader, useSplashDone } from './Loader';
 import { MemberApp } from './MemberApp';
 import { PageHeader } from './PageHeader';
 import './theme.css';
+import './themes/retro.css';
+import './themes/matrix.css';
+import { useStoredChoice } from '../../hooks/useStoredChoice';
+import { MatrixDecor } from './MatrixDecor';
+import { THEME_PAGE_COLOR, THEMES, type ThemeId } from './themes';
 import styles from './App.module.css';
 
 export default function ClassicApp() {
   const session = useSession();
   const splashDone = useSplashDone();
+  // Each person picks a theme on their own device.
+  const [theme, setTheme] = useStoredChoice<ThemeId>('finance:theme', THEMES, 'classic');
+
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_PAGE_COLOR[theme]);
+    document.body.style.background = THEME_PAGE_COLOR[theme];
+  }, [theme]);
 
   return (
-    <div className={`classic ${styles.page}`}>
+    <div className={`classic ${styles.page}`} data-theme={theme}>
+      {theme === 'matrix' && <MatrixDecor />}
       <main className={styles.container}>
         {/* Signed-in members get the header from MemberApp, with the account button. */}
         {session.status !== 'member' && <PageHeader />}
@@ -25,7 +38,7 @@ export default function ClassicApp() {
             </p>
           </Card>
         ) : splashDone ? (
-          <SessionView session={session} />
+          <SessionView session={session} theme={theme} setTheme={setTheme} />
         ) : (
           <Loader />
         )}
@@ -34,7 +47,15 @@ export default function ClassicApp() {
   );
 }
 
-function SessionView({ session }: { session: Session }) {
+function SessionView({
+  session,
+  theme,
+  setTheme,
+}: {
+  session: Session;
+  theme: ThemeId;
+  setTheme: (t: ThemeId) => void;
+}) {
   switch (session.status) {
     case 'loading':
       return <Loader />;
@@ -56,7 +77,16 @@ function SessionView({ session }: { session: Session }) {
       );
     case 'member':
       return (
-        firebase && <MemberApp firebaseApp={firebase.app} db={firebase.db} user={session.user} who={session.who} />
+        firebase && (
+          <MemberApp
+            firebaseApp={firebase.app}
+            db={firebase.db}
+            user={session.user}
+            who={session.who}
+            theme={theme}
+            setTheme={setTheme}
+          />
+        )
       );
     case 'error':
       return (

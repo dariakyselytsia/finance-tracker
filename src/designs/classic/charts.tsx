@@ -3,11 +3,11 @@ import { monthShort, type IsoDate, type Month } from '../../data/dates';
 import type { Grosze } from '../../data/money';
 import styles from './Charts.module.css';
 
-/** Series colours, checked with the dataviz palette validator against each Ledger's card colour. */
+/** Series colours, from the theme (Classic's checked with the dataviz palette validator against each Ledger's card). */
 export const SERIES = {
-  income: '#3c8d2f',
-  her: '#c46a85',
-  his: '#4f7fb8',
+  income: 'var(--series-income)',
+  her: 'var(--her)',
+  his: 'var(--his)',
   /** Stores in a price chart, most visited first; the rest share the neutral. */
   stores: ['#257de0', '#f47230', '#00b894'],
   rest: '#9a8f99',
