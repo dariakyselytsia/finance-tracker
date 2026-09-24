@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
@@ -14,7 +14,8 @@ import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
 import { LedgerScreen } from './LedgerScreen';
 import { Loader } from './Loader';
-import { THEME_LABELS, THEMES, type ThemeId } from './themes';
+import { ThemeSheet } from './ThemeSheet';
+import { THEME_LABELS, type ThemeId } from './themes';
 import styles from './App.module.css';
 
 type Screen = 'ledger' | 'categories' | 'debts' | 'shopping';
@@ -44,6 +45,8 @@ export function MemberApp({
   const [screen, setScreen] = useStoredChoice<Screen>('finance:screen', SCREENS, 'ledger');
   const categories = useCategories(db, who);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pickingTheme, setPickingTheme] = useState(false);
+  const closeThemes = useCallback(() => setPickingTheme(false), []);
 
   return (
     <>
@@ -63,21 +66,16 @@ export function MemberApp({
             {menuOpen && (
               <div className={styles.menu}>
                 <span className={styles.menuEmail}>{user.email}</span>
-                <div className={styles.themes} role="radiogroup" aria-label="Тема">
-                  <span className={styles.menuLabel}>Тема</span>
-                  {THEMES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === t}
-                      className={styles.themeBtn}
-                      onClick={() => setTheme(t)}
-                    >
-                      {THEME_LABELS[t]}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setPickingTheme(true);
+                  }}
+                >
+                  Тема: {THEME_LABELS[theme]} →
+                </button>
                 <button type="button" className={styles.button} onClick={() => void signOutUser()}>
                   Вийти
                 </button>
@@ -118,6 +116,16 @@ export function MemberApp({
         <DebtsScreen db={db} who={who} />
       ) : (
         <LedgerScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
+      )}
+      {pickingTheme && (
+        <ThemeSheet
+          theme={theme}
+          onPick={(t) => {
+            setTheme(t);
+            setPickingTheme(false);
+          }}
+          onClose={closeThemes}
+        />
       )}
     </>
   );

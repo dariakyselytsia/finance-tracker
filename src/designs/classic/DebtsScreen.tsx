@@ -83,7 +83,12 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
         <p className={app.muted}>завантаження…</p>
       ) : (
         <>
-          <section className={`${app.card} ${styles.balance}`} data-ledger="shared" aria-label="Баланс">
+          <section
+            className={`${app.card} ${styles.balance}`}
+            data-ledger="shared"
+            data-decor="screen"
+            aria-label="Баланс"
+          >
             {balance ? (
               <>
                 <span className={styles.balanceLabel}>{owes(balance.debtor, balance.creditor)}</span>

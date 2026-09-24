@@ -1,0 +1,140 @@
+/* Theme buttons: each one is drawn in its own theme, whatever theme is on now,
+   so its colours are fixed here rather than taken from the page's tokens. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 88px;
+  padding: 16px 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tagline {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.check {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Classic: a soft pastel card */
+.option[data-look='classic'] {
+  border-radius: 20px;
+  border: 1px solid rgba(196, 106, 133, 0.28);
+  background: linear-gradient(135deg, #f7e6ec 0%, #e9dfee 55%, #e7eef8 100%);
+  box-shadow: 0 6px 20px rgba(180, 86, 111, 0.12);
+  color: #4a2433;
+}
+.option[data-look='classic'] .name {
+  font-family: 'IBM Plex Mono', monospace;
+  color: #c46a85;
+}
+.option[data-look='classic'] .tagline {
+  font-family: 'Nunito', sans-serif;
+}
+
+/* Retro: a window with a title bar */
+.option[data-look='retro'] {
+  padding-top: 8px;
+  border-radius: 18px;
+  border: 1px solid #8a6b76;
+  background: linear-gradient(180deg, #f4e9ec 0%, #dcc6cd 100%);
+  box-shadow: 0 10px 24px rgba(43, 34, 40, 0.18), inset 0 1px 0 #ffffff;
+  color: #3e2430;
+  font-family: 'PT Sans', sans-serif;
+}
+.option[data-look='retro'] .name {
+  font-family: 'Pixelify Sans', monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #a24d68;
+}
+.option[data-look='retro'] .check {
+  top: 40px;
+  color: #a24d68;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 24px;
+  margin-bottom: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid #8a6b76;
+  background: linear-gradient(180deg, #bfa2ac 0%, #dcc6cd 100%);
+}
+
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #8a6b76;
+  background: linear-gradient(180deg, #ffffff 0%, #dcc6cd 100%);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.stripes {
+  flex: 1;
+  height: 8px;
+  background: repeating-linear-gradient(180deg, #8a6b76 0 1px, #f4e9ec 1px 3px);
+}
+
+/* Matrix: a neon terminal frame */
+.option[data-look='matrix'] {
+  border-radius: 0;
+  border: 1px solid #8dff5a;
+  background: #030703 repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px);
+  box-shadow: 0 0 18px rgba(141, 255, 90, 0.25), inset 0 0 24px rgba(141, 255, 90, 0.08);
+  color: #8dff5a;
+  font-family: 'JetBrains Mono', monospace;
+}
+.option[data-look='matrix'] .name {
+  font-family: 'Pixelify Sans', monospace;
+  text-shadow: 0 0 6px rgba(141, 255, 90, 0.9), 0 0 18px rgba(141, 255, 90, 0.5);
+}
+.option[data-look='matrix'] .tagline {
+  color: #4fae35;
+  opacity: 1;
+}
+
+.caret {
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

@@ -26,6 +26,7 @@ import { CategorySheet } from './CategorySheet';
 import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
 import { OverviewCard } from './OverviewCard';
+import { ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
 import { ScanSheet } from './ScanSheet';
@@ -197,7 +198,12 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
       ) : (
         <div className={styles.grid}>
           <div className={styles.side}>
-            <section className={`${app.card} ${styles.totals}`} data-ledger={ledger} aria-label="Підсумки місяця">
+            <section
+              className={`${app.card} ${styles.totals}`}
+              data-ledger={ledger}
+              data-decor="screen"
+              aria-label="Підсумки місяця"
+            >
               {isShared ? (
                 <>
                   <Stat label="Спільні витрати" value={formatMoney(sum.expenses)} />
@@ -211,6 +217,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                   <Stat label="Різниця" value={signed(sum.balance)} tone={sum.balance < 0 ? 'minus' : 'plus'} />
                 </>
               )}
+              <ScreenArt />
             </section>
 
             {deposits.length > 0 && (

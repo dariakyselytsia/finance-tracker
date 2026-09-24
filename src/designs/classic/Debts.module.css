@@ -14,10 +14,10 @@
 }
 
 .balanceValue {
-  font-family: var(--font-mono);
-  font-size: 24px;
+  font-family: var(--stat-font, var(--font-mono));
+  font-size: calc(var(--stat-size, 17px) + 7px);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--screen-ink, var(--accent));
   white-space: nowrap;
 }
 

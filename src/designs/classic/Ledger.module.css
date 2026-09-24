@@ -185,14 +185,14 @@
 }
 
 .statLabel {
-  font-family: var(--font-mono);
+  font-family: var(--stat-label-font, var(--font-mono));
   font-size: 12px;
   color: var(--muted);
 }
 
 .statValue {
-  font-family: var(--font-mono);
-  font-size: 17px;
+  font-family: var(--stat-font, var(--font-mono));
+  font-size: var(--stat-size, 17px);
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -265,8 +265,8 @@
   flex: 1 1 0;
   min-width: 3px;
   height: 100%;
-  border-radius: 999px;
-  background: var(--accent-fill, var(--accent));
+  border-radius: var(--bar-radius, 999px);
+  background: var(--bar-fill, var(--accent));
 }
 /* The shared part of a bar in a personal Ledger, in the shared Ledger's colour. */
 .fill[data-shared='true'] {
