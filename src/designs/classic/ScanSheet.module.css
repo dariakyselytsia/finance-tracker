@@ -113,7 +113,7 @@
   flex: 0 0 auto;
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
@@ -130,7 +130,7 @@
   flex: 0 0 auto;
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px dashed var(--line);
   background: transparent;
   color: var(--muted);
@@ -217,7 +217,7 @@
   align-self: flex-start;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px dashed var(--line);
   background: transparent;
   color: var(--muted);
@@ -270,7 +270,7 @@
 .ledgerTag {
   margin-left: 8px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   font-family: var(--font-mono);
   font-size: 11px;
   background: var(--panel);

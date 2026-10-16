@@ -139,3 +139,22 @@
     transform: translateX(-50%);
   }
 }
+
+/* Noir: a handwritten line at the end, and the telephone dial on the totals */
+.script {
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: 'Great Vibes', cursive;
+  font-size: 28px;
+  color: var(--page-ink);
+  text-shadow: var(--h1-glow, none);
+}
+
+.cherries {
+  display: block;
+  width: 78px;
+  height: auto;
+  /* Ink turned white for the dark panel. */
+  filter: invert(1);
+  transform: rotate(-8deg);
+}
