@@ -11,7 +11,11 @@ export function Kicker({ className }: { className: string }) {
   const theme = useContext(ThemeContext);
   return (
     <div className={className}>
-      {theme === 'matrix' ? String.raw`C:\Users\duo> наші_фінанси.exe` : 'her ✧ his ✧ ours'}
+      {theme === 'matrix'
+        ? String.raw`C:\Users\duo> наші_фінанси.exe`
+        : theme === 'classic'
+          ? 'our cozy space / money tracker :˚✧₊'
+          : 'her ✧ his ✧ ours'}
     </div>
   );
 }
@@ -40,9 +44,8 @@ export function HeaderExtra() {
 /** The last line of the page. */
 export function ThemeFooter() {
   const theme = useContext(ThemeContext);
-  if (theme === 'retro') return <p className={styles.footer}>₊˚⊹ легких фінансів ⊹˚₊</p>;
   if (theme === 'matrix') return <p className={styles.footer}>-=[ 0x7EA ]=- // end of file</p>;
-  return null;
+  return <p className={styles.footer}>₊˚⊹ легких фінансів ⊹˚₊</p>;
 }
 
 const SPARKLES = ['♡', '✧', '★', '˚', '✦', '₊', '♡', '✧', '✦', '˚', '★', '₊'];
@@ -70,12 +73,35 @@ export function RetroDecor() {
 }
 
 /**
- * Decoration inside a "screen" card (the month's totals): Matrix's rotating
- * ASCII globe from pack-list. It stops for reduced motion and in a hidden tab.
+ * Decoration inside a "screen" card (the month's totals), from pack-list:
+ * Classic's bow on the card's edge, Retro's ticker running along the LCD,
+ * Matrix's rotating ASCII globe (which stops for reduced motion and in a hidden tab).
  */
-export function ScreenArt() {
+export function ScreenArt({ ticker }: { ticker: string }) {
   const theme = useContext(ThemeContext);
-  return theme === 'matrix' ? <Globe /> : null;
+  if (theme === 'matrix') return <Globe />;
+  if (theme === 'retro')
+    return (
+      <div className={styles.ticker} aria-hidden="true">
+        <span className={styles.tickerText}>
+          {ticker} ✦ {ticker} ✦{' '}
+        </span>
+      </div>
+    );
+  return <Bow className={styles.screenBow} />;
+}
+
+/** Pack-list's bow. */
+export function Bow({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="66" height="39" viewBox="0 0 132 78" fill="none" aria-hidden="true">
+      <path className={styles.petal} d="M66 34 C 50 8, 14 6, 10 24 C 6 42, 40 44, 66 34 Z" />
+      <path className={styles.petal} d="M66 34 C 82 8, 118 6, 122 24 C 126 42, 92 44, 66 34 Z" />
+      <path className={styles.tail} d="M60 36 C 52 50, 44 62, 30 74" />
+      <path className={styles.tail} d="M72 36 C 80 50, 90 62, 104 72" />
+      <ellipse className={styles.knot} cx="66" cy="34" rx="8" ry="7" />
+    </svg>
+  );
 }
 
 function Globe() {

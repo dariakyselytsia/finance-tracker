@@ -85,7 +85,7 @@ export function MemberApp({
         }
       />
 
-      <nav className={styles.nav} aria-label="Розділи" data-ledger={who}>
+      <nav className={styles.nav} aria-label="Розділи" data-ledger={who} data-decor="tabs">
         <div className={styles.tabs} role="tablist">
           {SCREENS.map((s) => (
             <button

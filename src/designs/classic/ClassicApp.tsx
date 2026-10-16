@@ -6,6 +6,7 @@ import { Loader, useSplashDone } from './Loader';
 import { MemberApp } from './MemberApp';
 import { PageHeader } from './PageHeader';
 import './theme.css';
+import './themes/classic.css';
 import './themes/retro.css';
 import './themes/matrix.css';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
