@@ -123,3 +123,10 @@ export function storesByCount(points: readonly PricePoint[]): string[] {
   for (const p of points) counts.set(p.store, (counts.get(p.store) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pl')).map(([s]) => s);
 }
+
+/** The latest purchase of a product, to fill in its Pack size when it is bought again. */
+export function lastPurchase(points: readonly PricePoint[], key: string): PricePoint | null {
+  let last: PricePoint | null = null;
+  for (const p of points) if (nameKey(p.name) === key && (!last || p.date >= last.date)) last = p;
+  return last;
+}

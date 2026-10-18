@@ -15,7 +15,7 @@ import {
   type TransactionDraft,
 } from '../../data/transactions';
 import { addItem } from '../../data/shopping';
-import { deleteTransaction, saveTransaction } from '../../data/transactionStore';
+import { deleteTransaction, saveTransaction, type ProductsSave } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
 import { depositLedger, openTotal } from '../../data/deposits';
 import { useDeposits } from '../../hooks/useDeposits';
@@ -29,6 +29,7 @@ import { OverviewCard } from './OverviewCard';
 import { ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
+import { BankSheet } from './BankSheet';
 import { ScanSheet } from './ScanSheet';
 import { TransactionSheet, whoseLabel } from './TransactionSheet';
 import app from './App.module.css';
@@ -54,6 +55,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const closeImport = useCallback(() => setImporting(false), []);
   const [showDeposits, setShowDeposits] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const closeOverview = useCallback(() => setShowOverview(false), []);
@@ -87,13 +90,13 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
 
   const close = useCallback(() => setEditing(null), []);
 
-  function save(draft: TransactionDraft) {
+  function save(draft: TransactionDraft, products: ProductsSave | null) {
     const tx = editing?.tx ?? null;
     // A split Expense's Debt is described by its Category and note.
     const debtNote = [nameOf(draft.shared ? 'shared' : who, draft.categoryId), draft.note.trim()]
       .filter(Boolean)
       .join(' · ');
-    saveTransaction(db, who, tx, draft, debtNote).then(
+    saveTransaction(db, who, tx, draft, debtNote, products).then(
       ({ warning, saved }) => {
         if (warning) setError(warning);
         void write(saved);
@@ -399,6 +402,14 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
       )}
 
       <div className={styles.fabs}>
+        <button
+          type="button"
+          className={styles.fabSmall}
+          aria-label="Витрати з банку"
+          onClick={() => setImporting(true)}
+        >
+          🏦
+        </button>
         <button type="button" className={styles.fabSmall} aria-label="Сканувати Чек" onClick={() => setScanning(true)}>
           📷
         </button>
@@ -428,8 +439,25 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
         />
       )}
 
+      {importing && (
+        <BankSheet
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          categories={categories}
+          startLedger={ledger}
+          onSaved={(date) => {
+            setImporting(false);
+            setMonth(monthOf(date));
+          }}
+          onClose={closeImport}
+          onError={setError}
+        />
+      )}
+
       {editing && (
         <TransactionSheet
+          db={db}
           who={who}
           categories={categories}
           transaction={editing.tx}

@@ -7,9 +7,10 @@ import type { Person } from './types';
 const UNITS: readonly string[] = ['kg', 'l', 'pcs'] satisfies ComparableUnit[];
 
 /**
- * Every Receipt line `who` may see that has a Comparable price: all of their
- * own, and the shared ones of the other person's Receipts. Queries match the
- * rules (own lines, or shared ones), so each is allowed as a whole.
+ * Every bought product `who` may see that has a Comparable price: Receipt
+ * lines and products on manual Expenses (both are `lines`), all of their own
+ * and the other person's shared ones. Queries match the rules (own lines, or
+ * shared ones), so each is allowed as a whole.
  */
 export async function loadPricePoints(db: Firestore, who: Person): Promise<PricePoint[]> {
   const [ownLines, sharedLines, ownReceipts, sharedReceipts] = await Promise.all([
@@ -28,17 +29,22 @@ export async function loadPricePoints(db: Firestore, who: Person): Promise<Price
   const points = new Map<string, PricePoint>();
   for (const d of [...ownLines.docs, ...sharedLines.docs]) {
     const v = d.data();
-    const receipt = d.ref.parent.parent && receipts.get(d.ref.parent.parent.id);
-    if (!receipt || v.deposit === true || typeof v.comparablePrice !== 'number' || !UNITS.includes(v.comparableUnit))
-      continue;
-    const line = lineFromDoc(d.id, v, receipt.owner);
+    if (v.deposit === true || typeof v.comparablePrice !== 'number' || !UNITS.includes(v.comparableUnit)) continue;
+    const parent = d.ref.parent.parent;
+    // A product on a manual Expense carries its own Store and date.
+    const fromExpense = parent?.parent.id === 'transactions';
+    const source = fromExpense
+      ? { store: String(v.store ?? ''), date: String(v.date ?? ''), owner: v.owner as Person }
+      : parent && receipts.get(parent.id);
+    if (!source || !source.date) continue;
+    const line = lineFromDoc(d.id, v, source.owner);
     const name = line.nameUk.trim() || line.rawName.trim();
     if (!name) continue;
     points.set(d.ref.path, {
       key: d.ref.path,
       name,
-      store: receipt.store,
-      date: receipt.date,
+      store: source.store,
+      date: source.date,
       price: v.comparablePrice,
       unit: v.comparableUnit as ComparableUnit,
       qty: line.qty,

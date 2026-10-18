@@ -1,7 +1,7 @@
 import {
   collection,
-  deleteDoc,
   doc,
+  getDocs,
   getDocsFromServer,
   limit,
   onSnapshot,
@@ -11,11 +11,17 @@ import {
   where,
   writeBatch,
   type Firestore,
+  type DocumentReference,
   type QueryDocumentSnapshot,
+  type WriteBatch,
 } from 'firebase/firestore';
+import type { BankRow, Recorded } from './bank';
 import type { Category, CategoryKind } from './categories';
 import { monthRange, type IsoDate, type Month } from './dates';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
+import type { Product } from './products';
+import { comparablePrice, STORE_MAX } from './receipts';
+import { lineFromDoc } from './receiptStore';
 import { followsSource, linkedDebtId, owedFor, SPLITS, type Split } from './split';
 import type { Transaction, TransactionDraft } from './transactions';
 import type { LedgerId, Person } from './types';
@@ -105,10 +111,54 @@ function normalize(draft: TransactionDraft) {
   return { ...draft, shared, split: shared ? draft.split : 'none', note: draft.note.trim() };
 }
 
+/** The products to save with an Expense: the list as it should be, and what is saved now. */
+export interface ProductsSave {
+  products: Product[];
+  store: string;
+  /** Ids of the products saved before, so removed ones are deleted. */
+  savedIds: string[];
+}
+
+/**
+ * Writes an Expense's products into the batch: each a line under the
+ * Transaction, with its Store and date copied for price history.
+ */
+function writeProducts(
+  batch: WriteBatch,
+  tx: DocumentReference,
+  owner: Person,
+  d: { shared: boolean; date: IsoDate },
+  save: ProductsSave,
+): void {
+  const store = save.store.replace(/\s+/g, ' ').trim().slice(0, STORE_MAX);
+  const kept = new Set<string>();
+  for (const p of save.products) {
+    const ref = p.id ? doc(tx, 'lines', p.id) : doc(collection(tx, 'lines'));
+    kept.add(ref.id);
+    const cmp = comparablePrice(p);
+    batch.set(ref, {
+      owner,
+      shared: d.shared,
+      nameUk: p.nameUk,
+      qty: p.qty,
+      qtyUnit: p.qtyUnit,
+      packAmount: p.packAmount,
+      packUnit: p.packUnit,
+      total: p.total,
+      comparablePrice: cmp?.price ?? null,
+      comparableUnit: cmp?.unit ?? null,
+      store,
+      date: d.date,
+    });
+  }
+  for (const id of save.savedIds) if (!kept.has(id)) batch.delete(doc(tx, 'lines', id));
+}
+
 /**
  * Saves a Transaction, new or edited, and keeps the Debt its Split creates in
  * step: one batch, so they never disagree. Only the Payer (the owner) touches
  * that Debt; the other person never changes what a split Expense is owed.
+ * Products go in the same batch; `products` is null to leave them as they are.
  * `warning` is set when the Debt couldn't be checked (offline, not cached);
  * `saved` resolves once the server confirms, which offline is only later.
  */
@@ -118,6 +168,7 @@ export async function saveTransaction(
   existing: Transaction | null,
   draft: TransactionDraft,
   debtNote: string,
+  products: ProductsSave | null = null,
 ): Promise<{ warning: string | null; saved: Promise<void> }> {
   const d = normalize(draft);
   const ref = existing ? doc(db, 'transactions', existing.id) : doc(collection(db, 'transactions'));
@@ -127,6 +178,10 @@ export async function saveTransaction(
 
   let warning: string | null = null;
   const isPayer = !existing || existing.owner === who;
+  // Income has no products: switching an Expense to income removes them.
+  if (isPayer && products && existing?.receiptId == null)
+    writeProducts(batch, ref, who, d, d.kind === 'expense' ? products : { ...products, products: [] });
+
   const touchesDebt = isPayer && (d.split !== 'none' || (existing !== null && existing.split !== 'none'));
   if (touchesDebt) {
     const dref = debtRef(db, linkedDebtId.transaction(ref.id));
@@ -144,15 +199,115 @@ export async function saveTransaction(
   return { warning, saved: batch.commit() };
 }
 
-/** Deletes a Transaction and, if it was split, its Debt while that still follows it. */
+/** Queries must match the rules: the owner reads every product, the other person only shared ones. */
+const productsQuery = (db: Firestore, who: Person, t: Pick<Transaction, 'id' | 'owner'>) =>
+  query(
+    collection(db, 'transactions', t.id, 'lines'),
+    t.owner === who ? where('owner', '==', who) : where('shared', '==', true),
+  );
+
+/** An Expense's products and the Store they were bought in. */
+export async function loadProducts(
+  db: Firestore,
+  who: Person,
+  t: Pick<Transaction, 'id' | 'owner'>,
+): Promise<{ products: Product[]; store: string }> {
+  const snap = await getDocs(productsQuery(db, who, t));
+  const products = snap.docs.map((d): Product => {
+    const l = lineFromDoc(d.id, d.data(), t.owner);
+    return {
+      id: d.id,
+      nameUk: l.nameUk,
+      qty: l.qty,
+      qtyUnit: l.qtyUnit,
+      packAmount: l.packAmount,
+      packUnit: l.packUnit,
+      total: l.total,
+    };
+  });
+  const store = snap.docs.length ? String(snap.docs[0].data().store ?? '') : '';
+  return { products: products.sort((a, b) => a.nameUk.localeCompare(b.nameUk, 'uk')), store };
+}
+
+/**
+ * Deletes a Transaction with its products and, if it was split, its Debt
+ * while that still follows it.
+ */
 export async function deleteTransaction(db: Firestore, t: Transaction): Promise<void> {
-  if (t.split === 'none') return deleteDoc(doc(db, 'transactions', t.id));
   const batch = writeBatch(db);
   batch.delete(doc(db, 'transactions', t.id));
-  const dref = debtRef(db, linkedDebtId.transaction(t.id));
-  const debt = await readLinkedDebt(dref);
-  if (debt && followsSource(debt)) batch.delete(dref);
+  if (!t.receiptId) {
+    const products = await getDocs(productsQuery(db, t.owner, t));
+    for (const p of products.docs) batch.delete(p.ref);
+  }
+  if (t.split !== 'none') {
+    const dref = debtRef(db, linkedDebtId.transaction(t.id));
+    const debt = await readLinkedDebt(dref);
+    if (debt && followsSource(debt)) batch.delete(dref);
+  }
   await batch.commit();
+}
+
+/**
+ * Saves payments read from the bank as new Expenses, each with the Debt its
+ * Split creates. One batch per 200 payments (a batch holds 500 writes).
+ */
+export function saveBankRows(
+  db: Firestore,
+  who: Person,
+  rows: readonly BankRow[],
+  debtNote: (row: BankRow) => string,
+): Promise<void> {
+  const commits: Promise<void>[] = [];
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = writeBatch(db);
+    for (const row of rows.slice(i, i + 200)) {
+      const ref = doc(collection(db, 'transactions'));
+      const d = normalize({
+        kind: 'expense',
+        amount: row.amount,
+        date: row.date,
+        categoryId: row.categoryId,
+        shared: row.ledger === 'shared',
+        split: row.split,
+        note: row.merchant,
+      });
+      batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      syncLinkedDebt(batch, debtRef(db, linkedDebtId.transaction(ref.id)), null, {
+        payer: who,
+        amount: owedFor(d.amount, d.split),
+        note: debtNote(row),
+        date: d.date,
+        link: { transactionId: ref.id },
+      });
+    }
+    commits.push(batch.commit());
+  }
+  return Promise.all(commits).then(() => undefined);
+}
+
+/**
+ * What `who` already paid for in [from, to): their Receipts (by the total
+ * paid) and their manual Expenses, to spot a bank payment recorded before.
+ */
+export async function loadRecorded(db: Firestore, who: Person, from: IsoDate, to: IsoDate): Promise<Recorded[]> {
+  const range = [where('owner', '==', who), where('date', '>=', from), where('date', '<', to)];
+  const [txs, receipts] = await Promise.all([
+    getDocs(query(collection(db, 'transactions'), ...range)),
+    getDocs(query(collection(db, 'receipts'), ...range)),
+  ]);
+  const out: Recorded[] = [];
+  for (const r of receipts.docs) {
+    const v = r.data();
+    out.push({ date: String(v.date), amount: Number(v.total), label: String(v.store || 'Чек') });
+  }
+  for (const t of txs.docs) {
+    const v = t.data();
+    // A Receipt's Expenses are covered by the Receipt's total.
+    if (v.kind !== 'expense' || v.receiptId) continue;
+    out.push({ date: String(v.date), amount: Number(v.amount), label: String(v.note || 'Витрата') });
+  }
+  return out;
 }
 
 /** Rules allow a person to read their own Transactions and every Shared expense. */

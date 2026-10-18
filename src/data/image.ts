@@ -25,15 +25,18 @@ export async function prepareImage(file: Blob, maxSide = 1600, quality = 0.85): 
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Не вдалося стиснути фото'))), 'image/jpeg', quality),
   );
-  const dataUrl = await new Promise<string>((resolve, reject) => {
+  return { base64: await toBase64(blob), mimeType: 'image/jpeg', previewUrl: URL.createObjectURL(blob) };
+}
+
+/** A file's bytes as base64, for sending it to the model inline. */
+export function toBase64(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('Не вдалося прочитати фото'));
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      resolve(dataUrl.slice(dataUrl.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Не вдалося прочитати файл'));
     reader.readAsDataURL(blob);
   });
-  return {
-    base64: dataUrl.slice(dataUrl.indexOf(',') + 1),
-    mimeType: 'image/jpeg',
-    previewUrl: URL.createObjectURL(blob),
-  };
 }

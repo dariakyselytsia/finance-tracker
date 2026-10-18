@@ -58,7 +58,11 @@ _Avoid_: shop location, seller
 
 **Receipt line** (Позиція чека):
 One line of a Receipt: the name as printed, quantity, unit price, total and Category. The total is always final, after all discounts. The model has no separate discounts. A deposit line becomes a Deposit, not part of an Expense.
-_Avoid_: product, item (Product is a future, generalized concept)
+_Avoid_: product, item (a Product is the generalized concept)
+
+**Product** (Продукт):
+Something bought, by its Generic name, with quantity, Pack size and price. Every Receipt line is one; an Expense entered by hand or from the bank can have Products too, so price history works without a Receipt. A Product on an Expense keeps its Store and date.
+_Avoid_: item
 
 **Generic name** (Загальна назва):
 A product name without the brand, in Ukrainian and Polish, such as «молоко» / «mleko». Receipt lines from different Receipts are compared by it.
@@ -75,6 +79,10 @@ _Avoid_: unit price (that is the price printed on the Receipt)
 **Deposit** (Кауція):
 Money paid on a Receipt for returnable packaging (Polish "kaucja", "opakowanie zwrotne"), held until the packaging is returned. It is either awaiting return or returned. One Deposit per Receipt and Ledger. It is not an Expense and doesn't affect statistics. A shared Deposit can be marked returned by either person.
 _Avoid_: expense, bottle tax, «тара»
+
+**Bank import** (Імпорт з банку):
+Expenses read by Gemini from screenshots or a PDF statement of a banking app: only money going out, each reviewed before saving. A payment with the same amount as a Receipt or Expense of the same person within a day is flagged as likely recorded already and starts unticked.
+_Avoid_: sync, bank connection (nothing connects to the bank)
 
 ## Between us
 
@@ -93,7 +101,7 @@ Twelve months of one Ledger at a time: expenses and income (or, in the shared Le
 _Avoid_: dashboard, report, "my share"
 
 **Price history** (Історія цін):
-The Comparable prices of one product (by Generic name) over time, from every Receipt line the person can see, with the Store of each purchase and which Store is cheapest now.
+The Comparable prices of one product (by Generic name) over time, from every Product the person can see (Receipt lines and Products on Expenses), with the Store of each purchase and which Store is cheapest now.
 _Avoid_: price tracking
 
 ## Shopping
