@@ -26,7 +26,7 @@ import { CategorySheet } from './CategorySheet';
 import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
 import { OverviewCard } from './OverviewCard';
-import { ScreenArt } from './ThemeChrome';
+import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
 import { BankSheet } from './BankSheet';
@@ -405,21 +405,32 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
         <button
           type="button"
           className={styles.fabSmall}
+          data-decor="fab"
+          data-fab="bank"
           aria-label="Витрати з банку"
           onClick={() => setImporting(true)}
         >
-          🏦
+          <FabIcon kind="bank" />
         </button>
-        <button type="button" className={styles.fabSmall} aria-label="Сканувати Чек" onClick={() => setScanning(true)}>
-          📷
+        <button
+          type="button"
+          className={styles.fabSmall}
+          data-decor="fab"
+          data-fab="scan"
+          aria-label="Сканувати Чек"
+          onClick={() => setScanning(true)}
+        >
+          <FabIcon kind="scan" />
         </button>
         <button
           type="button"
           className={styles.fab}
+          data-decor="fab"
+          data-fab="add"
           aria-label={isShared ? 'Додати Спільну витрату' : 'Додати Транзакцію'}
           onClick={() => setEditing({ tx: null })}
         >
-          +
+          <FabIcon kind="add" />
         </button>
       </div>
 

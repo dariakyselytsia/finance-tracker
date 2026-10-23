@@ -386,6 +386,14 @@
   gap: 12px;
 }
 
+.fabSmall,
+.fab {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--accent);
+}
+
 .fabSmall {
   width: 48px;
   height: 48px;

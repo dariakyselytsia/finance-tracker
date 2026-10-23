@@ -125,3 +125,127 @@ function Globe() {
     </pre>
   );
 }
+
+/** The account button's mark: the person's ♡ or ✧, or Noir's engraved heart. */
+export function AccountMark({ mark }: { mark: string }) {
+  const theme = useContext(ThemeContext);
+  if (theme !== 'noir') return <>{mark}</>;
+  return (
+    <svg className={styles.noirHeart} viewBox="0 0 24 24" aria-hidden="true">
+      {/* Wine, outlined in ink, with an inner line like an engraving and a highlight. */}
+      <path
+        d="M12 20.5S3.5 15 3.5 9.2A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8.5 2.2C20.5 15 12 20.5 12 20.5z"
+        fill="var(--accent)"
+        stroke="#151414"
+        strokeWidth="1"
+      />
+      <path
+        d="M12 18.3S5.6 14 5.6 9.6A2.7 2.7 0 0 1 12 9.4a2.7 2.7 0 0 1 6.4.2C18.4 14 12 18.3 12 18.3z"
+        fill="none"
+        stroke="#fbfaf8"
+        strokeOpacity="0.55"
+        strokeWidth="0.5"
+      />
+      <path d="M6.6 9.6a2.4 2.4 0 0 1 2.3-2" fill="none" stroke="#fbfaf8" strokeWidth="0.9" strokeLinecap="round" />
+      <path d="M19.5 2.5l.45 1.55 1.55.45-1.55.45-.45 1.55-.45-1.55-1.55-.45 1.55-.45z" fill="#151414" />
+    </svg>
+  );
+}
+
+export type FabKind = 'add' | 'scan' | 'bank';
+
+/** Pixel art for Retro, one string per row: X is a pixel. */
+const PIXELS: Record<FabKind, string[]> = {
+  add: [
+    '...XXX...',
+    '...XXX...',
+    '...XXX...',
+    'XXXXXXXXX',
+    'XXXXXXXXX',
+    'XXXXXXXXX',
+    '...XXX...',
+    '...XXX...',
+    '...XXX...',
+  ],
+  scan: [
+    '....XXXXX....',
+    'XXXXXXXXXXXXX',
+    'X...........X',
+    'X...XXXXX..XX',
+    'X..XX...XX..X',
+    'X..X.....X..X',
+    'X..XX...XX..X',
+    'X...XXXXX...X',
+    'X...........X',
+    'XXXXXXXXXXXXX',
+  ],
+  bank: [
+    '......X......',
+    '....XXXXX....',
+    '..XXXXXXXXX..',
+    'XXXXXXXXXXXXX',
+    '.XX..XXX..XX.',
+    '.XX..XXX..XX.',
+    '.XX..XXX..XX.',
+    '.XX..XXX..XX.',
+    '.XXXXXXXXXXX.',
+    'XXXXXXXXXXXXX',
+  ],
+};
+
+function PixelIcon({ rows }: { rows: string[] }) {
+  // One path of 1×1 squares, merged into runs per row.
+  let d = '';
+  rows.forEach((row, y) => {
+    for (const m of row.matchAll(/X+/g)) d += `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`;
+  });
+  return (
+    <svg className={styles.fabIcon} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges">
+      <path d={d} fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Line icons: soft and round in Classic, fine engraving with serifs in Noir. */
+function LineIcon({ kind, noir }: { kind: FabKind; noir: boolean }) {
+  return (
+    <svg
+      className={styles.fabIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      data-line={noir ? 'ink' : 'soft'}
+    >
+      {kind === 'add' &&
+        (noir ? (
+          <path d="M12 4v16M4 12h16M10.5 4h3M10.5 20h3M4 10.5v3M20 10.5v3" />
+        ) : (
+          <path d="M12 5.5v13M5.5 12h13" />
+        ))}
+      {kind === 'scan' && (
+        <>
+          <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+          <circle cx="12" cy="13" r="3.6" />
+          {noir ? <circle cx="12" cy="13" r="1.4" /> : <path d="M17.5 10.5h.01" />}
+        </>
+      )}
+      {kind === 'bank' && (
+        <>
+          <path d="M3 9.5 12 4l9 5.5M4 9.5h16M4 19.5h16" />
+          <path d="M6.5 12v5M10.5 12v5M13.5 12v5M17.5 12v5" />
+          {noir && <path d="M3 21.5h18M11 7h2" />}
+        </>
+      )}
+    </svg>
+  );
+}
+
+const TERMINAL: Record<FabKind, string> = { add: '[+]', scan: '[◎]', bank: '[$]' };
+
+/** The icon on a floating button (+, Receipt scan, bank import), drawn the theme's way. */
+export function FabIcon({ kind }: { kind: FabKind }) {
+  const theme = useContext(ThemeContext);
+  if (theme === 'matrix') return <span className={styles.fabText}>{TERMINAL[kind]}</span>;
+  if (theme === 'retro') return <PixelIcon rows={PIXELS[kind]} />;
+  return <LineIcon kind={kind} noir={theme === 'noir'} />;
+}

@@ -12,6 +12,7 @@ import { DebtsScreen } from './DebtsScreen';
 import { PageHeader } from './PageHeader';
 import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
+import { AccountMark } from './ThemeChrome';
 import { LedgerScreen } from './LedgerScreen';
 import { Loader } from './Loader';
 import { ThemeSheet } from './ThemeSheet';
@@ -56,12 +57,13 @@ export function MemberApp({
             <button
               type="button"
               className={styles.account}
+              data-decor="account"
               aria-expanded={menuOpen}
               aria-label="Акаунт"
               onClick={() => setMenuOpen((o) => !o)}
               title={user.email ?? undefined}
             >
-              {PERSON_MARK[who]}
+              <AccountMark mark={PERSON_MARK[who]} />
             </button>
             {menuOpen && (
               <div className={styles.menu}>
