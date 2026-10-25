@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocs,
   getDocsFromServer,
@@ -16,6 +17,7 @@ import {
   type WriteBatch,
 } from 'firebase/firestore';
 import type { BankRow, Recorded } from './bank';
+import { impliedRate, type Original } from './currency';
 import type { Category, CategoryKind } from './categories';
 import { monthRange, type IsoDate, type Month } from './dates';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
@@ -34,6 +36,10 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
     owner: v.owner as Person,
     kind: v.kind as CategoryKind,
     amount: Number(v.amount),
+    original:
+      typeof v.currency === 'string' && typeof v.originalAmount === 'number' && typeof v.rate === 'number'
+        ? { currency: v.currency, amount: v.originalAmount, rate: v.rate }
+        : null,
     date: String(v.date),
     categoryId: String(v.categoryId),
     shared: Boolean(v.shared),
@@ -105,11 +111,25 @@ export function subscribeFirstDate(
 // Writes resolve only when the server confirms, which never happens offline,
 // so callers don't wait for them: the local cache shows the change at once.
 
-/** Only an expense can be shared, and only a Shared expense can be split. */
-function normalize(draft: TransactionDraft) {
-  const shared = draft.shared && draft.kind === 'expense';
-  return { ...draft, shared, split: shared ? draft.split : 'none', note: draft.note.trim() };
+/** The fields an amount in another currency is stored in, flat. */
+function originalFields(o: Original | null) {
+  return o ? { currency: o.currency, originalAmount: o.amount, rate: o.rate } : null;
 }
+
+/** Only an expense can be shared, and only a Shared expense can be split. */
+function normalize({ original, ...draft }: TransactionDraft) {
+  const shared = draft.shared && draft.kind === 'expense';
+  return {
+    ...draft,
+    shared,
+    split: shared ? draft.split : 'none',
+    note: draft.note.trim(),
+    ...originalFields(original),
+  };
+}
+
+/** On an edit, a Transaction going back to złoty loses its currency fields. */
+const NO_ORIGINAL = { currency: deleteField(), originalAmount: deleteField(), rate: deleteField() };
 
 /** The products to save with an Expense: the list as it should be, and what is saved now. */
 export interface ProductsSave {
@@ -173,7 +193,7 @@ export async function saveTransaction(
   const d = normalize(draft);
   const ref = existing ? doc(db, 'transactions', existing.id) : doc(collection(db, 'transactions'));
   const batch = writeBatch(db);
-  if (existing) batch.update(ref, { ...d, updatedAt: serverTimestamp() });
+  if (existing) batch.update(ref, { ...(draft.original ? {} : NO_ORIGINAL), ...d, updatedAt: serverTimestamp() });
   else batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
   let warning: string | null = null;
@@ -266,6 +286,8 @@ export function saveBankRows(
       const d = normalize({
         kind: 'expense',
         amount: row.amount,
+        // The złoty amount may have been corrected in review: keep the rate it implies.
+        original: row.original && { ...row.original, rate: impliedRate(row.amount, row.original.amount) },
         date: row.date,
         categoryId: row.categoryId,
         shared: row.ledger === 'shared',

@@ -1,4 +1,5 @@
 import { normalizeName, type CategoryKind } from './categories';
+import type { Original } from './currency';
 import type { IsoDate } from './dates';
 import type { Grosze } from './money';
 import type { Split } from './split';
@@ -9,7 +10,10 @@ export interface Transaction {
   /** Whose personal Ledger the Transaction lives in. */
   owner: Person;
   kind: CategoryKind;
+  /** Always in złoty: what every total adds up. */
   amount: Grosze;
+  /** What was entered when it wasn't złoty; `amount` is its value in złoty. */
+  original: Original | null;
   date: IsoDate;
   /** In the owner's Ledger, or in the shared Ledger when `shared` is true. */
   categoryId: string;
@@ -27,7 +31,9 @@ export interface Transaction {
 /** What a person fills in on the Transaction form. */
 export interface TransactionDraft {
   kind: CategoryKind;
+  /** In złoty. */
   amount: Grosze;
+  original: Original | null;
   date: IsoDate;
   categoryId: string;
   /** Only expenses can be shared. */

@@ -365,6 +365,7 @@
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+  text-align: right;
 }
 .txAmount[data-kind='income'] {
   color: var(--plus);
@@ -446,4 +447,14 @@
   color: inherit;
   font-size: 18px;
   cursor: pointer;
+}
+
+/* The amount as entered in another currency, under its złoty value. */
+.txOriginal {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
 }

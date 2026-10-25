@@ -8,12 +8,12 @@ export const AMOUNT_MAX: Grosze = 100_000_000;
  * Parses what a person types ("12", "12,5", "12.50", "1 234,99") into grosze.
  * Returns null for anything that isn't a positive amount with at most two decimals.
  */
-export function parseAmount(input: string): Grosze | null {
+export function parseAmount(input: string, max: number = AMOUNT_MAX): Grosze | null {
   const s = input.replace(/[\s ]/g, '').replace(',', '.');
   const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(s);
   if (!m) return null;
   const grosze = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
-  return grosze > 0 && grosze <= AMOUNT_MAX ? grosze : null;
+  return grosze > 0 && grosze <= max ? grosze : null;
 }
 
 const whole = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });

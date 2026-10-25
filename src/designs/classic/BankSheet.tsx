@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
-import { duplicateRange, findDuplicates, moveRow, type BankRow, type Recorded } from '../../data/bank';
+import { duplicateRange, findDuplicates, moveRow, withRate, type BankRow, type Recorded } from '../../data/bank';
 import type { BankFile } from '../../data/bankScan';
 import { categoriesOf, type Category } from '../../data/categories';
-import { dateShort, isIsoDate } from '../../data/dates';
+import { formatCurrency, formatRate, nbpRate } from '../../data/currency';
+import { dateShort, isIsoDate, today } from '../../data/dates';
 import { prepareImage, toBase64 } from '../../data/image';
 import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
 import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split';
@@ -84,7 +85,18 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
     setStep({ name: 'reading', count: files.length });
     try {
       const { scanBank } = await import('../../data/bankScan');
-      const rows = await scanBank(firebaseApp, files, ledger, categories);
+      const found = await scanBank(firebaseApp, files, ledger, categories);
+      // Payments shown in another currency: to złoty at NBP's rate for their day.
+      const rows = await Promise.all(
+        found.map((r) =>
+          r.foreignCurrency
+            ? nbpRate(r.foreignCurrency, r.date, today()).then(
+                (x) => withRate(r, x.rate),
+                () => r,
+              )
+            : r,
+        ),
+      );
       if (rows.length === 0) {
         setStep({ name: 'failed', files, message: 'Не знайшла жодної витрати. Спробуй інший скріншот.' });
         return;
@@ -439,14 +451,19 @@ function RowEditor({ who, row, duplicate, categories, onChange, onValid }: RowPr
         </span>
       </div>
 
-
       {duplicate && (
         <p className={scan.warn}>
           Схоже, вже записано: {duplicate.label} · {dateShort(duplicate.date)} · {formatMoney(duplicate.amount)}
         </p>
       )}
-      {row.foreignCurrency && (
-        <p className={scan.warn}>Сума в {row.foreignCurrency}: перевір, скільки списано в злотих.</p>
+      {row.original && (
+        <p className={scan.warn}>
+          {formatCurrency(row.original.amount, row.original.currency)} за курсом НБП {formatRate(row.original.rate)}:
+          перевір, скільки списав банк.
+        </p>
+      )}
+      {row.foreignCurrency && !row.original && (
+        <p className={scan.warn}>Сума в {row.foreignCurrency}, курсу НБП немає: впиши, скільки списано в злотих.</p>
       )}
     </div>
   );

@@ -84,6 +84,7 @@
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+  text-align: right;
 }
 
 .done {
@@ -104,4 +105,14 @@
 .checkSpace {
   flex: 0 0 auto;
   width: 22px;
+}
+
+/* The amount as entered in another currency, under its złoty value. */
+.original {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
 }

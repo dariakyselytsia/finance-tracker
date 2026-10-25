@@ -108,7 +108,8 @@ service cloud.firestore {
                  || (resource.data.shared == true
                      && request.resource.data.diff(resource.data).affectedKeys()
                           .hasOnly(resource.data.get('split', 'none') == 'none'
-                                     ? ['amount', 'date', 'categoryId', 'note', 'updatedAt']
+                                     ? ['amount', 'currency', 'originalAmount', 'rate', 'date', 'categoryId',
+                                        'note', 'updatedAt']
                                      // A split Expense's amount and date drive a Debt: Payer only.
                                      : ['categoryId', 'note', 'updatedAt'])))
               : ((resource.data.owner == me() || resource.data.shared == true)
@@ -158,7 +159,7 @@ service cloud.firestore {
 
     function validTransaction(d) {
       return d.keys().hasOnly(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'split', 'note',
-                                'createdAt', 'updatedAt', 'receiptId'])
+                                'createdAt', 'updatedAt', 'receiptId', 'currency', 'originalAmount', 'rate'])
         && d.keys().hasAll(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'note',
                             'createdAt', 'updatedAt'])
         && d.kind in ['expense', 'income']
@@ -173,7 +174,20 @@ service cloud.firestore {
         // Only a Shared expense is split.
         && d.get('split', 'none') in ['none', 'half', 'all']
         && (d.get('split', 'none') == 'none' || d.shared)
-        && (d.get('receiptId', null) == null || (d.receiptId is string && d.kind == 'expense'));
+        && (d.get('receiptId', null) == null || (d.receiptId is string && d.kind == 'expense'))
+        && validOriginal(d);
+    }
+
+    // An amount entered in another currency: its code, the amount in its minor
+    // units and the rate used, all three or none. `amount` stays in złoty.
+    // Expenses from a Receipt are always in złoty.
+    function validOriginal(d) {
+      return d.get('currency', null) == null
+        ? d.get('originalAmount', null) == null && d.get('rate', null) == null
+        : d.currency is string && d.currency.matches('^[A-Z]{3}$') && d.currency != 'PLN'
+          && d.originalAmount is int && d.originalAmount > 0 && d.originalAmount <= 1000000000
+          && d.rate is number && d.rate > 0
+          && d.get('receiptId', null) == null;
     }
 
     // The Category exists, with the same kind, in the Ledger the Transaction
