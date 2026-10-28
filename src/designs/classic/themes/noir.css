@@ -310,3 +310,12 @@
     transform: scale(1.08);
   }
 }
+
+/* Income rows: a blush of the Ledger's own colour (wine in hers) with a thin rule in it. */
+.classic[data-theme='noir'] [data-ledger] {
+  --income-bg: color-mix(in srgb, var(--accent) 9%, #ffffff);
+  --income-radius: 0;
+}
+.classic[data-theme='noir'] button[data-kind='income'] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}

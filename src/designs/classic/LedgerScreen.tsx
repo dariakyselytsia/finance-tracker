@@ -340,6 +340,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                           <button
                             type="button"
                             className={styles.tx}
+                            data-kind={t.kind}
                             aria-expanded={t.receiptId ? expanded.has(row.key) : undefined}
                             onClick={() => (t.receiptId ? toggleExpanded(row.key) : setEditing({ tx: t }))}
                           >

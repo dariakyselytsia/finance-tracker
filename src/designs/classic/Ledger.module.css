@@ -338,6 +338,16 @@
   stroke-linejoin: round;
   transition: transform 0.15s ease;
 }
+/* Income stands out a little: a soft band in the theme's own green, reaching
+   slightly past the row so its text stays where the others' is. */
+.tx[data-kind='income'] {
+  width: calc(100% + 20px);
+  margin: 2px -10px;
+  padding: 8px 10px;
+  border-radius: var(--income-radius, 12px);
+  background: var(--income-bg, var(--plus-soft));
+}
+
 .tx[aria-expanded='true'] .chevron {
   transform: rotate(90deg);
 }
