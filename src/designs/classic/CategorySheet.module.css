@@ -116,3 +116,10 @@
   color: var(--muted);
   text-align: right;
 }
+
+/* A product name the other person can fix in a shared Receipt. */
+.rename {
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+}

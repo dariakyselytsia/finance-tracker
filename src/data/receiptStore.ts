@@ -233,3 +233,17 @@ export async function loadExpenseLines(
     })
     .map((d) => lineFromDoc(d.id, d.data(), tx.owner));
 }
+
+/**
+ * Renames shared lines of the other person's Receipt: the only change they may
+ * make to its lines. Generic names steer price history, so a better name helps both.
+ */
+export function renameLines(
+  db: Firestore,
+  receiptId: string,
+  names: readonly { id: string; nameUk: string }[],
+): Promise<void> {
+  const batch = writeBatch(db);
+  for (const n of names) batch.update(doc(db, 'receipts', receiptId, 'lines', n.id), { nameUk: n.nameUk });
+  return batch.commit();
+}
