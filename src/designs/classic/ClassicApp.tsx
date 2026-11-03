@@ -10,6 +10,7 @@ import './themes/classic.css';
 import './themes/retro.css';
 import './themes/matrix.css';
 import './themes/noir.css';
+import './themes/plum.css';
 import { NoirDecor } from './NoirDecor';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { MatrixDecor } from './MatrixDecor';

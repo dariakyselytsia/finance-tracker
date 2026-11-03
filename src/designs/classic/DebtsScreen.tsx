@@ -314,6 +314,7 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
             <span className={sheet.amountRow}>
               <input
                 className={sheet.amount}
+                data-decor="amount"
                 value={amount}
                 inputMode="decimal"
                 autoComplete="off"

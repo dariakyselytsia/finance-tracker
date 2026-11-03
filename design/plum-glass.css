@@ -1,0 +1,250 @@
+/* ==========================================================================
+   «наші фінанси» — тема «Сливове скло» (Plum Glass)
+   Темна, скляна, з м'якими рожево-фіолетовими сяйвами.
+   ♡ її — рожевий · ✧ його — фіолетовий · спільний — світло-сірий
+   Шрифти (Google Fonts):
+   https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap
+   ========================================================================== */
+
+/* ---------- 1. Сторінка ---------- */
+:root {
+  --page-bg: #0D0A11;
+  --page-ink: #F4EEF6;
+  --page-muted: #A398AB;
+  --page-line: rgba(255, 255, 255, .08);
+  --font-body: "Onest", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --surface: #17121C;
+  --surface-soft: #211A27;
+  --on-accent: #1A0F1A;
+  --backdrop: rgba(7, 5, 10, .72);
+
+  --plus: #8FE08A;
+  --plus-soft: rgba(143, 224, 138, .14);
+  --minus: #FF7A6B;
+  --minus-soft: rgba(255, 122, 107, .14);
+  --minus-ink: #FF9C90;
+  --warn: #F5C065;
+  --warn-ink: #F8D394;
+  --series-income: #8FE08A;
+
+  --her: #F39AC6;
+  --her-soft: rgba(243, 154, 198, .16);
+  --her-panel: #261723;
+  --her-line: rgba(243, 154, 198, .34);
+  --his: #A79AFF;
+  --his-soft: rgba(167, 154, 255, .16);
+  --shared: #D2CED8;
+  --shared-soft: rgba(210, 206, 216, .15);
+  --shared-bg: #19181D;
+  --shared-line: rgba(210, 206, 216, .30);
+  --link: #C9B8FF;
+  --focus: #F7B8D8;
+
+  --h1-font: var(--font-body);
+  --h1-glow: 0 0 36px rgba(243, 154, 198, .38);
+}
+
+/* ---------- 2. Три Журнали ---------- */
+[data-j="her"] {
+  --bg: #1C1320;
+  --panel: #27192A;
+  --accent: #F39AC6;
+  --ink: #F8EAF2;
+  --muted: #C2A5B7;
+  --line: rgba(243, 154, 198, .20);
+  --shadow: 0 30px 60px -30px rgba(243, 154, 198, .30);
+  --track: rgba(243, 154, 198, .12);
+}
+[data-j="his"] {
+  --bg: #171422;
+  --panel: #201C2E;
+  --accent: #A79AFF;
+  --ink: #EEEAFD;
+  --muted: #ABA3CA;
+  --line: rgba(167, 154, 255, .22);
+  --shadow: 0 30px 60px -30px rgba(167, 154, 255, .32);
+  --track: rgba(167, 154, 255, .12);
+}
+[data-j="shared"] {
+  --bg: #18171C;
+  --panel: #211F26;
+  --accent: #D2CED8;
+  --ink: #F3F1F6;
+  --muted: #B0ACB7;
+  --line: rgba(210, 206, 216, .20);
+  --shadow: 0 30px 60px -30px rgba(210, 206, 216, .26);
+  --track: rgba(210, 206, 216, .12);
+}
+
+/* ---------- 3. Вигляд елементів ----------
+   ВАЖЛИВО: змінні, що посилаються на --accent / --bg / --shadow,
+   оголошено і на [data-j], щоб кожен Журнал перераховував їх зі своїм кольором. */
+:root, [data-j] {
+  --card-bg: linear-gradient(165deg, rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .015) 42%, rgba(255, 255, 255, 0) 100%), var(--bg, #18131D);
+  --card-border: 1px solid rgba(255, 255, 255, .085);
+  --card-radius: 24px;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), var(--shadow, 0 30px 60px -30px rgba(0, 0, 0, .8));
+  --title-font: var(--font-body);
+  --title-transform: none;
+  --title-spacing: -.005em;
+  --title-glow: none;
+  --title-bg: none;
+  --title-border: none;
+  --title-before: none;
+  --title-after: none;
+  --card-mark: none;
+  --accent-fill: linear-gradient(180deg, color-mix(in oklab, var(--accent, #F39AC6), white 24%), var(--accent, #F39AC6));
+  --bar-fill: linear-gradient(90deg, color-mix(in oklab, var(--accent, #F39AC6), transparent 50%), var(--accent, #F39AC6));
+}
+
+/* ==========================================================================
+   Нижче: як макет застосовує змінні (референс, не обов'язково копіювати)
+   ========================================================================== */
+* { box-sizing: border-box; }
+.page {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: var(--page-bg); color: var(--page-ink);
+  font-family: var(--font-body); -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); }
+
+/* --- декор: фонові сяйва (не перехоплюють натискання) --- */
+.glow { position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
+.glow-a { width: 460px; height: 460px; left: -190px; top: -170px; background: radial-gradient(circle, rgba(243, 154, 198, .26), rgba(243, 154, 198, 0) 66%); }
+.glow-b { width: 520px; height: 520px; right: -240px; top: 360px; background: radial-gradient(circle, rgba(167, 154, 255, .20), rgba(167, 154, 255, 0) 66%); }
+.glow-c { width: 420px; height: 420px; left: -160px; bottom: -180px; background: radial-gradient(circle, rgba(210, 206, 216, .10), rgba(210, 206, 216, 0) 66%); }
+
+.wrap { width: 100%; max-width: 870px; margin: 0 auto; padding: 28px 16px 120px; display: flex; flex-direction: column; gap: 16px; }
+
+/* --- шапка --- */
+.kicker { font: 400 11px/1.4 var(--font-mono); color: var(--page-muted); letter-spacing: .02em; margin: 0; }
+.headrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.h1 { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font: 600 34px/1.05 var(--h1-font); letter-spacing: -.035em; color: var(--page-ink); text-shadow: var(--h1-glow); }
+.spark { width: 24px; height: 24px; flex: none; filter: drop-shadow(0 0 10px rgba(243, 154, 198, .55)); }
+.spark-sm { width: 10px; height: 10px; align-self: flex-end; margin: 0 0 4px -6px; }
+
+.ibtn { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .04); color: var(--page-ink); font: 500 16px var(--font-body); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); padding: 0; }
+.ibtn.tinted { color: var(--accent); border-color: var(--line); background: color-mix(in oklab, var(--accent), transparent 88%); }
+
+/* --- вкладки й перемикачі --- */
+.tabs { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .035); border: 1px solid var(--page-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+.tabs.inline { display: inline-flex; }
+.tab { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--page-muted); font: 500 13px/1 var(--font-body); padding: 0 12px; white-space: nowrap; }
+.tab.on { color: var(--page-ink); background: linear-gradient(135deg, color-mix(in oklab, var(--accent), transparent 55%), color-mix(in oklab, var(--accent), transparent 86%)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent), transparent 50%), 0 8px 22px -10px var(--accent); }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px dashed rgba(255, 255, 255, .16); color: var(--page-muted); font: 400 11px var(--font-mono); background: transparent; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.monthnav { display: flex; align-items: center; justify-content: space-between; }
+.month { font: 600 16px var(--font-mono); letter-spacing: -.01em; color: var(--page-ink); }
+
+/* --- картки --- */
+.card { position: relative; background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 18px; color: var(--ink); }
+.card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font: 600 15px/1.2 var(--title-font); text-transform: var(--title-transform); letter-spacing: var(--title-spacing); text-shadow: var(--title-glow); color: var(--ink); }
+.card-title::before { content: var(--title-before); }
+.card-title::after { content: var(--title-after); }
+.card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.card-link { margin-left: auto; font: 400 11px var(--font-mono); color: var(--muted); text-decoration: none; }
+
+/* картка підсумків місяця — «екран» */
+.screen { overflow: hidden; padding: 20px 20px 24px; background: radial-gradient(110% 70% at 50% 125%, color-mix(in oklab, var(--accent), transparent 62%), transparent 62%), var(--card-bg); }
+.screen::after { content: ""; position: absolute; left: 50%; bottom: -92px; width: 260px; height: 130px; transform: translateX(-50%); border-radius: 50%; border-top: 1px solid color-mix(in oklab, var(--accent), transparent 35%); pointer-events: none; }
+.sum { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; }
+.sum-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sum-label { font: 400 12px var(--font-mono); color: var(--muted); }
+.sum-val { font: 600 19px var(--font-mono); letter-spacing: -.02em; color: var(--ink); }
+.neg { color: var(--minus-ink); }
+.pos { color: var(--plus); }
+
+/* категорії */
+.cat { display: flex; flex-direction: column; gap: 8px; }
+.cat-head { display: flex; align-items: baseline; justify-content: space-between; font: 500 15px var(--font-body); }
+.amt { font: 600 13px var(--font-mono); }
+.pct { font: 400 11px var(--font-mono); color: var(--muted); margin-left: 6px; }
+.track { display: flex; gap: 3px; height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.fill { height: 100%; border-radius: 99px; background: var(--bar-fill); box-shadow: 0 0 12px -2px var(--accent); }
+.cat-note { font: 400 11px var(--font-mono); color: var(--muted); }
+
+/* міні-огляд */
+.mini-note { font: 400 11px/1.5 var(--font-mono); color: var(--muted); margin: 0 0 12px; }
+.mini { height: 56px; display: flex; align-items: flex-end; justify-content: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.mini-bar { width: 22px; border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, var(--accent), color-mix(in oklab, var(--accent), transparent 60%)); box-shadow: 0 0 18px -4px var(--accent); }
+
+/* транзакції */
+.day-head { display: flex; justify-content: space-between; font: 500 12px var(--font-mono); color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tx { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding-top: 14px; }
+.tx-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 500 15px var(--font-body); color: var(--ink); }
+.tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.tx-amt { font: 600 15px var(--font-mono); color: var(--ink); white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font: 500 10.5px var(--font-mono); white-space: nowrap; }
+.badge.shared { background: var(--shared-soft); color: var(--shared); border: 1px solid var(--shared-line); }
+.badge.warn { background: rgba(245, 192, 101, .12); color: var(--warn-ink); border: 1px solid rgba(245, 192, 101, .3); }
+.items { margin: 12px 0 0 30px; padding-left: 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.item-name { font: 500 14px var(--font-body); }
+.item-meta { font: 400 11px var(--font-mono); color: var(--muted); }
+.item-amt { font: 500 13px var(--font-mono); }
+.mini-ibtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .04); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.txt-links { display: flex; gap: 16px; padding-top: 12px; font: 400 12px var(--font-mono); }
+.txt-links a { color: var(--link); text-decoration: none; }
+
+/* плаваючі кнопки */
+.fabs { position: absolute; right: 16px; bottom: 24px; display: flex; gap: 12px; align-items: center; z-index: 5; }
+.fab { width: 58px; height: 58px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-fill); color: var(--on-accent); box-shadow: 0 12px 32px -8px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .55); padding: 0; }
+.fab-ghost { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .12); background: rgba(33, 26, 39, .8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--page-ink); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+
+.foot { text-align: center; font: 400 11px var(--font-mono); color: var(--page-muted); letter-spacing: .08em; margin: 8px 0 0; }
+
+/* кнопки й поля */
+.btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: var(--page-ink); font: 500 14px var(--font-body); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { min-height: 52px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--accent-fill); color: var(--on-accent); font: 600 16px var(--font-body); box-shadow: 0 12px 30px -12px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .5); width: 100%; }
+.lbl { display: block; font: 400 11px var(--font-mono); color: var(--page-muted); margin: 0 0 6px; letter-spacing: .02em; }
+.field { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .04); color: var(--page-ink); font: 400 15px var(--font-body); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
+.field::placeholder { color: var(--page-muted); }
+.field.focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus), transparent 75%); }
+.select { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.switch { width: 46px; height: 28px; border-radius: 99px; background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .10); position: relative; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #E9E2EE; }
+.switch.on { background: var(--accent-fill); border-color: transparent; }
+.switch.on::after { left: 21px; background: #fff; }
+
+/* вікна (bottom sheet) */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; border-radius: 28px 28px 0 0; background: radial-gradient(120% 40% at 50% 0%, color-mix(in oklab, var(--accent), transparent 86%), transparent 70%), linear-gradient(180deg, var(--surface-soft), var(--surface)); border-top: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, .7); padding: 10px 18px 28px; color: var(--page-ink); }
+.grabber { width: 40px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .22); margin: 0 auto 14px; }
+.sheet-title { margin: 0; font: 600 20px var(--font-body); letter-spacing: -.02em; }
+.sheet-sub { margin: 2px 0 0; font: 400 11px var(--font-mono); color: var(--page-muted); }
+.divider { height: 1px; background: var(--page-line); border: 0; margin: 0; }
+.sec-title { margin: 0; font: 600 14px var(--font-body); color: var(--ink); }
+
+/* графік */
+.legend { display: flex; gap: 14px; font: 400 11px var(--font-mono); color: var(--page-muted); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* таблиця по місяцях */
+.t { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font: 400 12px var(--font-mono); }
+.t th { font-weight: 400; color: var(--page-muted); padding: 8px 6px; border-bottom: 1px solid var(--page-line); }
+.t td { padding: 10px 6px; color: var(--page-ink); background: rgba(255, 255, 255, .035); }
+
+/* екран завантаження */
+.loadbar { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; position: relative; }
+.loadbar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--bar-fill); box-shadow: 0 0 14px var(--accent); overflow: hidden; }
+.loadbar-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); transform: translateX(-100%); animation: nf-shimmer 1.8s ease-in-out infinite; }
+@keyframes nf-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .loadbar-fill::after { animation: none; display: none; } }
+
+/* чекбокси списку покупок */
+.check { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(255, 255, 255, .3); background: transparent; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--on-accent); }
+.check.on { background: var(--accent-fill); border-color: transparent; }
+.done { text-decoration: line-through; color: var(--page-muted); }
+
+/* його Журнал: верхнє сяйво й світіння назви — фіолетові */
+[data-j="his"] .glow-a { background: radial-gradient(circle, rgba(167, 154, 255, .30), rgba(167, 154, 255, 0) 66%); }
+[data-j="his"] .glow-b { background: radial-gradient(circle, rgba(243, 154, 198, .14), rgba(243, 154, 198, 0) 66%); }
+[data-j="his"] .h1 { text-shadow: 0 0 36px rgba(167, 154, 255, .45); }
+
+/* вузькі телефони (320 px): чотири вкладки вміщаються */
+@media (max-width: 360px) {
+  .tab { padding: 0 6px; font-size: 12px; }
+  .h1 { font-size: 30px; }
+}

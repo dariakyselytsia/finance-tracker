@@ -1,0 +1,284 @@
+/* Plum Glass («Сливове скло»), from Claude Design (reference: design/plum-glass.css).
+   Dark and glassy, with soft pink and violet glows: her Ledger pink, his
+   violet, the shared one pale grey. Cards are frosted glass with a sheen,
+   titles carry a glowing dot, the month's totals glow from below. */
+.classic[data-theme='plum'] {
+  color-scheme: dark;
+  --font-body: 'Onest', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --h1-font: 'Onest', system-ui, sans-serif;
+  --h1-spacing: -0.035em;
+  --h1-glow: 0 0 36px rgba(243, 154, 198, 0.38);
+  --kicker-spacing: 0.02em;
+  --page-ink: #f4eef6;
+  --page-muted: #a398ab;
+  --page-line: rgba(255, 255, 255, 0.08);
+  /* The glows: pink at the top left, violet on the right, grey at the bottom. */
+  --page-bg:
+    radial-gradient(460px 460px at -40px -60px, rgba(243, 154, 198, 0.26), rgba(243, 154, 198, 0) 66%) fixed,
+    radial-gradient(520px 520px at calc(100% + 60px) 420px, rgba(167, 154, 255, 0.2), rgba(167, 154, 255, 0) 66%) fixed,
+    radial-gradient(420px 420px at -20px calc(100% + 30px), rgba(210, 206, 216, 0.1), rgba(210, 206, 216, 0) 66%) fixed,
+    #0d0a11;
+
+  --surface: #17121c;
+  --surface-soft: #211a27;
+  --on-accent: #1a0f1a;
+  --backdrop: rgba(7, 5, 10, 0.72);
+
+  --plus: #8fe08a;
+  --plus-soft: rgba(143, 224, 138, 0.14);
+  --minus: #ff7a6b;
+  --minus-soft: rgba(255, 122, 107, 0.14);
+  --minus-ink: #ff9c90;
+  --warn: #f5c065;
+  --warn-ink: #f8d394;
+  --series-income: #8fe08a;
+
+  --her: #f39ac6;
+  --her-soft: rgba(243, 154, 198, 0.16);
+  --her-panel: #261723;
+  --her-line: rgba(243, 154, 198, 0.34);
+  --his: #a79aff;
+  --his-soft: rgba(167, 154, 255, 0.16);
+  --shared: #d2ced8;
+  --shared-soft: rgba(210, 206, 216, 0.15);
+  --shared-bg: #19181d;
+  --shared-line: rgba(210, 206, 216, 0.3);
+
+  --link: #c9b8ff;
+  --link-hover: #e2d8ff;
+  --focus: #f7b8d8;
+
+  --pill: 999px;
+  --field-radius: 14px;
+  --sheet-radius: 28px 28px 0 0;
+}
+
+/* His page: the top glow violet, the title glowing violet too. */
+.classic[data-theme='plum']:has([data-ledger='his'] > [data-decor='account']) {
+  --page-bg:
+    radial-gradient(460px 460px at -40px -60px, rgba(167, 154, 255, 0.3), rgba(167, 154, 255, 0) 66%) fixed,
+    radial-gradient(520px 520px at calc(100% + 60px) 420px, rgba(243, 154, 198, 0.14), rgba(243, 154, 198, 0) 66%) fixed,
+    radial-gradient(420px 420px at -20px calc(100% + 30px), rgba(210, 206, 216, 0.1), rgba(210, 206, 216, 0) 66%) fixed,
+    #0d0a11;
+  --h1-glow: 0 0 36px rgba(167, 154, 255, 0.45);
+}
+
+.classic[data-theme='plum'] [data-ledger='her'] {
+  --bg: #1c1320;
+  --panel: #27192a;
+  --accent: #f39ac6;
+  --ink: #f8eaf2;
+  --muted: #c2a5b7;
+  --line: rgba(243, 154, 198, 0.2);
+  --shadow: rgba(243, 154, 198, 0.3);
+  --track: rgba(243, 154, 198, 0.12);
+}
+
+.classic[data-theme='plum'] [data-ledger='his'] {
+  --bg: #171422;
+  --panel: #201c2e;
+  --accent: #a79aff;
+  --ink: #eeeafd;
+  --muted: #aba3ca;
+  --line: rgba(167, 154, 255, 0.22);
+  --shadow: rgba(167, 154, 255, 0.32);
+  --track: rgba(167, 154, 255, 0.12);
+}
+
+.classic[data-theme='plum'] [data-ledger='shared'] {
+  --bg: #18171c;
+  --panel: #211f26;
+  --accent: #d2ced8;
+  --ink: #f3f1f6;
+  --muted: #b0acb7;
+  --line: rgba(210, 206, 216, 0.2);
+  --shadow: rgba(210, 206, 216, 0.26);
+  --track: rgba(210, 206, 216, 0.12);
+}
+
+/* Frosted glass with a sheen from the top left; titles in the body face with a glowing dot. */
+.classic[data-theme='plum'] [data-ledger] {
+  --card-bg:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 42%, rgba(255, 255, 255, 0) 100%),
+    var(--bg);
+  --card-border: 1px solid rgba(255, 255, 255, 0.085);
+  --card-radius: 24px;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 30px 60px -30px var(--shadow);
+  --title-font: 'Onest', system-ui, sans-serif;
+  --title-spacing: -0.005em;
+  --title-ink: var(--ink);
+  --title-display: flex;
+  --title-before: '';
+  --title-before-display: inline-block;
+  --title-before-size: 6px;
+  --title-before-bg: var(--accent);
+  --title-before-shadow: 0 0 10px var(--accent);
+  --accent-fill: linear-gradient(180deg, color-mix(in oklab, var(--accent), white 24%), var(--accent));
+  --bar-fill: linear-gradient(90deg, color-mix(in oklab, var(--accent), transparent 50%), var(--accent));
+  --stat-font: 'JetBrains Mono', monospace;
+  /* Income: a breath of the Ledger's own colour on the glass. */
+  --income-bg: color-mix(in oklab, var(--accent), transparent 90%);
+  --income-radius: 14px;
+}
+
+.classic[data-theme='plum'] input::placeholder,
+.classic[data-theme='plum'] textarea::placeholder {
+  color: #a398ab;
+}
+
+/* Fields: a faint pane of glass. */
+.classic[data-theme='plum'] input:not([type='checkbox']),
+.classic[data-theme='plum'] select,
+.classic[data-theme='plum'] textarea {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+/* The big amount stays a bare line, as in every theme. */
+.classic[data-theme='plum'] input[data-decor='amount'] {
+  background-color: transparent;
+  box-shadow: none;
+}
+.classic[data-theme='plum'] select option {
+  background: #17121c;
+}
+
+/* Title: a soft glow and two sparks. */
+.classic[data-theme='plum'] [data-decor='header'] h1 {
+  font-weight: 600;
+}
+.classic[data-theme='plum'] [data-decor='header'] h1::after {
+  content: ' ✦';
+  font-size: 0.62em;
+  vertical-align: 0.25em;
+  color: var(--her);
+  text-shadow: 0 0 10px rgba(243, 154, 198, 0.7);
+}
+
+.classic[data-theme='plum'] [data-decor='month'] {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+/* Tabs and switch: a glass strip; the open one lit in its Ledger's colour. */
+.classic[data-theme='plum'] [data-decor='tabs'] [role='tablist'],
+.classic[data-theme='plum'] [data-decor='switch'] {
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.classic[data-theme='plum'] [data-decor='tabs'] [role='tab'],
+.classic[data-theme='plum'] [data-decor='switch'] button {
+  color: #a398ab;
+  font-family: 'Onest', system-ui, sans-serif;
+  font-weight: 500;
+}
+.classic[data-theme='plum'] [data-decor='tabs'] [aria-selected='true'],
+.classic[data-theme='plum'] [data-decor='switch'] [aria-pressed='true'] {
+  color: #f4eef6;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--accent), transparent 55%),
+    color-mix(in oklab, var(--accent), transparent 86%)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent), transparent 50%),
+    0 8px 22px -10px var(--accent);
+}
+
+/* The month's totals: a glow rising from below and a thin arc. */
+.classic[data-theme='plum'] [data-decor='screen'] {
+  overflow: hidden;
+  background:
+    radial-gradient(110% 70% at 50% 125%, color-mix(in oklab, var(--accent), transparent 62%), transparent 62%),
+    var(--card-bg);
+}
+.classic[data-theme='plum'] [data-decor='screen']::after {
+  content: '';
+  left: 50%;
+  right: auto;
+  bottom: -92px;
+  width: 260px;
+  height: 130px;
+  padding: 0;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border-top: 1px solid color-mix(in oklab, var(--accent), transparent 35%);
+  background: none;
+}
+
+/* Floating buttons: glass circles; the + lit in the Ledger's colour. */
+.classic[data-theme='plum'] [data-decor='fab'] {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(33, 26, 39, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f4eef6;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.8);
+}
+.classic[data-theme='plum'] [data-fab='add'] {
+  border: 0;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow:
+    0 12px 32px -8px var(--accent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.classic[data-theme='plum'] [data-decor='fab']:active {
+  transform: scale(0.95);
+}
+
+/* The account button: the person's mark on tinted glass. */
+.classic[data-theme='plum'] [data-decor='account'] {
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--accent), transparent 88%);
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-shadow: 0 0 10px var(--accent);
+}
+
+/* Sheets: frosted, lit from the top in their Ledger's colour, the page blurred behind. */
+.classic[data-theme='plum'] [role='dialog'] {
+  background:
+    radial-gradient(120% 40% at 50% 0%, color-mix(in oklab, var(--accent), transparent 86%), transparent 70%),
+    linear-gradient(180deg, #211a27, #17121c);
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, 0.7);
+}
+.classic[data-theme='plum'] [role='dialog']::before {
+  content: '';
+  position: static;
+  display: block;
+  padding: 0;
+  width: 40px;
+  height: 4px;
+  margin: -8px auto 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* The loading card: glass with a glowing bar and a shimmer running through it. */
+.classic[data-theme='plum'] [data-decor='loader'] {
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 60%), #1c1320;
+  box-shadow: 0 30px 60px -30px rgba(243, 154, 198, 0.3);
+}
+.classic[data-theme='plum'] [data-decor='loader'] > span:first-child {
+  font-family: 'JetBrains Mono', monospace;
+  color: #a398ab;
+}
+.classic[data-theme='plum'] [data-decor='loader'] > span:last-child {
+  height: 10px;
+  padding: 0;
+  border: 0;
+  background: rgba(243, 154, 198, 0.12);
+}
+.classic[data-theme='plum'] [data-decor='loader'] > span:last-child > span {
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(243, 154, 198, 0.5), #f39ac6, #a79aff);
+  box-shadow: 0 0 14px #f39ac6;
+}

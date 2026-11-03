@@ -98,6 +98,7 @@
   border: var(--title-before-border, 0);
   border-radius: 3px;
   background: var(--title-before-bg, none);
+  box-shadow: var(--title-before-shadow, none);
   font-size: var(--title-before-font, inherit);
   letter-spacing: 0;
   line-height: 1;

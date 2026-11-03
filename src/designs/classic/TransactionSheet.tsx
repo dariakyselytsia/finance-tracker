@@ -382,6 +382,7 @@ export function TransactionSheet({
                 autoComplete="off"
                 placeholder="0"
                 aria-label="Сума"
+                data-decor="amount"
                 autoFocus={!transaction}
                 readOnly={amountLocked}
                 aria-invalid={tried && Boolean(problems.amount)}

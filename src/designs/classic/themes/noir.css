@@ -113,6 +113,9 @@
   border-width: 0 0 1px;
   border-color: #151414;
   background-color: transparent;
+  /* Only a line under it: the text starts where labels and plain text do. */
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* Header: a double rule above, like a magazine's masthead. */
