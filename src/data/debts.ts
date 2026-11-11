@@ -48,12 +48,16 @@ export const other = (p: Person): Person => (p === 'her' ? 'his' : 'her');
 export const owed = (d: Pick<Debt, 'amount' | 'writtenOff'>): Grosze => d.amount - d.writtenOff;
 
 /** Net of open Debts: who owes whom, and how much. Null when nobody owes anything. */
+/** What each person still owes on open Debts, before netting. */
+export function debtTotals(debts: readonly Debt[]): Record<Person, Grosze> {
+  const totals: Record<Person, Grosze> = { her: 0, his: 0 };
+  for (const d of debts) if (d.status === 'open') totals[d.debtor] += owed(d);
+  return totals;
+}
+
 export function debtBalance(debts: readonly Debt[]): { debtor: Person; creditor: Person; amount: Grosze } | null {
-  let herOwes = 0;
-  for (const d of debts) {
-    if (d.status !== 'open') continue;
-    herOwes += d.debtor === 'her' ? owed(d) : -owed(d);
-  }
+  const totals = debtTotals(debts);
+  const herOwes = totals.her - totals.his;
   if (herOwes === 0) return null;
   return herOwes > 0
     ? { debtor: 'her', creditor: 'his', amount: herOwes }

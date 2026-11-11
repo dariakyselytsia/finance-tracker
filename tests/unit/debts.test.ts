@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debtBalance, planWriteOff, type Debt } from '../../src/data/debts';
+import { debtBalance, debtTotals, planWriteOff, type Debt } from '../../src/data/debts';
 
 let n = 0;
 const debt = (over: Partial<Debt>): Debt => ({
@@ -38,6 +38,18 @@ describe('debtBalance', () => {
       creditor: 'his',
       amount: 250,
     });
+  });
+});
+
+describe('debtTotals', () => {
+  it('adds up what each person owes on open Debts, before netting', () => {
+    const debts = [
+      debt({ amount: 5911, writtenOff: 0 }),
+      debt({ amount: 1000, writtenOff: 400 }),
+      debt({ debtor: 'her', creditor: 'his', amount: 2891 }),
+      debt({ debtor: 'her', creditor: 'his', amount: 700, status: 'repaid' }),
+    ];
+    expect(debtTotals(debts)).toEqual({ his: 6511, her: 2891 });
   });
 });
 
