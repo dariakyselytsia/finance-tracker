@@ -15,7 +15,8 @@
   --page-line: #c8c5bf;
 
   --surface: #fbfaf8;
-  --surface-soft: #ebe9e5;
+  --surface-soft: #ececec;
+  --box-radius: 0;
   --on-accent: #fbfaf8;
   --backdrop: rgba(15, 14, 14, 0.55);
 

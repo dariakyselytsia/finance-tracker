@@ -47,8 +47,8 @@
 .footer {
   margin: 8px 0 0;
   text-align: center;
-  font-family: 'Pixelify Sans', monospace;
-  font-size: 14px;
+  font-family: var(--footer-font, 'Pixelify Sans', monospace);
+  font-size: var(--footer-size, 14px);
   color: var(--page-muted);
 }
 
