@@ -51,11 +51,21 @@ describe('priceHistory', () => {
     ]);
   });
 
-  it('keeps the most common unit and counts the rest', () => {
+  it('compares in the most common unit, and lists every purchase', () => {
     const h = priceHistory([point({}), point({}), point({ unit: 'pcs', price: 250 })], 'молоко');
     expect(h?.unit).toBe('l');
+    expect(h?.units).toEqual(['l', 'pcs']);
     expect(h?.points).toHaveLength(2);
-    expect(h?.otherUnits).toBe(1);
+    expect(h?.all).toHaveLength(3);
+  });
+
+  it('compares in the unit asked for, when the product was priced in it', () => {
+    const points = [point({}), point({}), point({ unit: 'pcs', price: 250, store: 'Lidl' })];
+    const h = priceHistory(points, 'молоко', 'pcs');
+    expect(h?.unit).toBe('pcs');
+    expect(h?.points.map((p) => p.price)).toEqual([250]);
+    expect(h?.stores.map((s) => s.store)).toEqual(['Lidl']);
+    expect(priceHistory(points, 'молоко', 'kg')?.unit).toBe('l');
   });
 
   it('is null for a product never bought', () => {

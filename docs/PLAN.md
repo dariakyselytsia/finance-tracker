@@ -152,8 +152,15 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Receipts, Deposits and Debts stay in złoty.
 
 ### 19. Overview review
-- Step 13's Overview and price history work but don't look or read well yet: go through every chart and table on a phone with real data, and rework what is unclear, crowded or not useful.
-- To settle first: what exactly doesn't work for each chart (layout, what is shown, how a month or product is picked), and which views are missing or can go.
+- Step 13's Overview reads as statistics across months; it should be about the month that is open. So it splits in two, with nothing new recorded: every chart comes from Transactions, Receipts and Debts as they are. No budgets and no savings.
+- **Огляд: the open month.** The "Огляд" card in the Ledger opens it for the month shown above it:
+  - Totals at the top: income, spent, what is left, and a bar "витрачено N% доходу".
+  - The month's expenses by Category as a ring, the total in its middle: the six or seven biggest Categories on their own, the rest as one "ще …" slice; beside it every Category with its sum and share. Tapping a slice or a row opens that Category. The shared Ledger also gets a ring of who paid.
+  - This month against the usual one: for each Category, this month's expenses beside the average of the three months before.
+- **«Статистика»: across months.** A section tab of its own beside Журнал, Покупки, Борги and Категорії; a card in the Ledger leads there too. It holds the twelve-month columns, month to month, Categories by month, and Prices, which leave the Overview.
+- Month to month and Categories by month are reworked, not just moved: gone through on a phone with real data, and made readable. Screenshots of the new look are shown before building it, the ring's included.
+- Settled: the tab is «Статистика»; Prices go there; "the usual" is the average of the three months before.
+- Done ahead of the step: a product priced per different units (per kg with a Pack size, per piece without one) gets an "Ціна за кг | шт" switch, and "Усі покупки" lists every purchase in its own unit. Before, only the most common unit showed, so a purchase without a Pack size seemed missing.
 
 ### 20. Currency converter
 - A separate tool for converting amounts between currencies, apart from Transactions.

@@ -33,6 +33,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [dot, setDot] = useState<string | null>(null);
+  const [unit, setUnit] = useState<ComparableUnit | undefined>(undefined);
   const searchId = useId();
   const selectId = useId();
 
@@ -54,7 +55,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
   const mostBought = [...found].sort((a, b) => b.count - a.count)[0];
   const key =
     picked && found.some((p) => p.key === picked) ? picked : ((search.trim() ? found[0] : mostBought)?.key ?? null);
-  const history = useMemo(() => (key ? priceHistory(points, key) : null), [points, key]);
+  const history = useMemo(() => (key ? priceHistory(points, key, unit) : null), [points, key, unit]);
 
   if (load.status === 'loading') return <p className={app.muted}>завантаження…</p>;
   if (load.status === 'error') return <p className={styles.problem}>Не вдалося завантажити ціни: {load.message}</p>;
@@ -95,6 +96,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
             onChange={(e) => {
               setSearch(e.target.value);
               setDot(null);
+              setUnit(undefined);
             }}
           />
         </label>
@@ -108,6 +110,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
             onChange={(e) => {
               setPicked(e.target.value);
               setDot(null);
+              setUnit(undefined);
             }}
           >
             {found.length === 0 && <option value="">нічого не знайдено</option>}
@@ -123,7 +126,30 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
       {history && (
         <>
           <section className={ov.section} aria-label="Ціна в часі">
-            <h3 className={ov.heading}>Ціна за {PER[history.unit]}</h3>
+            {history.units.length > 1 ? (
+              <div className={ov.unitHead}>
+                <h3 className={ov.heading}>Ціна за</h3>
+                <div className={`${styles.segmented} ${ov.units}`} role="radiogroup" aria-label="Ціна за">
+                  {history.units.map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      role="radio"
+                      aria-checked={history.unit === u}
+                      className={styles.segment}
+                      onClick={() => {
+                        setUnit(u);
+                        setDot(null);
+                      }}
+                    >
+                      {PER[u]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <h3 className={ov.heading}>Ціна за {PER[history.unit]}</h3>
+            )}
             {legend.length > 1 && <Legend series={legend} shape="dot" />}
             <PriceDots dots={dots} selected={chosen?.key ?? null} onSelect={setDot} />
             {chosen && (
@@ -141,9 +167,10 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
                 </div>
               </div>
             )}
-            {history.otherUnits > 0 && (
+            {history.units.length > 1 && (
               <p className={ov.hint}>
-                Ще {history.otherUnits} — з ціною не за {PER[history.unit]}, тож їх не порівняти.
+                Ціну за {history.units.map((u) => PER[u]).join(' і за ')} не порівняти між собою. Покупка без фасовки
+                рахується за штуку.
               </p>
             )}
           </section>
@@ -172,7 +199,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
           <section className={ov.section} aria-label="Усі покупки">
             <h3 className={ov.heading}>Усі покупки</h3>
             <ul className={ov.purchases}>
-              {[...history.points].reverse().map((p) => (
+              {[...history.all].reverse().map((p) => (
                 <li key={p.key} className={ov.purchase}>
                   <span className={ov.trendMain}>
                     <span>{p.store}</span>
@@ -180,7 +207,7 @@ export function PricesView({ db, who }: { db: Firestore; who: Person }) {
                       {dateShort(p.date)} · {bought(p)} за {formatMoney(p.total)}
                     </span>
                   </span>
-                  <span className={ov.rowValue}>{perUnit(p.price, history.unit)}</span>
+                  <span className={ov.rowValue}>{perUnit(p.price, p.unit)}</span>
                 </li>
               ))}
             </ul>

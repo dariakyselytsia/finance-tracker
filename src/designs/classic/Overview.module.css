@@ -43,6 +43,21 @@
   color: var(--accent);
 }
 
+/* "Ціна за [кг | шт]": a product priced in more than one unit. */
+.unitHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.units {
+  flex: 0 0 auto;
+}
+.units > button {
+  min-width: 52px;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
 .hint {
   margin: 0;
   font-size: 13px;
