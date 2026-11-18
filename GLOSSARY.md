@@ -101,8 +101,28 @@ _Avoid_: settle, cancel, repaid (a written-off Debt was not paid)
 ## Statistics
 
 **Overview** (Огляд):
-Twelve months of one Ledger at a time: expenses and income (or, in the shared Ledger, who paid how much) per month, month against month, and each Category's expenses per month. Expenses count as paid: a 50/50 Expense counts in full for the Payer, and evens out when its Debt is repaid. It can be paged back to the month of the Ledger's first Transaction. It also holds price history.
+One month of one Ledger, the one the Ledger shows: its totals (or, in the shared Ledger, who paid how much), its expenses by Category as a ring, and each Category against the usual month. Expenses count as paid: a 50/50 Expense counts in full for the Payer, and evens out when its Debt is repaid. A personal and a shared Category of the same name read as one, the shared part in a lighter shade of its colour.
 _Avoid_: dashboard, report, "my share"
+
+**Usual month** (Звичне):
+The average of the three months before (fewer at the start of the history), what a month is compared with.
+_Avoid_: budget, norm, plan
+
+**Statistics** (Статистика):
+The section tab for a Ledger across months (twelve at most, paged back to its first Transaction): expenses and income, month to month, Categories by month, the pace of spending, a calendar, weekdays, the year's ring and Recurring payments; for the shared Ledger also each person's Contribution and Debts over time. Its second view holds prices: Price history, Personal inflation and the top products. Nothing in it is recorded: everything comes from Transactions, Receipts and Debts.
+_Avoid_: reports, analytics
+
+**Recurring payment** (Регулярний платіж):
+An Expense that comes back about once a month for about the same amount, with the same Category and note, found from the Transactions (never marked by hand). Expenses from Receipts are shopping and never count.
+_Avoid_: subscription (only some are), bill
+
+**Contribution** (Внесок у спільне):
+What one person put into the shared Ledger in a month: the Shared expenses they paid, plus linked Debts they repaid or had written off, minus those repaid to them.
+_Avoid_: share, balance
+
+**Personal inflation** (Особиста інфляція):
+How much more the products you buy again cost than at their first purchase, weighted by what goes on each.
+_Avoid_: CPI, inflation rate
 
 **Price history** (Історія цін):
 The Comparable prices of one product (by Generic name) over time, from every Product the person can see (Receipt lines and Products on Expenses), with the Store of each purchase and which Store is cheapest now.

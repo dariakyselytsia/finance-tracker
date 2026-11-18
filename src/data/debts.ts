@@ -28,6 +28,8 @@ export interface Debt {
   writtenOff: Grosze;
   /** The local day it was marked repaid; null while open. */
   repaidOn: IsoDate | null;
+  /** The local day of the last write-off; null when nothing was written off. */
+  writtenOffOn: IsoDate | null;
   /** Only they can edit (while open) or delete it. */
   createdBy: Person;
   /** Comes from a Split: changes only through its Expense or Receipt. */
@@ -87,6 +89,7 @@ export function subscribeDebts(
             const repaid = v.status === 'repaid';
             const status = repaid || v.status === 'written-off' ? (v.status as Debt['status']) : 'open';
             const repaidAt: Date | undefined = v.repaidAt?.toDate?.();
+            const writtenOffAt: Date | undefined = v.writtenOffAt?.toDate?.();
             return {
               id: d.id,
               debtor: v.debtor as Person,
@@ -97,6 +100,7 @@ export function subscribeDebts(
               status,
               writtenOff: Number(v.writtenOff ?? 0),
               repaidOn: repaid && repaidAt ? toIsoDate(repaidAt) : null,
+              writtenOffOn: writtenOffAt ? toIsoDate(writtenOffAt) : null,
               createdBy: v.createdBy as Person,
               linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
               pending: d.metadata.hasPendingWrites,

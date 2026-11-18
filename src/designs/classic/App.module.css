@@ -106,7 +106,9 @@
 /* A theme's decoration after a card title, e.g. Retro's window buttons. */
 .cardTitle::after {
   content: var(--title-after, none);
+  flex: none;
   margin-left: auto;
+  white-space: nowrap;
   font-size: 11px;
   letter-spacing: 2px;
   color: var(--muted);
@@ -157,9 +159,6 @@
 
 /* Small phones (iPhone SE, 320 px) */
 @media (max-width: 360px) {
-  .tab {
-    font-size: 12px;
-  }
   .h1 {
     font-size: 28px;
   }
@@ -184,6 +183,12 @@
   background: var(--surface);
   color: var(--page-ink);
   box-shadow: 0 1px 4px rgba(61, 42, 58, 0.12);
+}
+/* Small phones (320 px): after .tab, so it wins. */
+@media (max-width: 360px) {
+  .tab {
+    font-size: 12px;
+  }
 }
 
 .account {

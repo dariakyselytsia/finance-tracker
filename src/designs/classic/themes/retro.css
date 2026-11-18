@@ -15,6 +15,15 @@
   --surface-soft: rgba(255, 255, 255, 0.55);
   --backdrop: rgba(43, 34, 40, 0.4);
 
+  /* Categories in a ring: the player's raspberry and cornflower, with apricot, grape, teal and orchid. */
+  --cat-1: #b8506f;
+  --cat-2: #4f7fb8;
+  --cat-3: #e09a5f;
+  --cat-4: #7a63a3;
+  --cat-5: #5fa39a;
+  --cat-6: #c98fb8;
+  --cat-rest: #cfc4ca;
+
   --her: #a24d68;
   --her-soft: #f4e9ec;
   --her-panel: #dcc6cd;

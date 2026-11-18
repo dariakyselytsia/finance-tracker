@@ -98,3 +98,94 @@
 .swatch[data-shape='dot'] {
   border-radius: 999px;
 }
+
+/* A ring of shares with the total in its middle. */
+.ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: 184px;
+  height: 184px;
+  margin: 0 auto;
+}
+.ring svg {
+  display: block;
+}
+.slice {
+  cursor: pointer;
+  outline: none;
+}
+.sliceGroup {
+  transition: opacity 0.15s;
+}
+.sliceGroup[data-dim='true'] {
+  opacity: 0.28;
+}
+.slice:focus-visible {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+/* The thin cut between two groups, in the card's colour. */
+.gap {
+  stroke: var(--bg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.ringMiddle {
+  position: absolute;
+  inset: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.miniRing {
+  display: block;
+  flex: 0 0 auto;
+}
+
+/* The average across the months: a dashed line over the columns. */
+.average {
+  pointer-events: none;
+}
+.average line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.7;
+}
+.average text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+
+/* Lines: 2px, round; a reference line dashed and thinner. */
+.line {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line[data-dashed='true'] {
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+.point {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+/* The picked point: a thin rule down to the axis. */
+.cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}

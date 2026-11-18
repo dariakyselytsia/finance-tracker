@@ -299,3 +299,582 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* The month's totals: three tiles and a bar under them. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--box-radius, 14px);
+  background: var(--surface-soft);
+}
+.tileLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tileValue {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.tileValue[data-tone='plus'] {
+  color: var(--plus);
+}
+.tileValue[data-tone='minus'] {
+  color: var(--minus);
+}
+.meter {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meterBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--bar-radius, 999px);
+  background: var(--surface-soft);
+}
+.meterBar > span {
+  height: 100%;
+  background: var(--accent-fill, var(--accent));
+}
+.meterBar[data-over='true'] > span {
+  background: var(--minus);
+}
+.meterText {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Where the money went: the ring, and every Category beside it (under it on a phone). */
+.ringLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 560px) {
+  .ringLayout {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  .ringLayout > :last-child {
+    flex: 1 1 auto;
+  }
+}
+.ringLabel {
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ringValue {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.shares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.shares li + li {
+  border-top: 1px solid var(--line);
+}
+.shareRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.shares li[data-sub='true'] .shareRow {
+  min-height: 34px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.shares li[data-sub='true'] .rowValue {
+  font-weight: 400;
+}
+.shareRow:has(.shareParts) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+/* A personal and a shared part of one Category, under its name. */
+.shareParts {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.shareParts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.partDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+.shareRow[data-dim='true'] {
+  opacity: 0.4;
+}
+.shareDot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+.shareName :global(*) {
+  white-space: nowrap;
+}
+.shareName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sharePct {
+  flex: 0 0 36px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* This month against the usual one: two bars on one scale. */
+.usual {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.usualRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.usualHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+.usualChange {
+  flex: 0 0 auto;
+  min-width: 64px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.usualChange[data-tone='minus'] {
+  color: var(--minus);
+}
+.usualChange[data-tone='plus'] {
+  color: var(--plus);
+}
+.usualBars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.usualBars > span {
+  display: block;
+  min-width: 2px;
+  height: 7px;
+  border-radius: 0 var(--bar-radius, 4px) var(--bar-radius, 4px) 0;
+}
+.usualNow {
+  background: var(--accent-fill, var(--accent));
+}
+.usualThen {
+  background: var(--muted);
+  opacity: 0.35;
+}
+.usualMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.more {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--pill, 999px);
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* «Статистика»: cards one under another, two columns on a wide screen. */
+@media (min-width: 900px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* A wide card leaves a gap before it; the next card fills it. */
+    grid-auto-flow: row dense;
+    align-items: start;
+  }
+  /* The tabs and the Ledger switch go across; the cards fill the columns under them. */
+  .stats > :nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+}
+.stats > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Month to month: a row per month, newest first. */
+.mtm {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mtm li + li {
+  border-top: 1px solid var(--line);
+}
+.mtmRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--box-radius, 10px);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mtmRow[aria-pressed='true'] {
+  background: var(--surface-soft);
+}
+.mtmMonth {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.mtmRow[aria-pressed='true'] .mtmMonth {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Zero in the middle: what was left grows right, overspending left. */
+.mtmAxis {
+  position: relative;
+  height: 14px;
+}
+.mtmAxis::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--muted);
+  opacity: 0.5;
+}
+.mtmBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+}
+.mtmBar[data-tone='plus'] {
+  left: 50%;
+  background: var(--plus);
+  border-radius: 0 4px 4px 0;
+}
+.mtmBar[data-tone='minus'] {
+  right: 50%;
+  background: var(--minus);
+  border-radius: 4px 0 0 4px;
+}
+.mtmSplit {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--track, var(--line));
+}
+.mtmValue {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.mtmValue[data-tone='plus'] {
+  color: var(--plus);
+}
+.mtmValue[data-tone='minus'] {
+  color: var(--minus);
+}
+.mtmMeta {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The Ledger's two cards: the month (Огляд) and across months (Статистика). */
+.cardBody {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cardLines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cardLines strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* «Статистика» → Ціни: one card, as wide as the months' two columns. */
+.pricesCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* A card across both columns on a wide screen. */
+@media (min-width: 900px) {
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Categories by month: a small chart per Category. */
+.catCharts {
+  display: grid;
+  gap: 18px 28px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 900px) {
+  .catCharts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.catChart {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.catHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.catHead .shareName {
+  display: block;
+}
+.catHead .shareName > :global(*) {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.catParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.catParts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* A month as a calendar: seven columns, Monday first. */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.calHead {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+.calDay {
+  aspect-ratio: 1;
+  max-height: 52px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--box-radius, 8px);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.calDay[data-strong='true'] {
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.calDay[data-future='true'] {
+  opacity: 0.4;
+}
+.calDay[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Rows of horizontal bars: weekdays, products. */
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.barRow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 10px;
+}
+.barLabel {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.barLabel[data-top='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.barTrack {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--track, var(--surface-soft));
+  overflow: hidden;
+}
+.barTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 55%, var(--bg));
+}
+.barTrack > span[data-top='true'] {
+  background: var(--accent);
+}
+.barValue {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.productRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0;
+}
+.productHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* A plain list: name and a line about it, a value on the right. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.listMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.listName {
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.listMeta {
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -1,18 +1,14 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import type { Firestore } from 'firebase/firestore';
+import { useId, useMemo, useState } from 'react';
 import { dateLabel, dateShort } from '../../data/dates';
 import { formatMoney } from '../../data/money';
-import { loadPricePoints } from '../../data/priceStore';
 import { priceHistory, productList, searchProducts, storesByCount, type PricePoint } from '../../data/prices';
 import type { ComparableUnit } from '../../data/receipts';
-import type { Person } from '../../data/types';
+import type { PricePointsState } from '../../hooks/usePricePoints';
 import { Legend, PriceDots, SERIES, type Dot } from './charts';
 import app from './App.module.css';
 import ledgerStyles from './Ledger.module.css';
 import styles from './Sheet.module.css';
 import ov from './Overview.module.css';
-
-type Load = { status: 'loading' } | { status: 'ready'; points: PricePoint[] } | { status: 'error'; message: string };
 
 const PER: Record<ComparableUnit, string> = { kg: 'кг', l: 'л', pcs: 'шт' };
 const perUnit = (g: number, unit: ComparableUnit) => `${formatMoney(g)}/${PER[unit]}`;
@@ -28,25 +24,13 @@ function bought(p: PricePoint): string {
 }
 
 /** Price history of one product, picked from every product on your Receipts. */
-export function PricesView({ db, who }: { db: Firestore; who: Person }) {
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
+export function PricesView({ load }: { load: PricePointsState }) {
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [dot, setDot] = useState<string | null>(null);
   const [unit, setUnit] = useState<ComparableUnit | undefined>(undefined);
   const searchId = useId();
   const selectId = useId();
-
-  useEffect(() => {
-    let live = true;
-    loadPricePoints(db, who).then(
-      (points) => live && setLoad({ status: 'ready', points }),
-      (err: unknown) => live && setLoad({ status: 'error', message: err instanceof Error ? err.message : String(err) }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [db, who]);
 
   const points = load.status === 'ready' ? load.points : [];
   const products = useMemo(() => productList(points), [points]);

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Debt } from '../../src/data/debts';
 import {
   categoryTrends,
+  groupTrends,
+  monthCategories,
   monthSummaries,
   nextWindowEnd,
   percentChange,
   previousWindowEnd,
   windowMonths,
+  type CategoryTrend,
 } from '../../src/data/overview';
 import type { Transaction } from '../../src/data/transactions';
 
@@ -37,6 +40,7 @@ const debt = (over: Partial<Debt>): Debt => ({
   status: 'repaid',
   writtenOff: 0,
   repaidOn: '2026-12-02',
+  writtenOffOn: null,
   createdBy: 'her',
   linked: true,
   pending: false,
@@ -136,5 +140,69 @@ describe('percentChange', () => {
     expect(percentChange(1000, 1125)).toBe(13);
     expect(percentChange(1000, 500)).toBe(-50);
     expect(percentChange(0, 500)).toBeNull();
+  });
+});
+
+describe('monthCategories', () => {
+  const trend = (key: string, perMonth: number[]): CategoryTrend => ({
+    key,
+    ledger: 'her',
+    categoryId: key,
+    total: perMonth.reduce((a, b) => a + b, 0),
+    perMonth,
+  });
+
+  it('puts each Category beside the average of the three months before, largest first', () => {
+    const rows = monthCategories([trend('food', [900, 100, 200, 300, 500]), trend('cafe', [0, 0, 0, 600, 700])], 4);
+    expect(rows.map((r) => [r.key, r.amount, r.usual, r.order])).toEqual([
+      ['cafe', 700, 200, 1],
+      ['food', 500, 200, 0],
+    ]);
+    expect(rows[0].parts).toEqual([{ key: 'cafe', ledger: 'her', categoryId: 'cafe', amount: 700, usual: 200 }]);
+  });
+
+  it('joins Categories of one group, personal first, ordered by their total together', () => {
+    const shared = { ...trend('shared/food', [400, 400]), ledger: 'shared' as const };
+    const rows = monthCategories([shared, trend('cafe', [500, 500]), trend('food', [100, 200])], 1, (t) =>
+      t.key.replace('shared/', ''),
+    );
+    expect(rows.map((r) => [r.key, r.amount, r.usual, r.order])).toEqual([
+      ['food', 600, 500, 0],
+      ['cafe', 500, 500, 1],
+    ]);
+    expect(rows[0].parts.map((p) => p.key)).toEqual(['food', 'shared/food']);
+  });
+
+  it('averages fewer months at the start, and has no usual for the first', () => {
+    expect(monthCategories([trend('food', [300, 500])], 1)[0].usual).toBe(300);
+    expect(monthCategories([trend('food', [300, 500])], 0)[0].usual).toBeNull();
+  });
+
+  it('keeps a Category spent on before but not this month, and drops one never spent on', () => {
+    const rows = monthCategories([trend('gifts', [600, 0]), trend('tax', [0, 0])], 1);
+    expect(rows.map((r) => [r.key, r.amount, r.usual])).toEqual([['gifts', 0, 600]]);
+    expect(rows[0].parts).toHaveLength(1);
+  });
+});
+
+describe('groupTrends', () => {
+  const trend = (key: string, perMonth: number[], ledger: 'her' | 'shared' = 'her'): CategoryTrend => ({
+    key,
+    ledger,
+    categoryId: key,
+    total: perMonth.reduce((a, b) => a + b, 0),
+    perMonth,
+  });
+
+  it('sums trends of one group month by month, personal first, largest total first', () => {
+    const groups = groupTrends(
+      [trend('shared/food', [300, 100], 'shared'), trend('cafe', [500, 0]), trend('food', [50, 200])],
+      (t) => t.key.replace('shared/', ''),
+    );
+    expect(groups.map((g) => [g.key, g.total, g.perMonth])).toEqual([
+      ['food', 650, [350, 300]],
+      ['cafe', 500, [500, 0]],
+    ]);
+    expect(groups[0].parts.map((p) => p.key)).toEqual(['food', 'shared/food']);
   });
 });

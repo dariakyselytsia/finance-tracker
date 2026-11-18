@@ -11,25 +11,26 @@ import { CurrenciesContext } from './currencies';
 import { CurrencySheet } from './CurrencySheet';
 import type { Person } from '../../data/types';
 import { Card } from './Card';
-import { CategoriesScreen } from './CategoriesScreen';
+import { CategoriesSheet } from './CategoriesSheet';
 import { DebtsScreen } from './DebtsScreen';
 import { PageHeader } from './PageHeader';
 import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
 import { AccountMark } from './ThemeChrome';
 import { LedgerScreen } from './LedgerScreen';
+import { StatsScreen } from './StatsScreen';
 import { Loader } from './Loader';
 import { ThemeSheet } from './ThemeSheet';
 import { THEME_LABELS, type ThemeId } from './themes';
 import styles from './App.module.css';
 
-type Screen = 'ledger' | 'categories' | 'debts' | 'shopping';
-const SCREENS: readonly Screen[] = ['ledger', 'shopping', 'debts', 'categories'];
+type Screen = 'ledger' | 'shopping' | 'debts' | 'stats';
+const SCREENS: readonly Screen[] = ['ledger', 'shopping', 'debts', 'stats'];
 const SCREEN_LABELS: Record<Screen, string> = {
   ledger: 'Журнал',
-  categories: 'Категорії',
-  debts: 'Борги',
   shopping: 'Покупки',
+  debts: 'Борги',
+  stats: 'Статистика',
 };
 
 export function MemberApp({
@@ -55,6 +56,8 @@ export function MemberApp({
   const [currencies, setCurrencies] = useStoredList('finance:currencies', CURRENCIES);
   const [pickingCurrencies, setPickingCurrencies] = useState(false);
   const closeCurrencies = useCallback(() => setPickingCurrencies(false), []);
+  const [editingCategories, setEditingCategories] = useState(false);
+  const closeCategories = useCallback(() => setEditingCategories(false), []);
 
   return (
     <CurrenciesContext.Provider value={currencies}>
@@ -95,6 +98,16 @@ export function MemberApp({
                 >
                   Валюти: {['PLN', ...currencies].map((c) => CURRENCY_SIGN[c]).join(' ')} →
                 </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setEditingCategories(true);
+                  }}
+                >
+                  Категорії →
+                </button>
                 <button type="button" className={styles.button} onClick={() => void signOutUser()}>
                   Вийти
                 </button>
@@ -127,14 +140,26 @@ export function MemberApp({
         </Card>
       ) : categories.status === 'loading' ? (
         <Loader />
-      ) : screen === 'categories' ? (
-        <CategoriesScreen db={db} who={who} categories={categories.categories} />
       ) : screen === 'shopping' ? (
         <ShoppingScreen db={db} />
       ) : screen === 'debts' ? (
         <DebtsScreen db={db} who={who} />
+      ) : screen === 'stats' ? (
+        <StatsScreen db={db} who={who} categories={categories.categories} />
       ) : (
-        <LedgerScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
+        <LedgerScreen
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          categories={categories.categories}
+          onStats={() => {
+            setScreen('stats');
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      )}
+      {editingCategories && categories.status === 'ready' && (
+        <CategoriesSheet db={db} who={who} categories={categories.categories} onClose={closeCategories} />
       )}
       {pickingCurrencies && <CurrencySheet enabled={currencies} onChange={setCurrencies} onClose={closeCurrencies} />}
       {pickingTheme && (

@@ -36,6 +36,16 @@
   --warn-ink: #f8d394;
   --series-income: #8fe08a;
 
+  /* Categories in a ring: glowing pastels on the dark glass. */
+  --cat-1: #f39ac6;
+  --cat-2: #a79aff;
+  --cat-3: #7fd0ff;
+  --cat-4: #8fe0b8;
+  --cat-5: #ffb38a;
+  --cat-6: #c9ef8f;
+  --cat-rest: #4a4052;
+  --cat-shade: 62%;
+
   --her: #f39ac6;
   --her-soft: rgba(243, 154, 198, 0.16);
   --her-panel: #261723;
