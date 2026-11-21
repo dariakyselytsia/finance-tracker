@@ -13,6 +13,7 @@ import { Review } from './ScanSheet';
 import { whoseLabel } from './TransactionSheet';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   db: Firestore;
@@ -58,7 +59,7 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
   const ledger = load.status === 'ready' && !load.receipt.isOwner ? 'shared' : who;
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet}`}
         data-ledger={ledger}
@@ -107,7 +108,7 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
             ))}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
 

@@ -1,0 +1,343 @@
+/* Sand & Dusk («Пісок і сутінки»), from Claude Design (reference: design/sand-dusk.css).
+   A landscape photo behind a light veil (one of themes/backgrounds/, picked at
+   random on each visit, drawn by SandDecor), cards of frosted glass, cream and
+   mocha with a sage pill and dusty rose: her Ledger rose, his sage, the shared one mocha. */
+.classic[data-theme='sand'] {
+  --font-body: 'Onest', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --h1-font: 'Onest', system-ui, sans-serif;
+  --h1-spacing: -0.05em;
+  --h1-glow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  --kicker-spacing: 0;
+  --footer-font: var(--font-body);
+  --footer-size: 12px;
+  --page-ink: #231e1a;
+  --page-muted: #5c5048;
+  --page-line: rgba(35, 30, 26, 0.12);
+  /* Under the photo, and where it hasn't loaded yet. */
+  --page-bg: #eee9e1;
+
+  --surface: rgba(255, 250, 246, 0.62);
+  --surface-soft: rgba(255, 250, 246, 0.4);
+  --on-accent: #fbf8f3;
+  --backdrop: rgba(52, 38, 40, 0.34);
+
+  --plus: #2f6b57;
+  --plus-soft: #dce7df;
+  --minus: #a3402f;
+  --minus-soft: #f4ded7;
+  --minus-ink: #7d2e22;
+  --warn: #c08a2e;
+  --warn-ink: #6b4a12;
+  --series-income: #2f6b57;
+
+  /* Categories in a ring: dusk colours from the photos. */
+  --cat-1: #b46a78;
+  --cat-2: #6f8a52;
+  --cat-3: #c98258;
+  --cat-4: #7e6c9e;
+  --cat-5: #4f8a86;
+  --cat-6: #8a6a52;
+  --cat-rest: #d3c8bd;
+
+  --her: #a65d6b;
+  --her-soft: #eed9da;
+  --her-panel: rgba(250, 236, 234, 0.58);
+  --her-line: rgba(166, 93, 107, 0.28);
+  --his: #5f6e45;
+  --his-soft: #e0e4cd;
+  --shared: #4e3a2f;
+  --shared-soft: #e7dcd1;
+  --shared-bg: rgba(245, 236, 228, 0.5);
+  --shared-line: rgba(78, 58, 47, 0.24);
+
+  --link: #4e3a2f;
+  --link-hover: #231e1a;
+  --focus: #231e1a;
+
+  --pill: 999px;
+  --field-radius: 14px;
+  --sheet-radius: 28px 28px 0 0;
+  --box-radius: 14px;
+}
+
+/* --bg stays solid: charts cut gaps and mix shades with it. The glass is --card-bg. */
+.classic[data-theme='sand'] [data-ledger='her'] {
+  --bg: #f7ecea;
+  --panel: rgba(255, 248, 246, 0.58);
+  --accent: var(--her);
+  --ink: #2b1f21;
+  --muted: #644e53;
+  --line: rgba(166, 93, 107, 0.22);
+  --shadow: rgba(120, 62, 74, 0.5);
+  --track: rgba(166, 93, 107, 0.14);
+}
+
+.classic[data-theme='sand'] [data-ledger='his'] {
+  --bg: #f3f4ea;
+  --panel: rgba(251, 252, 245, 0.58);
+  --accent: var(--his);
+  --ink: #21251a;
+  --muted: #525947;
+  --line: rgba(95, 110, 69, 0.24);
+  --shadow: rgba(66, 78, 44, 0.45);
+  --track: rgba(95, 110, 69, 0.15);
+}
+
+.classic[data-theme='sand'] [data-ledger='shared'] {
+  --bg: #f6eee7;
+  --panel: rgba(252, 248, 243, 0.6);
+  --accent: var(--shared);
+  --ink: #241c17;
+  --muted: #5e5046;
+  --line: rgba(78, 58, 47, 0.2);
+  --shadow: rgba(78, 58, 47, 0.5);
+  --track: rgba(78, 58, 47, 0.12);
+}
+
+/* Frosted glass with a white sheen from the top left; lowercase titles after a dot in the Ledger's colour. */
+.classic[data-theme='sand'] [data-ledger] {
+  --card-bg: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.3) 48%,
+    color-mix(in srgb, var(--bg) 40%, transparent) 100%
+  );
+  --card-border: 1px solid rgba(255, 255, 255, 0.6);
+  --card-radius: 24px;
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 24px 48px -26px var(--shadow);
+  --card-blur: blur(22px) saturate(1.6);
+  --card-mark: '+';
+  --card-mark-ink: var(--page-muted);
+  --title-font: var(--font-body);
+  --title-transform: lowercase;
+  --title-spacing: -0.01em;
+  --title-ink: var(--ink);
+  --title-display: flex;
+  --title-padding: 0 0 9px;
+  --title-bg: linear-gradient(var(--line), var(--line)) left bottom / 100% 1px no-repeat;
+  --title-before: '';
+  --title-before-display: inline-block;
+  --title-before-size: 7px;
+  --title-before-bg: var(--accent);
+  --accent-fill: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 100%);
+  --bar-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 72%, #fff), var(--accent));
+  --income-bg: rgba(255, 255, 255, 0.5);
+  --income-radius: 14px;
+}
+
+/* Corner marks light and thin, as in the design. */
+.classic[data-theme='sand'] [data-ledger]::before,
+.classic[data-theme='sand'] [data-ledger]::after {
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 15px;
+  opacity: 0.55;
+}
+
+/* Fields: a pane of white glass. */
+.classic[data-theme='sand'] input:not([type='checkbox']),
+.classic[data-theme='sand'] select,
+.classic[data-theme='sand'] textarea {
+  border-color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 1px 2px rgba(35, 30, 26, 0.06);
+}
+.classic[data-theme='sand'] input[data-decor='amount'] {
+  background-color: transparent;
+  box-shadow: none;
+}
+.classic[data-theme='sand'] input::placeholder,
+.classic[data-theme='sand'] textarea::placeholder {
+  color: var(--muted);
+}
+
+/* Title: light and tight, a rose dot after it. */
+.classic[data-theme='sand'] [data-decor='header'] h1 {
+  font-weight: 300;
+}
+.classic[data-theme='sand'] [data-decor='header'] h1::after {
+  content: '';
+  display: inline-block;
+  width: 0.18em;
+  height: 0.18em;
+  margin-left: 0.1em;
+  vertical-align: 0.62em;
+  border-radius: 50%;
+  background: var(--her);
+}
+
+/* Section tabs: a dark glass strip, the open one a light pill. */
+.classic[data-theme='sand'] [data-decor='tabs'] [role='tablist'] {
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(36, 29, 26, 0.62);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 30px -18px rgba(35, 30, 26, 0.7);
+}
+.classic[data-theme='sand'] [data-decor='tabs'] [role='tab'] {
+  color: rgba(251, 248, 243, 0.74);
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.classic[data-theme='sand'] [data-decor='tabs'] [aria-selected='true'] {
+  background: rgba(255, 250, 244, 0.9);
+  color: #231e1a;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+/* Мій / Спільний: light glass, the picked one in the Ledger's colour. */
+.classic[data-theme='sand'] [data-decor='switch'] {
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: var(--surface);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.classic[data-theme='sand'] [data-decor='switch'] button {
+  color: var(--page-muted);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+.classic[data-theme='sand'] [data-decor='switch'] [aria-pressed='true'] {
+  background: var(--accent-fill, var(--accent));
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Chips on the page ("без спільних"): dashed glass. */
+.classic[data-theme='sand'] [data-decor='chip'] {
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.classic[data-theme='sand'] [data-decor='month'] {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* The month's totals: a glow in the Ledger's colour from the corner, and three dots on a tab above it. */
+.classic[data-theme='sand'] [data-decor='screen'] {
+  background:
+    radial-gradient(110% 90% at 100% 100%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 62%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.72), var(--panel));
+}
+.classic[data-theme='sand'] [data-decor='screen']::before {
+  content: '';
+  top: -11px;
+  left: 18px;
+  width: 50px;
+  height: 19px;
+  padding: 0;
+  opacity: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background:
+    radial-gradient(circle at 13px 50%, var(--her) 3.5px, transparent 4px),
+    radial-gradient(circle at 25px 50%, var(--his) 3.5px, transparent 4px),
+    radial-gradient(circle at 37px 50%, var(--shared) 3.5px, transparent 4px), rgba(255, 252, 247, 0.9);
+  box-shadow: 0 6px 14px -8px rgba(35, 30, 26, 0.45);
+}
+
+/* Floating buttons: the + a warm gradient in the Ledger's colour, the small ones glass. */
+.classic[data-theme='sand'] [data-decor='fab'] {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: var(--surface);
+  color: var(--page-ink);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 22px -14px rgba(35, 30, 26, 0.55);
+}
+.classic[data-theme='sand'] [data-fab='add'] {
+  border: 0;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 16px 30px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.classic[data-theme='sand'] [data-decor='fab']:active {
+  transform: scale(0.95);
+}
+
+/* The account button: a glass circle. */
+.classic[data-theme='sand'] [data-decor='account'] {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: var(--surface);
+  color: var(--page-ink);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 8px 20px -14px rgba(35, 30, 26, 0.5);
+}
+
+/* Sheets: nearly solid cream with a handle, so a form reads clearly over the photo. */
+.classic[data-theme='sand'] [role='dialog'] {
+  background: linear-gradient(180deg, rgba(255, 251, 247, 0.96) 0%, rgba(248, 240, 238, 0.94) 100%);
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 -24px 60px -24px rgba(35, 30, 26, 0.55);
+}
+.classic[data-theme='sand'] [role='dialog']::before {
+  content: '';
+  position: static;
+  display: block;
+  padding: 0;
+  width: 40px;
+  height: 4px;
+  margin: -8px auto 10px;
+  border-radius: 99px;
+  background: rgba(35, 30, 26, 0.16);
+  opacity: 1;
+}
+.classic[data-theme='sand'] [role='dialog']::after {
+  content: none;
+}
+
+/* The footer line: a glass pill. */
+.classic[data-theme='sand'] [data-decor='footer'] {
+  display: table;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--page-ink);
+  letter-spacing: 0.06em;
+}
+
+/* The loading card: glass with a bar that breathes. */
+.classic[data-theme='sand'] [data-decor='loader'] {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.3));
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 24px 48px -26px rgba(120, 62, 74, 0.5);
+}
+.classic[data-theme='sand'] [data-decor='loader'] > span:first-child {
+  font-family: var(--font-mono);
+  color: var(--page-muted);
+}
+.classic[data-theme='sand'] [data-decor='loader'] > span:last-child {
+  height: 8px;
+  padding: 0;
+  border: 0;
+  background: rgba(166, 93, 107, 0.14);
+}
+.classic[data-theme='sand'] [data-decor='loader'] > span:last-child > span {
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--her) 72%, #fff), var(--her));
+}

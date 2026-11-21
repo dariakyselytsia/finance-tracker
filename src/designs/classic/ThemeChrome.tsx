@@ -20,7 +20,9 @@ export function Kicker({ className }: { className: string }) {
             ? 'vol. 1 — щоденник на двох — ♡ ✧'
             : theme === 'plum'
               ? 'наш простір · ♡ ✧ · гроші на двох'
-              : 'her ✧ his ✧ ours'}
+              : theme === 'sand'
+                ? 'пісок і сутінки · гроші на двох'
+                : 'her ✧ his ✧ ours'}
     </div>
   );
 }
@@ -51,7 +53,27 @@ export function ThemeFooter() {
   const theme = useContext(ThemeContext);
   if (theme === 'matrix') return <p className={styles.footer}>-=[ 0x7EA ]=- // end of file</p>;
   if (theme === 'noir') return <p className={styles.script}>з любов'ю, ♡ ✧</p>;
-  return <p className={styles.footer}>₊˚⊹ легких фінансів ⊹˚₊</p>;
+  return (
+    <p className={styles.footer} data-decor="footer">
+      ₊˚⊹ легких фінансів ⊹˚₊
+    </p>
+  );
+}
+
+/** Sand & Dusk's photos; one is picked at random each time the app opens. */
+const SAND_PHOTOS = Object.values(
+  import.meta.glob<string>('./themes/backgrounds/*.webp', { eager: true, query: '?url', import: 'default' }),
+);
+
+/** Sand & Dusk's background: a landscape under a light veil, with warm glows breathing over it. */
+export function SandDecor() {
+  const [photo] = useState(() => SAND_PHOTOS[Math.floor(Math.random() * SAND_PHOTOS.length)]);
+  return (
+    <div aria-hidden="true" className={styles.sand}>
+      <div className={styles.sandPhoto} style={{ backgroundImage: `url(${photo})` }} />
+      <div className={styles.sandGlow} />
+    </div>
+  );
 }
 
 const SPARKLES = ['♡', '✧', '★', '˚', '✦', '₊', '♡', '✧', '✦', '˚', '★', '₊'];
@@ -86,8 +108,8 @@ export function RetroDecor() {
 export function ScreenArt({ ticker }: { ticker: string }) {
   const theme = useContext(ThemeContext);
   if (theme === 'matrix') return <Globe />;
-  // Plum Glass draws its glow and arc in CSS.
-  if (theme === 'plum') return null;
+  // Plum Glass and Sand & Dusk draw theirs in CSS.
+  if (theme === 'plum' || theme === 'sand') return null;
   if (theme === 'noir')
     return <img src={noirCherries} alt="" className={styles.cherries} data-decor="art" aria-hidden="true" />;
   if (theme === 'retro')

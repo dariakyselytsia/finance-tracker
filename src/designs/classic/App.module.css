@@ -44,6 +44,9 @@
   background: var(--card-bg, var(--bg));
   border: var(--card-border, 1px solid var(--line));
   box-shadow: var(--card-shadow, 0 6px 20px var(--shadow));
+  /* Frosted glass, in themes that have it. Safe because sheets open in their own layer (Backdrop), never inside a card. */
+  backdrop-filter: var(--card-blur, none);
+  -webkit-backdrop-filter: var(--card-blur, none);
   color: var(--ink);
 }
 

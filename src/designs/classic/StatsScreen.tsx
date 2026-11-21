@@ -99,6 +99,7 @@ export function StatsScreen({ db, who, categories }: { db: Firestore; who: Perso
           <button
             type="button"
             className={ledgerStyles.filter}
+            data-decor="chip"
             aria-pressed={hideShared}
             onClick={() => setHideShared(!hideShared)}
           >

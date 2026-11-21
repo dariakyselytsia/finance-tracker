@@ -159,6 +159,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
           <button
             type="button"
             className={styles.filter}
+            data-decor="chip"
             aria-pressed={hideShared}
             onClick={() => setHideShared(!hideShared)}
           >

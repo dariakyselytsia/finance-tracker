@@ -4,6 +4,7 @@ import sheet from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import styles from './ThemeSheet.module.css';
 import { THEME_LABELS, THEMES, type ThemeId } from './themes';
+import { Backdrop } from './Backdrop';
 
 /** What each theme's button says under its name. */
 const TAGLINES: Record<ThemeId, string> = {
@@ -12,6 +13,7 @@ const TAGLINES: Record<ThemeId, string> = {
   matrix: 'неон, дощ із символів',
   noir: 'папір, чорнило, мереживо',
   plum: 'темне скло, рожево-фіолетові сяйва',
+  sand: 'матове скло на фото, пісок і пильна троянда',
 };
 
 /** Picks a theme; each button wears the look of its own theme. */
@@ -26,7 +28,7 @@ export function ThemeSheet({
 }) {
   useModal(onClose);
   return (
-    <div className={sheet.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${sheet.sheet}`}
         data-ledger="shared"
@@ -69,6 +71,7 @@ export function ThemeSheet({
                   {THEME_LABELS[t]}
                   {t === 'matrix' && <span className={styles.caret}>_</span>}
                   {(t === 'noir' || t === 'plum') && ' ✦'}
+                  {t === 'sand' && <span className={styles.dot} aria-hidden="true" />}
                 </span>
                 <span className={styles.tagline}>{TAGLINES[t]}</span>
                 {theme === t && <span className={styles.check}>✓ обрана</span>}
@@ -77,6 +80,6 @@ export function ThemeSheet({
           </div>
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

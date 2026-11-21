@@ -6,7 +6,7 @@ import { CategoriesScreen } from './CategoriesScreen';
 import app from './App.module.css';
 import sheet from './Sheet.module.css';
 import own from './CategorySheet.module.css';
-import styles from './Categories.module.css';
+import { Backdrop } from './Backdrop';
 
 /** Categories, from the account menu: your own Ledger's and the shared one's. */
 export function CategoriesSheet({
@@ -22,9 +22,9 @@ export function CategoriesSheet({
 }) {
   useModal(onClose);
   return (
-    <div className={sheet.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
-        className={`${app.card} ${sheet.sheet} ${styles.sheet}`}
+        className={`${app.card} ${sheet.sheet}`}
         data-ledger={who}
         role="dialog"
         aria-modal="true"
@@ -44,6 +44,6 @@ export function CategoriesSheet({
           <CategoriesScreen db={db} who={who} categories={categories} />
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
