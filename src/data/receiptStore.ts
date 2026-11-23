@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import {
   comparablePrice,
+  type Measure,
   planReceiptSave,
   QTY_UNITS,
   PACK_UNITS,
@@ -234,16 +235,30 @@ export async function loadExpenseLines(
     .map((d) => lineFromDoc(d.id, d.data(), tx.owner));
 }
 
+/** A change to a shared line of the other person's Receipt. */
+export interface SharedLineEdit {
+  id: string;
+  nameUk: string;
+  measure: Measure;
+  /** The line's total, unchanged, for its Comparable price. */
+  total: number;
+}
+
 /**
- * Renames shared lines of the other person's Receipt: the only change they may
- * make to its lines. Generic names steer price history, so a better name helps both.
+ * Renames shared lines of the other person's Receipt and fixes their quantity
+ * and Pack size: the only changes they may make to its lines. Both steer price
+ * history, so getting them right helps both; the money stays as it is.
  */
-export function renameLines(
-  db: Firestore,
-  receiptId: string,
-  names: readonly { id: string; nameUk: string }[],
-): Promise<void> {
+export function editSharedLines(db: Firestore, receiptId: string, edits: readonly SharedLineEdit[]): Promise<void> {
   const batch = writeBatch(db);
-  for (const n of names) batch.update(doc(db, 'receipts', receiptId, 'lines', n.id), { nameUk: n.nameUk });
+  for (const e of edits) {
+    const cmp = comparablePrice({ ...e.measure, total: e.total });
+    batch.update(doc(db, 'receipts', receiptId, 'lines', e.id), {
+      nameUk: e.nameUk,
+      ...e.measure,
+      comparablePrice: cmp?.price ?? null,
+      comparableUnit: cmp?.unit ?? null,
+    });
+  }
   return batch.commit();
 }

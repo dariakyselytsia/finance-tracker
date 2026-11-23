@@ -8,6 +8,7 @@ import {
   getDocs,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -61,7 +62,11 @@ const expense = (over: Record<string, unknown> = {}) => ({
 });
 
 /** Saves a Receipt the way the app does: Receipt, lines and Expenses in one batch. */
-function saveReceipt(db: Firestore, id: string, over: { receipt?: Record<string, unknown>; txReceiptId?: string } = {}) {
+function saveReceipt(
+  db: Firestore,
+  id: string,
+  over: { receipt?: Record<string, unknown>; txReceiptId?: string } = {},
+) {
   const batch = writeBatch(db);
   batch.set(doc(db, `receipts/${id}`), receipt(over.receipt));
   batch.set(doc(db, `receipts/${id}/lines/l1`), line());
@@ -124,9 +129,7 @@ describe('seeing a Receipt', () => {
     await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved')));
     await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved/lines/shared')));
     await assertFails(getDoc(doc(as(HIS), 'receipts/saved/lines/personal')));
-    await assertSucceeds(
-      getDocs(query(collection(as(HIS), 'receipts/saved/lines'), where('shared', '==', true))),
-    );
+    await assertSucceeds(getDocs(query(collection(as(HIS), 'receipts/saved/lines'), where('shared', '==', true))));
     await assertFails(getDocs(collection(as(HIS), 'receipts/saved/lines')));
   });
 
@@ -149,9 +152,7 @@ describe('Expenses from a Receipt', () => {
   });
 
   it("can't gain or lose a receiptId", async () => {
-    await assertFails(
-      updateDoc(doc(as(HER), 'transactions/saved-personal'), { receiptId: 'private', ...bump }),
-    );
+    await assertFails(updateDoc(doc(as(HER), 'transactions/saved-personal'), { receiptId: 'private', ...bump }));
   });
 });
 
@@ -215,9 +216,30 @@ describe('renaming products', () => {
     await assertSucceeds(updateDoc(theirs, { nameUk: 'молоко 3,2%' }));
     await assertFails(updateDoc(theirs, { nameUk: '' }));
     await assertFails(updateDoc(theirs, { nameUk: 'сир', total: 1 }));
+    await assertFails(updateDoc(theirs, { owner: 'his' }));
+    await assertFails(updateDoc(theirs, { shared: false }));
     await assertFails(updateDoc(theirs, { categoryId: 'other-expense' }));
     await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/personal'), { nameUk: 'сир' }));
     await assertFails(updateDoc(doc(as(STRANGER), 'receipts/saved/lines/shared'), { nameUk: 'сир' }));
+  });
+
+  it("lets the other person fix the quantity and Pack size of a shared line, but not a deposit's", async () => {
+    const theirs = doc(as(HIS), 'receipts/saved/lines/shared');
+    await assertSucceeds(
+      updateDoc(theirs, { qty: 3, packAmount: 105, packUnit: 'g', comparablePrice: 3175, comparableUnit: 'kg' }),
+    );
+    await assertSucceeds(
+      updateDoc(theirs, { qty: 0.5, qtyUnit: 'kg', packAmount: null, packUnit: null, comparableUnit: 'kg' }),
+    );
+    await assertFails(updateDoc(theirs, { qty: 0 }));
+    await assertFails(updateDoc(theirs, { qtyUnit: 'box' }));
+    await assertFails(updateDoc(theirs, { packUnit: 'box' }));
+    await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/personal'), { qty: 2 }));
+
+    const bottle = line({ shared: true, deposit: true, comparablePrice: null, comparableUnit: null });
+    await assertSucceeds(setDoc(doc(as(HER), 'receipts/saved/lines/bottle'), bottle));
+    await assertSucceeds(updateDoc(doc(as(HIS), 'receipts/saved/lines/bottle'), { nameUk: 'пляшка' }));
+    await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/bottle'), { qty: 2 }));
   });
 
   it('lets the owner rename any line', async () => {

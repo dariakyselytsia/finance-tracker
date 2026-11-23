@@ -6,7 +6,6 @@ import { isIsoDate } from '../../data/dates';
 import { prepareImage, type PreparedImage } from '../../data/image';
 import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
 import {
-  comparablePrice,
   emptyLine,
   linesTotal,
   moveLine,
@@ -29,6 +28,7 @@ import app from './App.module.css';
 import styles from './Sheet.module.css';
 import own from './ScanSheet.module.css';
 import { Backdrop } from './Backdrop';
+import { MeasureField } from './MeasureField';
 
 interface Props {
   firebaseApp: FirebaseApp;
@@ -47,8 +47,6 @@ type Step =
   | { name: 'reading'; image: PreparedImage }
   | { name: 'failed'; image: PreparedImage | null; message: string }
   | { name: 'review'; image: PreparedImage; draft: ReceiptDraft };
-
-const UNIT_LABEL = { pcs: 'шт', kg: 'кг', l: 'л', g: 'г', ml: 'мл' } as const;
 
 function errorMessage(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
@@ -411,13 +409,8 @@ interface LineProps {
 function LineEditor({ who, line, categories, onChange, onValid, onRemove }: LineProps) {
   const [totalText, setTotalText] = useState(line.total ? amountInputValue(line.total) : '');
   const choices = categoriesOf(categories, line.ledger, 'expense').filter((c) => !c.archived);
-  const cmp = line.deposit ? null : comparablePrice(line);
   const suspicious = !line.deposit && priceLooksWrong(line);
   const num = (n: number) => n.toLocaleString('uk-UA', { maximumFractionDigits: 3 });
-  const qtyText =
-    line.qtyUnit === 'pcs'
-      ? `${num(line.qty)} ${UNIT_LABEL.pcs}${line.packAmount && line.packUnit ? ` × ${num(line.packAmount)} ${UNIT_LABEL[line.packUnit]}` : ''}`
-      : `${num(line.qty)} ${UNIT_LABEL[line.qtyUnit]}`;
 
   return (
     <div className={own.line} data-ledger={line.ledger} data-suspicious={suspicious}>
@@ -503,10 +496,11 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
         </span>
       </div>
       {!line.deposit && (
-        <p className={own.meta}>
-          {qtyText}
-          {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
-        </p>
+        <MeasureField
+          line={line}
+          // A new quantity means the printed unit price no longer checks the total.
+          onChange={(m) => onChange((l) => ({ ...l, ...m, unitPrice: m.qty === l.qty ? l.unitPrice : null }))}
+        />
       )}
       {suspicious && line.unitPrice !== null && (
         <p className={own.warn}>

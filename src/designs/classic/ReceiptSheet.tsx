@@ -3,8 +3,15 @@ import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { dateLabel } from '../../data/dates';
 import { formatMoney } from '../../data/money';
-import { deleteReceipt, loadReceipt, renameLines, saveReceipt, type LoadedReceipt } from '../../data/receiptStore';
-import { LINE_NAME_MAX, type ReceiptDraft } from '../../data/receipts';
+import {
+  deleteReceipt,
+  editSharedLines,
+  loadReceipt,
+  saveReceipt,
+  type LoadedReceipt,
+  type SharedLineEdit,
+} from '../../data/receiptStore';
+import { LINE_NAME_MAX, type Measure, type ReceiptDraft } from '../../data/receipts';
 import type { Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
@@ -14,6 +21,7 @@ import { whoseLabel } from './TransactionSheet';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import { Backdrop } from './Backdrop';
+import { MeasureField } from './MeasureField';
 
 interface Props {
   db: Firestore;
@@ -100,8 +108,8 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
               <SharedView
                 receipt={load.receipt}
                 categories={categories}
-                onRename={(names) => {
-                  renameLines(db, receiptId, names).catch(fail('Не вдалося перейменувати'));
+                onSave={(edits) => {
+                  editSharedLines(db, receiptId, edits).catch(fail('Не вдалося зберегти зміни'));
                   onClose();
                 }}
               />
@@ -112,24 +120,37 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
   );
 }
 
-/** The other person's view: the shared lines, whose names they may change, and nothing else. */
+const sameMeasure = (a: Measure, b: Measure) =>
+  a.qty === b.qty && a.qtyUnit === b.qtyUnit && a.packAmount === b.packAmount && a.packUnit === b.packUnit;
+
+/**
+ * The other person's view: the shared lines, whose names, quantities and Pack
+ * sizes they may fix, and nothing else.
+ */
 function SharedView({
   receipt,
   categories,
-  onRename,
+  onSave,
 }: {
   receipt: LoadedReceipt;
   categories: Category[];
-  onRename: (names: { id: string; nameUk: string }[]) => void;
+  onSave: (edits: SharedLineEdit[]) => void;
 }) {
   const { draft } = receipt;
   const nameOf = (id: string) => categories.find((c) => c.ledger === 'shared' && c.id === id)?.name ?? 'Без категорії';
   const [names, setNames] = useState<Record<string, string>>(() =>
     Object.fromEntries(draft.lines.map((l) => [l.key, l.nameUk || l.rawName])),
   );
-  const changed = draft.lines.flatMap((l) => {
+  const [measures, setMeasures] = useState<Record<string, Measure>>(() =>
+    Object.fromEntries(draft.lines.map((l) => [l.key, l])),
+  );
+  const changed = draft.lines.flatMap((l): SharedLineEdit[] => {
     const name = names[l.key].replace(/\s+/g, ' ').trim();
-    return l.id && !l.deposit && name !== (l.nameUk || l.rawName) ? [{ id: l.id, nameUk: name }] : [];
+    const measure = measures[l.key];
+    const same = name === (l.nameUk || l.rawName) && sameMeasure(measure, l);
+    if (!l.id || l.deposit || same) return [];
+    const { qty, qtyUnit, packAmount, packUnit } = measure;
+    return [{ id: l.id, nameUk: name, measure: { qty, qtyUnit, packAmount, packUnit }, total: l.total }];
   });
   const valid = changed.every((c) => c.nameUk.length > 0);
   return (
@@ -142,7 +163,7 @@ function SharedView({
       </div>
       <ul className={own.list}>
         {draft.lines.map((l) => (
-          <li key={l.key} className={own.row}>
+          <li key={l.key} className={`${own.row} ${own.wrap}`}>
             <span className={own.main}>
               {l.deposit ? (
                 <span>{l.nameUk || l.rawName}</span>
@@ -165,19 +186,29 @@ function SharedView({
               </span>
             </span>
             <span className={own.amount}>{formatMoney(l.total)}</span>
+            {!l.deposit && (
+              <div className={own.measure}>
+                <MeasureField
+                  line={{ ...measures[l.key], total: l.total }}
+                  onChange={(m) => setMeasures((all) => ({ ...all, [l.key]: m }))}
+                />
+              </div>
+            )}
           </li>
         ))}
       </ul>
-      <p className={own.subtitle}>Назви продуктів можна виправити; решту Чека змінює той, хто його сканував.</p>
+      <p className={own.subtitle}>
+        Назви, кількість і фасовку продуктів можна виправити; решту Чека змінює той, хто його сканував.
+      </p>
       {changed.length > 0 && (
         <div className={styles.actions}>
           <button
             type="button"
             className={`${app.buttonPrimary} ${styles.save}`}
             disabled={!valid}
-            onClick={() => onRename(changed)}
+            onClick={() => onSave(changed)}
           >
-            Зберегти назви
+            Зберегти зміни
           </button>
         </div>
       )}
