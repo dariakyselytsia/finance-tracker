@@ -58,6 +58,7 @@ export function PricesView({ load }: { load: PricePointsState }) {
   const dots: Dot[] = history
     ? history.points.map((p) => ({
         key: p.key,
+        series: p.store,
         date: p.date,
         value: p.price,
         color: colorOf(p.store),
