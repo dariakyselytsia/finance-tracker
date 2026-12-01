@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { formatMoney, parseAmount, type Grosze } from '../../data/money';
+import { formatMoney, formatPln, parseAmount, type Grosze } from '../../data/money';
 import { lastPurchase, nameKey, productList, type PricePoint } from '../../data/prices';
 import { emptyProduct, parseQty, PRODUCTS_MAX, type Product, type ProductInput } from '../../data/products';
 import { comparablePrice, PACK_UNITS, QTY_UNITS, STORE_MAX } from '../../data/receipts';
@@ -154,12 +154,12 @@ export function ProductsField({ products, onProducts, store, onStore, note, amou
               </div>
               {cmp && cmp.unit !== 'pcs' && (
                 <p className={scan.meta}>
-                  {formatMoney(cmp.price)}/{UNIT[cmp.unit]}
+                  {formatPln(cmp.price)}/{UNIT[cmp.unit]}
                 </p>
               )}
               {cmp && cmp.unit === 'pcs' && qty !== null && qty > 1 && (
                 <p className={scan.meta}>
-                  {formatMoney(cmp.price)}/{UNIT.pcs} · {num(qty)} {UNIT.pcs}
+                  {formatPln(cmp.price)}/{UNIT.pcs} · {num(qty)} {UNIT.pcs}
                 </p>
               )}
             </div>

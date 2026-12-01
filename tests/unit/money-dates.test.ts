@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { amountInputValue, formatMoney, parseAmount } from '../../src/data/money';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  amountInputValue,
+  formatMoney,
+  formatMoneyWhole,
+  formatPln,
+  parseAmount,
+  setDisplayCurrency,
+  toDisplay,
+} from '../../src/data/money';
 import { addMonths, dateLabel, dayLabel, isIsoDate, monthLabel, monthRange } from '../../src/data/dates';
 
 // Intl uses a narrow no-break space as the group separator; compare with plain spaces.
@@ -30,6 +38,24 @@ describe('formatMoney', () => {
 
   it('shows two decimals otherwise', () => {
     expect(plain(formatMoney(1250))).toBe('12,50 zł');
+  });
+});
+
+describe('Display currency', () => {
+  afterEach(() => setDisplayCurrency(null));
+
+  it('shows every amount in it at one rate, and złoty where asked', () => {
+    setDisplayCurrency({ currency: 'EUR', rate: 4.24, date: '2026-12-11' });
+    expect(toDisplay(4240)).toBe(1000);
+    expect(plain(formatMoney(4240))).toBe('10 €');
+    expect(plain(formatMoney(1000))).toBe('2,36 €');
+    expect(plain(formatMoneyWhole(1000))).toBe('2 €');
+    expect(plain(formatPln(1000))).toBe('10 zł');
+  });
+
+  it('is złoty when none is set', () => {
+    expect(toDisplay(1234)).toBe(1234);
+    expect(plain(formatMoneyWhole(12350))).toBe('124 zł');
   });
 });
 

@@ -21,6 +21,7 @@ import { NOTE_MAX } from '../../data/transactions';
 import type { Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
+import { DisplayRateNote } from './DisplayRateNote';
 import ledger from './Ledger.module.css';
 import { PERSON_MARK } from './people';
 import { FabIcon } from './ThemeChrome';
@@ -125,6 +126,7 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
               <span className={styles.balanceLabel}>Ми квити ✓</span>
             )}
           </section>
+          <DisplayRateNote />
 
           {writeOff.amount > 0 && (
             <section

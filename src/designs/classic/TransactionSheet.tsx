@@ -11,7 +11,7 @@ import {
   type Original,
 } from '../../data/currency';
 import { dateShort, isIsoDate, today } from '../../data/dates';
-import { AMOUNT_MAX, amountInputValue, formatMoney, parseAmount, type Grosze } from '../../data/money';
+import { AMOUNT_MAX, amountInputValue, formatMoney, formatPln, parseAmount, type Grosze } from '../../data/money';
 import { loadPricePoints } from '../../data/priceStore';
 import type { PricePoint } from '../../data/prices';
 import { parseProducts, productInput, type Product, type ProductInput } from '../../data/products';
@@ -21,7 +21,7 @@ import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/tr
 import type { LedgerId, Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
-import { CurrenciesContext } from './currencies';
+import { CurrenciesContext, DisplayContext } from './currencies';
 import { PERSON_MARK } from './people';
 import { ProductsField, ProductsList } from './ProductsField';
 import styles from './Sheet.module.css';
@@ -94,10 +94,12 @@ export function TransactionSheet({
   );
   // Amounts can be entered in a currency the person turned on; totals stay in złoty.
   const enabled = useContext(CurrenciesContext);
+  const shownIn = useContext(DisplayContext);
   const savedOriginal = transaction?.original ?? null;
   const currencies = ['PLN', ...enabled];
   if (savedOriginal && !currencies.includes(savedOriginal.currency)) currencies.push(savedOriginal.currency);
-  const [currency, setCurrency] = useState(savedOriginal?.currency ?? 'PLN');
+  // A new one starts in the Display currency; a saved one in what it was entered in.
+  const [currency, setCurrency] = useState<string>(savedOriginal?.currency ?? (transaction ? 'PLN' : shownIn));
   const [amount, setAmount] = useState(
     transaction ? amountInputValue(savedOriginal ? savedOriginal.amount : transaction.amount) : '',
   );
@@ -402,7 +404,7 @@ export function TransactionSheet({
                   'Курсу НБП немає (без інтернету?): впиши суму в злотих.'}
                 {plnText === null && parsed !== null && (
                   <>
-                    = {formatMoney(parsed)}
+                    = {formatPln(parsed)}
                     {rate.status === 'ready' && ` · курс НБП ${formatRate(rate.rate)} від ${dateShort(rate.date)}`}
                     {rate.status === 'kept' && ` · курс ${formatRate(rate.rate)}`}
                   </>

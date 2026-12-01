@@ -53,6 +53,12 @@ export function formatRate(rate: number): string {
   return rate.toLocaleString('uk-UA', { maximumFractionDigits: 4, minimumFractionDigits: 2 });
 }
 
+/** "1 € = 4,24 zł", or the other way round when a unit is worth less than a złoty: "1 zł = 10,96 ₴". */
+export function rateLabel(currency: string, rate: number): string {
+  const sign = CURRENCY_SIGN[currency] ?? currency;
+  return rate >= 1 ? `1 ${sign} = ${formatRate(rate)} zł` : `1 zł = ${formatRate(1 / rate)} ${sign}`;
+}
+
 /** A rate from NBP and the day it was published. */
 export interface NbpRate {
   rate: number;

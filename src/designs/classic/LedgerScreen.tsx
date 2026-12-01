@@ -35,6 +35,7 @@ import { ScanSheet } from './ScanSheet';
 import { TransactionSheet, whoseLabel } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
+import { DisplayRateNote } from './DisplayRateNote';
 
 interface Props {
   firebaseApp: FirebaseApp;
@@ -234,6 +235,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
                 }
               />
             </section>
+            <DisplayRateNote />
 
             {deposits.length > 0 && (
               <button

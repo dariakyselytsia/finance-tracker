@@ -7,7 +7,7 @@ import { categoriesOf, type Category } from '../../data/categories';
 import { formatCurrency, formatRate, nbpRate } from '../../data/currency';
 import { dateShort, isIsoDate, today } from '../../data/dates';
 import { prepareImage, toBase64 } from '../../data/image';
-import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import { amountInputValue, formatPln, parseAmount } from '../../data/money';
 import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split';
 import { loadRecorded, saveBankRows } from '../../data/transactionStore';
 import { NOTE_MAX } from '../../data/transactions';
@@ -314,7 +314,7 @@ function Review({ who, categories, initial, recorded, checked, onSave, onRetake 
               <span>
                 {chosen.length} {chosen.length === 1 ? 'витрата' : chosen.length < 5 ? 'витрати' : 'витрат'}
               </span>
-              <span className={scan.money}>{formatMoney(sum)}</span>
+              <span className={scan.money}>{formatPln(sum)}</span>
             </li>
             {owed > 0 && (
               <li>
@@ -322,7 +322,7 @@ function Review({ who, categories, initial, recorded, checked, onSave, onRetake 
                   Борг: {PERSON_MARK[who === 'her' ? 'his' : 'her']} {who === 'her' ? 'винен' : 'винна'}{' '}
                   {PERSON_MARK[who]}
                 </span>
-                <span className={scan.money}>{formatMoney(owed)}</span>
+                <span className={scan.money}>{formatPln(owed)}</span>
               </li>
             )}
           </ul>
@@ -454,7 +454,7 @@ function RowEditor({ who, row, duplicate, categories, onChange, onValid }: RowPr
 
       {duplicate && (
         <p className={scan.warn}>
-          Схоже, вже записано: {duplicate.label} · {dateShort(duplicate.date)} · {formatMoney(duplicate.amount)}
+          Схоже, вже записано: {duplicate.label} · {dateShort(duplicate.date)} · {formatPln(duplicate.amount)}
         </p>
       )}
       {row.original && (

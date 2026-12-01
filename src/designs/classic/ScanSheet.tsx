@@ -4,7 +4,7 @@ import type { Firestore } from 'firebase/firestore';
 import { categoriesOf, type Category } from '../../data/categories';
 import { isIsoDate } from '../../data/dates';
 import { prepareImage, type PreparedImage } from '../../data/image';
-import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import { amountInputValue, formatPln, parseAmount } from '../../data/money';
 import {
   emptyLine,
   linesTotal,
@@ -320,11 +320,11 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
             zł
           </span>
         </label>
-        <span>Позиції разом: {formatMoney(sum)}</span>
+        <span>Позиції разом: {formatPln(sum)}</span>
         {diff !== null && diff !== 0 && (
           <span className={own.diff}>
             Різниця {diff > 0 ? '+' : '−'}
-            {formatMoney(Math.abs(diff))}: перевір позиції або знижки
+            {formatPln(Math.abs(diff))}: перевір позиції або знижки
           </span>
         )}
         {diff === 0 && <span>✓ сходиться</span>}
@@ -340,7 +340,7 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
                   Борг: {PERSON_MARK[who === 'her' ? 'his' : 'her']} {who === 'her' ? 'винен' : 'винна'}{' '}
                   {PERSON_MARK[who]}
                 </span>
-                <span className={own.money}>{formatMoney(owed)}</span>
+                <span className={own.money}>{formatPln(owed)}</span>
               </li>
             )}
             {deposits.map((d) => (
@@ -351,7 +351,7 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
                     {d.ledger === 'shared' ? 'спільний' : 'мій'}
                   </span>
                 </span>
-                <span className={own.money}>{formatMoney(d.amount)}</span>
+                <span className={own.money}>{formatPln(d.amount)}</span>
               </li>
             ))}
             {expenses.map((e) => (
@@ -362,7 +362,7 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
                     {e.ledger === 'shared' ? 'спільний' : 'мій'}
                   </span>
                 </span>
-                <span className={own.money}>{formatMoney(e.amount)}</span>
+                <span className={own.money}>{formatPln(e.amount)}</span>
               </li>
             ))}
           </ul>
@@ -498,14 +498,15 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
       {!line.deposit && (
         <MeasureField
           line={line}
+          inPln
           // A new quantity means the printed unit price no longer checks the total.
           onChange={(m) => onChange((l) => ({ ...l, ...m, unitPrice: m.qty === l.qty ? l.unitPrice : null }))}
         />
       )}
       {suspicious && line.unitPrice !== null && (
         <p className={own.warn}>
-          Перевір ціну: {num(line.qty)} × {formatMoney(line.unitPrice)}
-          {line.discount ? ` − ${formatMoney(line.discount)}` : ''} ≠ {formatMoney(line.total)}
+          Перевір ціну: {num(line.qty)} × {formatPln(line.unitPrice)}
+          {line.discount ? ` − ${formatPln(line.discount)}` : ''} ≠ {formatPln(line.total)}
         </p>
       )}
     </div>
