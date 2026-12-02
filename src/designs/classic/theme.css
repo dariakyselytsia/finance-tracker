@@ -1,0 +1,60 @@
+/* Classic design, adapted from pack-list's classic theme.
+   Page tokens live on .classic; per-Ledger tokens on [data-ledger]. */
+.classic {
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --page-ink: #3d2a3a;
+  --page-muted: #6e5468;
+  --page-line: rgba(110, 84, 104, 0.2);
+  --page-bg: #f6f1f6;
+  font-family: var(--font-body);
+  color: var(--page-ink);
+}
+
+.classic [data-ledger='her'] {
+  --bg: #f7e6ec;
+  --panel: #efcdd8;
+  --accent: #c46a85;
+  --ink: #4a2433;
+  --muted: #7a4a5a;
+  --line: rgba(196, 106, 133, 0.28);
+  --shadow: rgba(180, 86, 111, 0.1);
+  --track: #f3d3dd;
+}
+
+.classic [data-ledger='his'] {
+  --bg: #e7eef8;
+  --panel: #cddcf0;
+  --accent: #4f7fb8;
+  --ink: #1f3350;
+  --muted: #4a5f7a;
+  --line: rgba(79, 127, 184, 0.28);
+  --shadow: rgba(79, 127, 184, 0.12);
+  --track: #d3e0f2;
+}
+
+.classic [data-ledger='shared'] {
+  --bg: #f6f1f6;
+  --panel: #e9dfee;
+  --accent: #6b5a8a;
+  --ink: #3d2a3a;
+  --muted: #6e5468;
+  --line: rgba(110, 84, 104, 0.2);
+  --shadow: rgba(107, 90, 138, 0.1);
+  --track: #e6dcec;
+}
+
+.classic a {
+  color: #8a3f5a;
+}
+.classic a:hover {
+  color: #5c2238;
+}
+
+.classic button:focus-visible,
+.classic a:focus-visible,
+.classic input:focus-visible,
+.classic select:focus-visible {
+  outline: 2px solid #6b5a8a;
+  outline-offset: 2px;
+}
