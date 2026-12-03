@@ -1,11 +1,24 @@
 rules_version = '2';
 
-// Step 0: everything is denied. Step 1 adds sign-in and per-person access
-// (see docs/PLAN.md, "Data model").
+// Access model: see docs/PLAN.md, "Data model".
+// Only the two people listed in members/{uid} get any access. The members
+// documents are created by hand in the Firebase console, never by the app.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    function signedIn() {
+      return request.auth != null;
     }
+
+    // isMember() and me() (reading members/{uid}.who) arrive with the first
+    // collections that need them, in step 2.
+
+    // Each person may read only their own membership, to learn who they are.
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Everything not matched above is denied.
   }
 }

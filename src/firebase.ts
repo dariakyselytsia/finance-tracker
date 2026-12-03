@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth, type Auth } from 'firebase/auth';
 import {
   initializeFirestore,
   persistentLocalCache,
@@ -19,14 +20,22 @@ export const missingConfig = Object.entries(config)
   .filter(([, v]) => !v)
   .map(([k]) => k);
 
-function init(): Firestore | null {
+export interface FirebaseServices {
+  db: Firestore;
+  auth: Auth;
+}
+
+function init(): FirebaseServices | null {
   if (missingConfig.length) return null;
   const app = initializeApp(config);
   // Offline cache in IndexedDB, shared between open tabs. If IndexedDB is
   // unavailable (e.g. some private modes) the SDK falls back to memory.
-  return initializeFirestore(app, {
+  const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   });
+  const auth = getAuth(app);
+  auth.languageCode = 'uk';
+  return { db, auth };
 }
 
-export const db = init();
+export const firebase = init();
