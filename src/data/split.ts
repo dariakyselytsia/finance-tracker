@@ -44,8 +44,10 @@ export const linkedDebtId = {
 };
 
 export interface LinkedDebtState {
-  status: 'open' | 'repaid';
+  status: 'open' | 'repaid' | 'written-off';
   amount: Grosze;
+  /** Part written off against the other person's Debts. */
+  writtenOff: Grosze;
   note: string;
   date: IsoDate;
 }
@@ -53,15 +55,23 @@ export interface LinkedDebtState {
 export type DebtSync = 'none' | 'create' | 'update' | 'delete';
 
 /**
- * What to do with a linked Debt when its Expense or Receipt is saved. A repaid
- * Debt is final; an open one follows the amount, note and date, and goes when
- * nothing is owed any more.
+ * Whether a linked Debt still follows its Expense or Receipt: only while open
+ * and nothing of it is written off. Repaid or (even partly) written off, it is final.
+ */
+export function followsSource(d: Pick<LinkedDebtState, 'status' | 'writtenOff'>): boolean {
+  return d.status === 'open' && d.writtenOff === 0;
+}
+
+/**
+ * What to do with a linked Debt when its Expense or Receipt is saved. A final
+ * Debt stays as it is; one that follows its source takes the amount, note and
+ * date, and goes when nothing is owed any more.
  */
 export function planDebtSync(
   existing: LinkedDebtState | null,
   want: { amount: Grosze; note: string; date: IsoDate },
 ): DebtSync {
-  if (existing?.status === 'repaid') return 'none';
+  if (existing && !followsSource(existing)) return 'none';
   if (want.amount <= 0) return existing ? 'delete' : 'none';
   if (!existing) return 'create';
   const same = existing.amount === want.amount && existing.note === want.note && existing.date === want.date;

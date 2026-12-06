@@ -34,6 +34,7 @@ const debt = (over: Partial<Debt>): Debt => ({
   note: '',
   date: '2026-11-20',
   status: 'repaid',
+  writtenOff: 0,
   repaidOn: '2026-12-02',
   createdBy: 'her',
   linked: true,

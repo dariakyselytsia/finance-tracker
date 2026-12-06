@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { fromWhose, owedFor, planDebtSync, receiptOwed, whoseOf, WHOSE } from '../../src/data/split';
+import {
+  fromWhose,
+  owedFor,
+  planDebtSync,
+  receiptOwed,
+  whoseOf,
+  WHOSE,
+  type LinkedDebtState,
+} from '../../src/data/split';
 
 describe('Whose expense', () => {
   it('round-trips through shared + Split', () => {
@@ -41,7 +49,7 @@ describe('receiptOwed', () => {
 
 describe('planDebtSync', () => {
   const want = { amount: 500, note: 'Lidl', date: '2026-12-06' };
-  const open = { status: 'open' as const, ...want };
+  const open: LinkedDebtState = { status: 'open', writtenOff: 0, ...want };
 
   it('creates a Debt when something becomes owed', () => {
     expect(planDebtSync(null, want)).toBe('create');
@@ -58,5 +66,11 @@ describe('planDebtSync', () => {
   it('leaves a repaid Debt alone', () => {
     expect(planDebtSync({ ...open, status: 'repaid' }, { ...want, amount: 9999 })).toBe('none');
     expect(planDebtSync({ ...open, status: 'repaid' }, { ...want, amount: 0 })).toBe('none');
+  });
+
+  it('leaves a written-off Debt alone, even one written off in part', () => {
+    expect(planDebtSync({ ...open, status: 'written-off', writtenOff: 500 }, { ...want, amount: 0 })).toBe('none');
+    expect(planDebtSync({ ...open, writtenOff: 100 }, { ...want, amount: 9999 })).toBe('none');
+    expect(planDebtSync({ ...open, writtenOff: 100 }, { ...want, amount: 0 })).toBe('none');
   });
 });

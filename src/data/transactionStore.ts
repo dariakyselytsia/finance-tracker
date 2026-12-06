@@ -16,7 +16,7 @@ import {
 import type { Category, CategoryKind } from './categories';
 import { monthRange, type IsoDate, type Month } from './dates';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
-import { linkedDebtId, owedFor, SPLITS, type Split } from './split';
+import { followsSource, linkedDebtId, owedFor, SPLITS, type Split } from './split';
 import type { Transaction, TransactionDraft } from './transactions';
 import type { LedgerId, Person } from './types';
 
@@ -144,13 +144,14 @@ export async function saveTransaction(
   return { warning, saved: batch.commit() };
 }
 
-/** Deletes a Transaction and, if it was split, its Debt while still open. */
+/** Deletes a Transaction and, if it was split, its Debt while that still follows it. */
 export async function deleteTransaction(db: Firestore, t: Transaction): Promise<void> {
   if (t.split === 'none') return deleteDoc(doc(db, 'transactions', t.id));
   const batch = writeBatch(db);
   batch.delete(doc(db, 'transactions', t.id));
   const dref = debtRef(db, linkedDebtId.transaction(t.id));
-  if ((await readLinkedDebt(dref))?.status === 'open') batch.delete(dref);
+  const debt = await readLinkedDebt(dref);
+  if (debt && followsSource(debt)) batch.delete(dref);
   await batch.commit();
 }
 

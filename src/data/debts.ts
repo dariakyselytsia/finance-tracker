@@ -6,6 +6,7 @@ import {
   onSnapshot,
   serverTimestamp,
   updateDoc,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { toIsoDate, type IsoDate } from './dates';
@@ -21,7 +22,10 @@ export interface Debt {
   amount: Grosze;
   note: string;
   date: IsoDate;
-  status: 'open' | 'repaid';
+  /** Written off: cancelled against the other person's Debts, not paid. */
+  status: 'open' | 'repaid' | 'written-off';
+  /** Part written off; an open Debt can be partly written off. */
+  writtenOff: Grosze;
   /** The local day it was marked repaid; null while open. */
   repaidOn: IsoDate | null;
   /** Only they can edit (while open) or delete it. */
@@ -40,12 +44,15 @@ export interface DebtDraft {
 
 export const other = (p: Person): Person => (p === 'her' ? 'his' : 'her');
 
+/** What is still owed on a Debt, after any part written off. */
+export const owed = (d: Pick<Debt, 'amount' | 'writtenOff'>): Grosze => d.amount - d.writtenOff;
+
 /** Net of open Debts: who owes whom, and how much. Null when nobody owes anything. */
 export function debtBalance(debts: readonly Debt[]): { debtor: Person; creditor: Person; amount: Grosze } | null {
   let herOwes = 0;
   for (const d of debts) {
     if (d.status !== 'open') continue;
-    herOwes += d.debtor === 'her' ? d.amount : -d.amount;
+    herOwes += d.debtor === 'her' ? owed(d) : -owed(d);
   }
   if (herOwes === 0) return null;
   return herOwes > 0
@@ -74,6 +81,7 @@ export function subscribeDebts(
             // 'estimate' gives a repayment not yet confirmed (offline) a local time.
             const v = d.data({ serverTimestamps: 'estimate' });
             const repaid = v.status === 'repaid';
+            const status = repaid || v.status === 'written-off' ? (v.status as Debt['status']) : 'open';
             const repaidAt: Date | undefined = v.repaidAt?.toDate?.();
             return {
               id: d.id,
@@ -82,7 +90,8 @@ export function subscribeDebts(
               amount: Number(v.amount),
               note: String(v.note ?? ''),
               date: String(v.date),
-              status: repaid ? ('repaid' as const) : ('open' as const),
+              status,
+              writtenOff: Number(v.writtenOff ?? 0),
               repaidOn: repaid && repaidAt ? toIsoDate(repaidAt) : null,
               createdBy: v.createdBy as Person,
               linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
@@ -120,6 +129,52 @@ export function updateDebt(db: Firestore, id: string, d: DebtDraft): Promise<voi
     note: d.note.trim(),
     date: d.date,
   });
+}
+
+export interface WriteOff {
+  id: string;
+  /** The Debt's new written-off total. */
+  writtenOff: Grosze;
+  /** Nothing left owed: the Debt is closed as written off. */
+  full: boolean;
+}
+
+/**
+ * Writing off mutual Debts from Splits: as much as both owe each other is
+ * cancelled on both sides, oldest Debts first. The smaller side goes entirely;
+ * on the larger one the Debt where the amount runs out is written off in part
+ * and stays open for the rest. Manual Debts are left alone.
+ */
+export function planWriteOff(debts: readonly Debt[]): { amount: Grosze; changes: WriteOff[] } {
+  const open = debts
+    .filter((d) => d.linked && d.status === 'open' && owed(d) > 0)
+    .sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1));
+  const sides = (['her', 'his'] as const).map((p) => open.filter((d) => d.debtor === p));
+  const amount = Math.min(...sides.map((side) => side.reduce((sum, d) => sum + owed(d), 0)));
+  const changes: WriteOff[] = [];
+  if (amount <= 0) return { amount: 0, changes };
+  for (const side of sides) {
+    let left = amount;
+    for (const d of side) {
+      if (left <= 0) break;
+      const part = Math.min(owed(d), left);
+      left -= part;
+      changes.push({ id: d.id, writtenOff: d.writtenOff + part, full: part === owed(d) });
+    }
+  }
+  return { amount, changes };
+}
+
+export function writeOffDebts(db: Firestore, changes: readonly WriteOff[]): Promise<void> {
+  const batch = writeBatch(db);
+  for (const c of changes) {
+    batch.update(doc(db, 'debts', c.id), {
+      status: c.full ? 'written-off' : 'open',
+      writtenOff: c.writtenOff,
+      writtenOffAt: serverTimestamp(),
+    });
+  }
+  return batch.commit();
 }
 
 export function setRepaid(db: Firestore, id: string, repaid: boolean): Promise<void> {

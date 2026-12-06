@@ -38,7 +38,9 @@
   padding: 6px 0;
 }
 .row[data-status='repaid'] .who,
-.row[data-status='repaid'] .amount {
+.row[data-status='repaid'] .amount,
+.row[data-status='written-off'] .who,
+.row[data-status='written-off'] .amount {
   color: var(--muted);
   text-decoration: line-through;
   text-decoration-color: var(--line);
@@ -101,4 +103,22 @@
 .repaid summary {
   cursor: pointer;
   margin: 0;
+}
+
+.writeOff {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* "списано": a written-off Debt was cancelled, not paid. */
+.badge {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e9dfee;
+  color: #6b5a8a;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }

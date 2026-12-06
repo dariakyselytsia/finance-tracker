@@ -1,5 +1,5 @@
 import { addMonths, monthOf, type Month } from './dates';
-import type { Debt } from './debts';
+import { owed, type Debt } from './debts';
 import type { Grosze } from './money';
 import { categoryLedger, type Transaction } from './transactions';
 import type { LedgerId, Person } from './types';
@@ -80,8 +80,9 @@ export function monthSummaries(
   if (ledger !== 'shared') {
     for (const s of byMonth.values()) {
       for (const d of repaidInMonth(debts, s.month)) {
-        if (d.creditor === ledger) s.debtsIn += d.amount;
-        if (d.debtor === ledger) s.debtsOut += d.amount;
+        // Only what was actually paid back; a part written off was never paid.
+        if (d.creditor === ledger) s.debtsIn += owed(d);
+        if (d.debtor === ledger) s.debtsOut += owed(d);
       }
       s.income += s.debtsIn;
       s.expenses += s.debtsOut;

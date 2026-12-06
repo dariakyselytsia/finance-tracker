@@ -6,9 +6,12 @@ import {
   debtBalance,
   deleteDebt,
   other,
+  owed,
+  planWriteOff,
   setRepaid,
   subscribeDebts,
   updateDebt,
+  writeOffDebts,
   type Debt,
   type DebtDraft,
 } from '../../data/debts';
@@ -50,8 +53,15 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
 
   const debts = load.status === 'ready' ? load.debts : [];
   const open = debts.filter((d) => d.status === 'open');
-  const repaid = debts.filter((d) => d.status === 'repaid');
+  const closed = debts.filter((d) => d.status !== 'open');
   const balance = debtBalance(debts);
+  const writeOff = planWriteOff(debts);
+
+  function confirmWriteOff() {
+    const sum = formatMoney(writeOff.amount);
+    if (!confirm(`Списати по ${sum} з обох боків? Витрати не зміняться. Скасувати це не можна.`)) return;
+    write(writeOffDebts(db, writeOff.changes));
+  }
 
   return (
     <div className={ledger.screen} data-ledger="shared">
@@ -84,6 +94,22 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
             )}
           </section>
 
+          {writeOff.amount > 0 && (
+            <section
+              className={`${app.card} ${styles.writeOff}`}
+              data-ledger="shared"
+              aria-label="Списати взаємні борги"
+            >
+              <p className={app.cardText}>
+                Ви обоє винні одне одному за поділені витрати. Можна списати по {formatMoney(writeOff.amount)} з кожного
+                боку: Витрати не зміняться.
+              </p>
+              <button type="button" className={app.buttonPrimary} onClick={confirmWriteOff}>
+                Списати взаємні борги
+              </button>
+            </section>
+          )}
+
           {open.length === 0 ? (
             <section className={app.card} data-ledger="shared">
               <p className={app.cardText}>Відкритих Боргів немає. Натисни «+», щоб записати.</p>
@@ -105,11 +131,11 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
             </section>
           )}
 
-          {repaid.length > 0 && (
+          {closed.length > 0 && (
             <details className={`${app.card} ${styles.repaid}`} data-ledger="shared">
-              <summary className={app.cardTitle}>Повернуті ({repaid.length})</summary>
+              <summary className={app.cardTitle}>Повернуті й списані ({closed.length})</summary>
               <ul className={styles.list}>
-                {repaid.map((d) => (
+                {closed.map((d) => (
                   <DebtRow
                     key={d.id}
                     debt={d}
@@ -175,11 +201,20 @@ function DebtRow({
           {dateLabel(d.date)}
           {d.pending ? ' · ⟳' : ''}
         </span>
+        {d.status === 'written-off' ? (
+          <span className={styles.badge}>списано</span>
+        ) : (
+          d.writtenOff > 0 && (
+            <span className={styles.note}>
+              списано {formatMoney(d.writtenOff)} з {formatMoney(d.amount)}
+            </span>
+          )
+        )}
       </button>
       {/* Amount and button stacked, so the note keeps most of a phone's width. */}
       <span className={styles.side}>
-        <span className={styles.amount}>{formatMoney(d.amount)}</span>
-        {isCreditor && (
+        <span className={styles.amount}>{formatMoney(d.status === 'written-off' ? d.amount : owed(d))}</span>
+        {isCreditor && d.status !== 'written-off' && (
           <button type="button" className={styles.repaidBtn} onClick={() => onRepaid(d.status === 'open')}>
             {d.status === 'open' ? 'повернуто' : 'скасувати'}
           </button>
@@ -254,11 +289,15 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
 
           {!editable && (
             <p className={sheet.locked}>
-              {linked
-                ? 'Цей Борг іде від поділеної витрати: щоб його змінити, зміни саму витрату чи Чек.'
-                : mine
+              {debt && (debt.status !== 'open' || debt.writtenOff > 0)
+                ? debt.status === 'repaid'
                   ? 'Повернутий Борг не змінюють.'
-                  : 'Змінити Борг може лише той, хто його записав.'}
+                  : 'Борг, з якого щось списано, більше не змінюється.'
+                : linked
+                  ? 'Цей Борг іде від поділеної витрати: щоб його змінити, зміни саму витрату чи Чек.'
+                  : mine
+                    ? 'Повернутий Борг не змінюють.'
+                    : 'Змінити Борг може лише той, хто його записав.'}
             </p>
           )}
 
