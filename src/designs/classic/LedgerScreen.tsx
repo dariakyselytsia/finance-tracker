@@ -135,7 +135,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   return (
     <div className={styles.screen} data-ledger={ledger}>
       <div className={styles.toolbar}>
-        <div className={styles.switch} role="group" aria-label="Журнал">
+        <div className={styles.switch} role="group" aria-label="Журнал" data-decor="switch">
           {([who, 'shared'] as const).map((l) => (
             <button
               key={l}
@@ -217,7 +217,13 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                   <Stat label="Різниця" value={signed(sum.balance)} tone={sum.balance < 0 ? 'minus' : 'plus'} />
                 </>
               )}
-              <ScreenArt />
+              <ScreenArt
+                ticker={
+                  isShared
+                    ? `✧ ${monthLabel(month)} ✦ спільні ${formatMoney(sum.expenses)}`
+                    : `♡ ${monthLabel(month)} ✦ витрати ${formatMoney(sum.expenses)} ✦ доходи ${formatMoney(sum.income)}`
+                }
+              />
             </section>
 
             {deposits.length > 0 && (

@@ -89,3 +89,53 @@
   color: var(--accent);
   text-shadow: 0 0 6px var(--glow);
 }
+
+/* Classic: the bow sits on the top edge of the month's totals. */
+.screenBow {
+  position: absolute;
+  top: -22px;
+  left: 12px;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.petal {
+  fill: var(--her-panel);
+  stroke: var(--her);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.tail {
+  stroke: var(--her);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.knot {
+  fill: var(--her-soft);
+  stroke: var(--her);
+  stroke-width: 2.5;
+}
+
+/* Retro: a line running along the bottom of the LCD. */
+.ticker {
+  overflow: hidden;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dotted var(--muted);
+  white-space: nowrap;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.tickerText {
+  display: inline-block;
+  animation: ticker 18s linear infinite;
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}

@@ -10,12 +10,7 @@ import {
   type Category,
   type CategoryKind,
 } from '../../data/categories';
-import {
-  createCategory,
-  deleteCategory,
-  renameCategory,
-  setCategoryArchived,
-} from '../../data/categoryStore';
+import { createCategory, deleteCategory, renameCategory, setCategoryArchived } from '../../data/categoryStore';
 import { categoryInUse } from '../../data/transactionStore';
 import { CategorySheet } from './CategorySheet';
 import type { LedgerId, Person } from '../../data/types';
@@ -60,7 +55,7 @@ export function CategoriesScreen({ db, who, categories }: Props) {
 
   return (
     <div className={styles.screen} data-ledger={ledger}>
-      <div className={styles.switch} role="group" aria-label="Журнал">
+      <div className={styles.switch} role="group" aria-label="Журнал" data-decor="switch">
         {([who, 'shared'] as const).map((l) => (
           <button
             key={l}
@@ -222,12 +217,7 @@ function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onO
 
   return (
     <li className={styles.row} data-archived={c.archived}>
-      <button
-        type="button"
-        className={styles.name}
-        title="Транзакції цієї Категорії"
-        onClick={() => onOpen(c)}
-      >
+      <button type="button" className={styles.name} title="Транзакції цієї Категорії" onClick={() => onOpen(c)}>
         {c.name}
       </button>
       {c.isOther ? (

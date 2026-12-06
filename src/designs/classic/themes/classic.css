@@ -1,0 +1,22 @@
+/* Classic: the base colours are in theme.css; this adds pack-list classic's
+   decoration. A ✧ before card titles with a line under them, the title's
+   ":˚✧₊", filled tabs, and the bow on the month's totals (ThemeChrome). */
+.classic[data-theme='classic'] [data-ledger] {
+  --title-before: '✧ ';
+  --title-padding: 0 0 8px;
+  --title-bg: linear-gradient(var(--track), var(--track)) left bottom / 100% 3px no-repeat;
+}
+
+.classic[data-theme='classic'] [data-decor='header'] h1::after {
+  content: ' :˚✧₊';
+  font-weight: 400;
+  color: var(--her);
+}
+
+.classic[data-theme='classic'] [data-decor='tabs'] [aria-selected='true'],
+.classic[data-theme='classic'] [data-decor='switch'] [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 4px 12px var(--shadow);
+}

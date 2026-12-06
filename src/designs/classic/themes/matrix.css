@@ -157,3 +157,58 @@
     opacity: 0.93;
   }
 }
+
+.classic[data-theme='matrix'] [data-ledger] {
+  --title-after: '-=[ :: ]=-';
+}
+
+/* Tabs: a terminal menu; the open one inverted, with a prompt. */
+.classic[data-theme='matrix'] [data-decor='tabs'] [role='tablist'],
+.classic[data-theme='matrix'] [data-decor='switch'] {
+  border-radius: 0;
+  border: 1px solid var(--accent);
+  background: rgba(3, 10, 3, 0.85);
+  box-shadow: 0 0 14px var(--shadow);
+}
+.classic[data-theme='matrix'] [data-decor='tabs'] [role='tab'],
+.classic[data-theme='matrix'] [data-decor='switch'] button {
+  border-radius: 0;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.classic[data-theme='matrix'] [data-decor='tabs'] [aria-selected='true'],
+.classic[data-theme='matrix'] [data-decor='switch'] [aria-pressed='true'] {
+  background: var(--accent);
+  color: #030703;
+  font-weight: 800;
+  box-shadow: 0 0 12px var(--glow);
+}
+.classic[data-theme='matrix'] [data-decor='tabs'] [aria-selected='true']::before,
+.classic[data-theme='matrix'] [data-decor='switch'] [aria-pressed='true']::before {
+  content: '> ';
+}
+
+/* The loading card: a neon frame with a segmented bar. */
+.classic[data-theme='matrix'] [data-decor='loader'] {
+  border-radius: 0;
+  border: 1px solid #8dff5a;
+  background: #030703;
+  box-shadow:
+    0 0 18px rgba(141, 255, 90, 0.25),
+    inset 0 0 24px rgba(141, 255, 90, 0.08);
+}
+.classic[data-theme='matrix'] [data-decor='loader'] > span:first-child {
+  font-family: 'Pixelify Sans', monospace;
+  color: #8dff5a;
+  text-shadow: 0 0 6px rgba(141, 255, 90, 0.9);
+}
+.classic[data-theme='matrix'] [data-decor='loader'] > span:last-child {
+  border-radius: 0;
+  border: 2px solid #8dff5a;
+  background: transparent;
+}
+.classic[data-theme='matrix'] [data-decor='loader'] > span:last-child > span {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #8dff5a 0 7px, transparent 7px 10px);
+  filter: drop-shadow(0 0 4px rgba(141, 255, 90, 0.6));
+}

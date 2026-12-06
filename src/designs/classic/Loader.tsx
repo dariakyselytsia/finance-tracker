@@ -19,7 +19,7 @@ export function useSplashDone(ms = 900): boolean {
 export function Loader() {
   return (
     <div className={styles.splash} role="status" aria-label="Завантаження">
-      <div className={styles.card} aria-hidden="true">
+      <div className={styles.card} aria-hidden="true" data-decor="loader">
         <span className={styles.label}>завантаження</span>
         <span className={styles.track}>
           <span className={styles.fill} />
