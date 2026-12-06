@@ -7,6 +7,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Keep room for the scrollbar, so the page doesn't shift sideways when it
+     grows taller than the window (e.g. expanding a Receipt in the Ledger). */
+  scrollbar-gutter: stable;
 }
 
 body {

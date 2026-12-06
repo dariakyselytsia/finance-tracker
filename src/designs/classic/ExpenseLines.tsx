@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
 import { formatMoney } from '../../data/money';
-import type { ReceiptLineDraft } from '../../data/receipts';
+import { groupSameProducts, type ReceiptLineDraft } from '../../data/receipts';
 import { loadExpenseLines } from '../../data/receiptStore';
 import { addItem } from '../../data/shopping';
 import type { Transaction } from '../../data/transactions';
@@ -15,36 +15,42 @@ type Load =
 const UNIT = { pcs: 'шт', kg: 'кг', l: 'л', g: 'г', ml: 'мл' } as const;
 const num = (n: number) => n.toLocaleString('uk-UA', { maximumFractionDigits: 3 });
 
-/** An Expense from a Receipt, expanded in the Ledger: its lines, read-only. */
+/**
+ * Expenses from one Receipt, expanded in the Ledger: their lines, read-only,
+ * the same product added up. Several Expenses (personal and shared parts of
+ * one Category) show as one list, each line marked.
+ */
 export function ExpenseLines({
   db,
   who,
-  tx,
+  txs,
   onOpenReceipt,
   onEditNote,
   onError,
 }: {
   db: Firestore;
   who: Person;
-  tx: Transaction & { receiptId: string };
+  txs: (Transaction & { receiptId: string })[];
   onOpenReceipt: () => void;
-  onEditNote: () => void;
+  /** Only when the row is a single Expense, whose note can be edited. */
+  onEditNote?: () => void;
   onError: (message: string) => void;
 }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
+  // Reload only for different Expenses or changed amounts (the Receipt was edited).
+  const key = txs.map((t) => `${t.id}:${t.amount}`).join(',');
   useEffect(() => {
     let live = true;
-    loadExpenseLines(db, who, tx).then(
-      (lines) => live && setLoad({ status: 'ready', lines }),
+    Promise.all(txs.map((t) => loadExpenseLines(db, who, t))).then(
+      (lists) => live && setLoad({ status: 'ready', lines: groupSameProducts(lists.flat()) }),
       (err: unknown) => live && setLoad({ status: 'error', message: err instanceof Error ? err.message : String(err) }),
     );
     return () => {
       live = false;
     };
-    // Reload only for a different Expense or a changed amount (the Receipt was edited).
-  }, [db, who, tx.id, tx.amount]);
+  }, [db, who, key]);
 
   function toShopping(l: ReceiptLineDraft) {
     addItem(db, l.nameUk || l.rawName, '').catch((err: unknown) =>
@@ -67,7 +73,11 @@ export function ExpenseLines({
                 <span className={styles.meta}>
                   {num(l.qty)} {UNIT[l.qtyUnit]}
                   {l.packAmount && l.packUnit ? ` × ${num(l.packAmount)} ${UNIT[l.packUnit]}` : ''}
-                  {l.split !== 'none' ? ` · ${whoseLabel(l.split, tx.owner)}` : ''}
+                  {l.split !== 'none'
+                    ? ` · ${whoseLabel(l.split, txs[0].owner)}`
+                    : l.ledger === 'shared'
+                      ? ' · спільна'
+                      : ''}
                 </span>
               </span>
               <span className={styles.amount}>{formatMoney(l.total)}</span>
@@ -89,9 +99,11 @@ export function ExpenseLines({
         <button type="button" className={styles.link} onClick={onOpenReceipt}>
           Відкрити Чек
         </button>
-        <button type="button" className={styles.link} onClick={onEditNote}>
-          Опис…
-        </button>
+        {onEditNote && (
+          <button type="button" className={styles.link} onClick={onEditNote}>
+            Опис…
+          </button>
+        )}
       </div>
     </div>
   );

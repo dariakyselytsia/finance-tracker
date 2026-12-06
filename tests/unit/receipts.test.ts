@@ -3,6 +3,7 @@ import type { Category } from '../../src/data/categories';
 import {
   comparablePrice,
   draftFromModel,
+  groupSameProducts,
   linesTotal,
   moveLine,
   planReceiptSave,
@@ -320,5 +321,24 @@ describe('moveLine and Splits', () => {
       ledger: 'her',
       split: 'none',
     });
+  });
+});
+
+describe('groupSameProducts', () => {
+  it('adds up the same product with the same pack, Ledger and Split', () => {
+    const lines = [
+      line({ key: 'a', nameUk: 'пиво', qty: 2, packAmount: 0.4, packUnit: 'l', total: 897 }),
+      line({ key: 'b', nameUk: 'сосиски', packAmount: 700, packUnit: 'g', total: 648 }),
+      line({ key: 'c', nameUk: 'Пиво', qty: 2, packAmount: 0.4, packUnit: 'l', total: 897 }),
+      line({ key: 'd', nameUk: 'сосиски', packAmount: 700, packUnit: 'g', total: 649 }),
+      line({ key: 'e', nameUk: 'пиво', qty: 2, packAmount: 0.4, packUnit: 'l', total: 1122, ledger: 'shared' }),
+      line({ key: 'f', nameUk: 'пиво', qty: 1, packAmount: 0.5, packUnit: 'l', total: 429 }),
+    ];
+    expect(groupSameProducts(lines).map((l) => [l.key, l.qty, l.total])).toEqual([
+      ['a', 4, 1794],
+      ['b', 2, 1297],
+      ['e', 2, 1122],
+      ['f', 1, 429],
+    ]);
   });
 });

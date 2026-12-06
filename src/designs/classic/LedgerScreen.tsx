@@ -97,6 +97,27 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
     setMonth(monthOf(draft.date));
   }
 
+  /**
+   * Rows of a day. In a personal Ledger, the Expenses one Receipt made for the
+   * same Category (its personal and its shared part) show as one row; the
+   * lines inside say which is which.
+   */
+  function rowsOf(dayTxs: Transaction[]): { key: string; txs: Transaction[] }[] {
+    const rows: { key: string; txs: Transaction[] }[] = [];
+    const byKey = new Map<string, { key: string; txs: Transaction[] }>();
+    for (const t of dayTxs) {
+      const groupKey = !isShared && t.receiptId ? `${t.receiptId}|${nameOf(categoryLedger(t), t.categoryId)}` : t.id;
+      const row = byKey.get(groupKey);
+      if (row) row.txs.push(t);
+      else {
+        const fresh = { key: groupKey, txs: [t] };
+        byKey.set(groupKey, fresh);
+        rows.push(fresh);
+      }
+    }
+    return rows;
+  }
+
   const all = state.status === 'ready' ? state.transactions : [];
   const txs = !isShared && hideShared ? all.filter((t) => !t.shared) : all;
   const sum = totals(txs);
@@ -246,61 +267,72 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                     <span className={styles.dayBalance}>{signed(day.balance)}</span>
                   </h3>
                   <ul className={styles.txList}>
-                    {day.transactions.map((t) => (
-                      <li key={t.id}>
-                        <button
-                          type="button"
-                          className={styles.tx}
-                          aria-expanded={t.receiptId ? expanded.has(t.id) : undefined}
-                          onClick={() => (t.receiptId ? toggleExpanded(t.id) : setEditing({ tx: t }))}
-                        >
-                          {t.receiptId && (
-                            <span className={styles.chevron} aria-hidden="true">
-                              ▸
+                    {rowsOf(day.transactions).map((row) => {
+                      const t = row.txs[0];
+                      const amount = row.txs.reduce((sum, x) => sum + x.amount, 0);
+                      const sharedCount = row.txs.filter((x) => x.shared).length;
+                      const receiptTxs = row.txs.filter(
+                        (x): x is Transaction & { receiptId: string } => x.receiptId !== null,
+                      );
+                      return (
+                        <li key={row.key}>
+                          <button
+                            type="button"
+                            className={styles.tx}
+                            aria-expanded={t.receiptId ? expanded.has(row.key) : undefined}
+                            onClick={() => (t.receiptId ? toggleExpanded(row.key) : setEditing({ tx: t }))}
+                          >
+                            {t.receiptId && (
+                              <svg className={styles.chevron} viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M6 3.5 10.5 8 6 12.5" />
+                              </svg>
+                            )}
+                            {isShared && (
+                              <span
+                                className={styles.payer}
+                                data-person={t.owner}
+                                title={t.owner === 'her' ? 'платила вона' : 'платив він'}
+                              >
+                                {PERSON_MARK[t.owner]}
+                              </span>
+                            )}
+                            <span className={styles.txMain}>
+                              <span className={styles.txCategory}>
+                                {nameOf(categoryLedger(t), t.categoryId)}
+                                {row.txs.length > 1 ? (
+                                  // Personal and shared parts of one Receipt's Category, shown together.
+                                  sharedCount > 0 && <span className={styles.badge}>частково спільна</span>
+                                ) : t.split !== 'none' ? (
+                                  <span className={styles.badge}>{whoseLabel(t.split, t.owner)}</span>
+                                ) : (
+                                  !isShared && t.shared && <span className={styles.badge}>спільна</span>
+                                )}
+                              </span>
+                              {t.note && <span className={styles.txNote}>{t.note}</span>}
                             </span>
+                            <span className={styles.txAmount} data-kind={t.kind}>
+                              {t.kind === 'expense' ? '−' : '+'}
+                              {formatMoney(amount)}
+                            </span>
+                            {row.txs.some((x) => x.pending) && (
+                              <span className={styles.pending} title="Ще не синхронізовано">
+                                ⟳
+                              </span>
+                            )}
+                          </button>
+                          {t.receiptId && expanded.has(row.key) && (
+                            <ExpenseLines
+                              db={db}
+                              who={who}
+                              txs={receiptTxs}
+                              onOpenReceipt={() => t.receiptId && setOpenReceipt(t.receiptId)}
+                              onEditNote={row.txs.length === 1 ? () => setEditing({ tx: t }) : undefined}
+                              onError={setError}
+                            />
                           )}
-                          {isShared && (
-                            <span
-                              className={styles.payer}
-                              data-person={t.owner}
-                              title={t.owner === 'her' ? 'платила вона' : 'платив він'}
-                            >
-                              {PERSON_MARK[t.owner]}
-                            </span>
-                          )}
-                          <span className={styles.txMain}>
-                            <span className={styles.txCategory}>
-                              {nameOf(categoryLedger(t), t.categoryId)}
-                              {t.split !== 'none' ? (
-                                <span className={styles.badge}>{whoseLabel(t.split, t.owner)}</span>
-                              ) : (
-                                !isShared && t.shared && <span className={styles.badge}>спільна</span>
-                              )}
-                            </span>
-                            {t.note && <span className={styles.txNote}>{t.note}</span>}
-                          </span>
-                          <span className={styles.txAmount} data-kind={t.kind}>
-                            {t.kind === 'expense' ? '−' : '+'}
-                            {formatMoney(t.amount)}
-                          </span>
-                          {t.pending && (
-                            <span className={styles.pending} title="Ще не синхронізовано">
-                              ⟳
-                            </span>
-                          )}
-                        </button>
-                        {t.receiptId && expanded.has(t.id) && (
-                          <ExpenseLines
-                            db={db}
-                            who={who}
-                            tx={{ ...t, receiptId: t.receiptId }}
-                            onOpenReceipt={() => t.receiptId && setOpenReceipt(t.receiptId)}
-                            onEditNote={() => setEditing({ tx: t })}
-                            onError={setError}
-                          />
-                        )}
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               ))
