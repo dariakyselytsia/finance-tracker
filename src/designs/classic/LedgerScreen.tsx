@@ -22,6 +22,7 @@ import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
 import { DepositsSheet } from './DepositsSheet';
+import { ReceiptSheet } from './ReceiptSheet';
 import { ScanSheet } from './ScanSheet';
 import { TransactionSheet } from './TransactionSheet';
 import app from './App.module.css';
@@ -47,6 +48,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [showDeposits, setShowDeposits] = useState(false);
+  const [openReceipt, setOpenReceipt] = useState<string | null>(null);
+  const closeReceipt = useCallback(() => setOpenReceipt(null), []);
   const closeDeposits = useCallback(() => setShowDeposits(false), []);
   const deposits = useDeposits(db, who).filter((d) => depositLedger(d) === ledger);
   const depositsOpen = openTotal(deposits);
@@ -293,6 +296,25 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
             setEditing(null);
           }}
           onClose={close}
+          onOpenReceipt={(id) => {
+            setEditing(null);
+            setOpenReceipt(id);
+          }}
+        />
+      )}
+
+      {openReceipt && (
+        <ReceiptSheet
+          db={db}
+          who={who}
+          receiptId={openReceipt}
+          categories={categories}
+          onSaved={(date) => {
+            setOpenReceipt(null);
+            setMonth(monthOf(date));
+          }}
+          onClose={closeReceipt}
+          onError={setError}
         />
       )}
 

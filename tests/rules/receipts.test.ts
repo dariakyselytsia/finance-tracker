@@ -149,3 +149,46 @@ describe('Expenses from a Receipt', () => {
     );
   });
 });
+
+describe('editing a saved Receipt', () => {
+  it('lets the owner rewrite it: Receipt, lines and re-created Expenses in one batch', async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'receipts/saved'), { store: 'Biedronka', total: 1500, hasShared: false });
+    batch.set(doc(db, 'receipts/saved/lines/personal'), line({ total: 1500 }));
+    batch.delete(doc(db, 'receipts/saved/lines/shared'));
+    batch.delete(doc(db, 'transactions/saved-personal'));
+    batch.delete(doc(db, 'transactions/saved-shared'));
+    batch.set(doc(db, 'transactions/saved-new'), expense({ receiptId: 'saved', amount: 1500 }));
+    await assertSucceeds(batch.commit());
+  });
+
+  it("doesn't let the other person change it", async () => {
+    const db = as(HIS);
+    await assertFails(updateDoc(doc(db, 'receipts/saved'), { total: 1 }));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'receipts/saved/lines/shared'));
+    await assertFails(batch.commit());
+  });
+
+  it('lets the owner delete it with everything made from it', async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'receipts/saved/lines/personal'));
+    batch.delete(doc(db, 'receipts/saved/lines/shared'));
+    batch.delete(doc(db, 'transactions/saved-personal'));
+    batch.delete(doc(db, 'transactions/saved-shared'));
+    batch.delete(doc(db, 'receipts/saved'));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('allows the queries the app loads a Receipt with', async () => {
+    const mine = where('owner', '==', 'her');
+    const shared = where('shared', '==', true);
+    const byReceipt = where('receiptId', '==', 'saved');
+    await assertSucceeds(getDocs(query(collection(as(HER), 'receipts/saved/lines'), mine)));
+    await assertSucceeds(getDocs(query(collection(as(HER), 'transactions'), byReceipt, mine)));
+    await assertSucceeds(getDocs(query(collection(as(HIS), 'transactions'), byReceipt, shared)));
+    await assertFails(getDocs(query(collection(as(HIS), 'transactions'), byReceipt, mine)));
+  });
+});

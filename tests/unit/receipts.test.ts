@@ -5,6 +5,7 @@ import {
   draftFromModel,
   linesTotal,
   moveLine,
+  planReceiptSave,
   priceLooksWrong,
   receiptDeposits,
   receiptExpenses,
@@ -35,6 +36,7 @@ const categories: Category[] = [
 
 const line = (over: Partial<ReceiptLineDraft>): ReceiptLineDraft => ({
   key: 'k',
+  id: null,
   rawName: 'X',
   nameUk: 'x',
   namePl: 'x',
@@ -194,5 +196,67 @@ describe('priceLooksWrong', () => {
 
   it('flags a misread digit', () => {
     expect(priceLooksWrong(line({ qty: 1, unitPrice: 900, total: 400 }))).toBe(true);
+  });
+});
+
+describe('planReceiptSave', () => {
+  const draft = (lines: ReceiptLineDraft[], store = 'Lidl') => ({ store, date: '2026-12-06', total: 0, lines });
+
+  it('creates everything for a new Receipt', () => {
+    const plan = planReceiptSave(draft([line({ total: 500 }), line({ deposit: true, categoryId: '', total: 50 })]), null);
+    expect(plan).toEqual({
+      lineIdsToDelete: [],
+      transactionIdsToDelete: [],
+      transactionsToCreate: [{ ledger: 'her', categoryId: 'groceries', amount: 500, note: 'Lidl' }],
+      depositIdsToDelete: [],
+      depositsToCreate: [{ ledger: 'her', amount: 50 }],
+    });
+  });
+
+  const saved = {
+    id: 'r',
+    store: 'Lidl',
+    lineIds: ['a', 'b', 'c'],
+    transactions: [
+      { id: 't1', ledger: 'her' as const, categoryId: 'groceries', note: 'на свято' },
+      { id: 't2', ledger: 'her' as const, categoryId: 'beauty', note: 'Lidl' },
+    ],
+    deposits: [
+      { id: 'd1', ledger: 'her' as const, amount: 50 },
+      { id: 'd2', ledger: 'shared' as const, amount: 100 },
+    ],
+  };
+
+  it('re-creates Expenses, keeping changed notes and following the Store otherwise', () => {
+    const plan = planReceiptSave(
+      draft(
+        [
+          line({ id: 'a', total: 700 }),
+          line({ id: 'b', categoryId: 'beauty', total: 300 }),
+          line({ id: 'c', deposit: true, categoryId: '', total: 50 }),
+        ],
+        'Lidl Polska',
+      ),
+      saved,
+    );
+    expect(plan.transactionIdsToDelete).toEqual(['t1', 't2']);
+    expect(plan.transactionsToCreate).toEqual([
+      { ledger: 'her', categoryId: 'groceries', amount: 700, note: 'на свято' },
+      { ledger: 'her', categoryId: 'beauty', amount: 300, note: 'Lidl Polska' },
+    ]);
+  });
+
+  it('keeps unchanged Deposits, so a returned one stays returned', () => {
+    const plan = planReceiptSave(
+      draft([line({ id: 'c', deposit: true, categoryId: '', total: 50 }), line({ deposit: true, ledger: 'shared', categoryId: '', total: 150 })]),
+      saved,
+    );
+    expect(plan.depositIdsToDelete).toEqual(['d2']);
+    expect(plan.depositsToCreate).toEqual([{ ledger: 'shared', amount: 150 }]);
+  });
+
+  it('deletes lines that were removed', () => {
+    const plan = planReceiptSave(draft([line({ id: 'a' }), line({ id: null })]), saved);
+    expect(plan.lineIdsToDelete).toEqual(['b', 'c']);
   });
 });

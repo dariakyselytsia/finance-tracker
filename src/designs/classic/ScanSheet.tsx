@@ -213,13 +213,18 @@ export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSav
 interface ReviewProps {
   who: Person;
   categories: Category[];
-  image: PreparedImage;
+  /** The photo just scanned; none when editing a saved Receipt. */
+  image?: PreparedImage;
   initial: ReceiptDraft;
   onSave: (draft: ReceiptDraft) => void;
-  onRetake: () => void;
+  /** After a scan: take another photo. */
+  onRetake?: () => void;
+  /** For a saved Receipt: delete it with everything made from it. */
+  onDelete?: () => void;
 }
 
-function Review({ who, categories, image, initial, onSave, onRetake }: ReviewProps) {
+/** Review and edit a Receipt's lines: after a scan, or later for a saved Receipt. */
+export function Review({ who, categories, image, initial, onSave, onRetake, onDelete }: ReviewProps) {
   const [draft, setDraft] = useState(initial);
   const [totalText, setTotalText] = useState(amountInputValue(initial.total || 0));
   const [badLines, setBadLines] = useState<ReadonlySet<string>>(new Set());
@@ -246,10 +251,12 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
 
   return (
     <>
-      <details className={own.photo}>
-        <summary>Фото чека</summary>
-        <img src={image.previewUrl} alt="Фото чека" />
-      </details>
+      {image && (
+        <details className={own.photo}>
+          <summary>Фото чека</summary>
+          <img src={image.previewUrl} alt="Фото чека" />
+        </details>
+      )}
 
       <div className={styles.row}>
         <label className={`${styles.field} ${styles.grow}`}>
@@ -351,9 +358,20 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
       )}
 
       <div className={styles.actions}>
-        <button type="button" className={app.button} onClick={onRetake}>
-          Інше фото
-        </button>
+        {onRetake && (
+          <button type="button" className={app.button} onClick={onRetake}>
+            Інше фото
+          </button>
+        )}
+        {onDelete && (
+          <button
+            type="button"
+            className={`${app.button} ${styles.delete}`}
+            onClick={() => confirm('Видалити Чек разом з усіма його Витратами й Кауціями?') && onDelete()}
+          >
+            Видалити Чек
+          </button>
+        )}
         <button
           type="button"
           className={`${app.buttonPrimary} ${styles.save}`}
@@ -381,10 +399,11 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
   const choices = categoriesOf(categories, line.ledger, 'expense').filter((c) => !c.archived);
   const cmp = line.deposit ? null : comparablePrice(line);
   const suspicious = !line.deposit && priceLooksWrong(line);
+  const num = (n: number) => n.toLocaleString('uk-UA', { maximumFractionDigits: 3 });
   const qtyText =
     line.qtyUnit === 'pcs'
-      ? `${line.qty} ${UNIT_LABEL.pcs}${line.packAmount && line.packUnit ? ` × ${line.packAmount} ${UNIT_LABEL[line.packUnit]}` : ''}`
-      : `${line.qty} ${UNIT_LABEL[line.qtyUnit]}`;
+      ? `${num(line.qty)} ${UNIT_LABEL.pcs}${line.packAmount && line.packUnit ? ` × ${num(line.packAmount)} ${UNIT_LABEL[line.packUnit]}` : ''}`
+      : `${num(line.qty)} ${UNIT_LABEL[line.qtyUnit]}`;
 
   return (
     <div className={own.line} data-ledger={line.ledger} data-suspicious={suspicious}>
@@ -443,7 +462,7 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
       </div>
       {suspicious && line.unitPrice !== null && (
         <p className={own.warn}>
-          Перевір ціну: {line.qty} × {formatMoney(line.unitPrice)}
+          Перевір ціну: {num(line.qty)} × {formatMoney(line.unitPrice)}
           {line.discount ? ` − ${formatMoney(line.discount)}` : ''} ≠ {formatMoney(line.total)}
         </p>
       )}

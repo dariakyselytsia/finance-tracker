@@ -20,11 +20,22 @@ interface Props {
   onSave: (draft: TransactionDraft) => void;
   onDelete: () => void;
   onClose: () => void;
+  /** For an Expense from a Receipt: open that Receipt. */
+  onOpenReceipt?: (receiptId: string) => void;
 }
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', income: 'Дохід' };
 
-export function TransactionSheet({ who, categories, transaction, startShared, onSave, onDelete, onClose }: Props) {
+export function TransactionSheet({
+  who,
+  categories,
+  transaction,
+  startShared,
+  onSave,
+  onDelete,
+  onClose,
+  onOpenReceipt,
+}: Props) {
   // The other person may edit a Shared expense, but not its kind, its sharing or its existence.
   const isOwner = !transaction || transaction.owner === who;
   // An Expense from a Receipt changes through its Receipt; here only the note.
@@ -130,9 +141,18 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
           </div>
 
           {locked && (
-            <p className={styles.locked}>
-              Суму, Категорію й дату цієї витрати змінюють у самому Чеку. Тут можна змінити лише опис.
-            </p>
+            <div className={styles.locked}>
+              <p>Суму, Категорію й дату цієї витрати змінюють у самому Чеку. Тут можна змінити лише опис.</p>
+              {onOpenReceipt && transaction?.receiptId && (
+                <button
+                  type="button"
+                  className={app.button}
+                  onClick={() => transaction.receiptId && onOpenReceipt(transaction.receiptId)}
+                >
+                  Відкрити Чек
+                </button>
+              )}
+            </div>
           )}
 
           {isOwner && !locked && kind === 'expense' && (
