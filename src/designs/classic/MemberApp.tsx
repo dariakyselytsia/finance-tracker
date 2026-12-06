@@ -13,6 +13,7 @@ import { PageHeader } from './PageHeader';
 import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
 import { LedgerScreen } from './LedgerScreen';
+import { Loader } from './Loader';
 import styles from './App.module.css';
 
 type Screen = 'ledger' | 'categories' | 'debts' | 'shopping';
@@ -88,7 +89,7 @@ export function MemberApp({
           <p className={styles.cardText}>{categories.message}</p>
         </Card>
       ) : categories.status === 'loading' ? (
-        <p className={styles.muted}>завантаження…</p>
+        <Loader />
       ) : screen === 'categories' ? (
         <CategoriesScreen db={db} who={who} categories={categories.categories} />
       ) : screen === 'shopping' ? (
