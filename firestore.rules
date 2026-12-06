@@ -187,6 +187,13 @@ service cloud.firestore {
       }
     }
 
+    // Price history reads lines across every Receipt at once (a collection
+    // group query), with the same limits: your own lines, or shared ones.
+    match /{path=**}/lines/{lineId} {
+      allow list: if isMember()
+        && (resource.data.owner == me() || resource.data.shared == true);
+    }
+
     function validReceipt(d) {
       return d.keys().hasOnly(['owner', 'store', 'date', 'total', 'hasShared', 'createdAt'])
         && d.keys().hasAll(['owner', 'store', 'date', 'total', 'hasShared', 'createdAt'])

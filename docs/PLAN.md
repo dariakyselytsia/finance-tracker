@@ -14,7 +14,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 | `receipts/{id}` | `owner, store, date, total, hasShared, createdAt` | `owner == me` or `hasShared == true` | `owner` only |
 | `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, qtyUnit, packAmount, packUnit, total, deposit, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
 | `deposits/{id}` | `owner, shared, amount, store, date, receiptId, status: 'open'\|'returned', returnedAt, returnedBy, createdAt` | `owner == me` or `shared == true` | created with its Receipt; either person marks a shared one returned |
-| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid', createdBy, repaidAt, createdAt` | both | anyone creates; only `creditor` changes `status`; `createdBy` edits while open and deletes |
+| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid', createdBy, repaidAt, createdAt`, plus `transactionId` or `receiptId` when linked | both | anyone creates; only `creditor` changes `status`; `createdBy` edits while open and deletes |
 | `shopping/{id}` | `text, qty?, done, createdAt` | both | both |
 
 **Transaction permissions.** The owner can do anything. The other person can edit only a Shared expense, and can't change `owner` or `shared` or delete it. If it has a `receiptId`, the other person can change only `note`.
@@ -111,12 +111,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - An Expense from a Receipt can be expanded in the Ledger to show its Receipt lines, read-only, without opening the Receipt.
 - Adding to the Shopping list from a Ledger: from an expanded Receipt line (or an Expense), put that product on the Shopping list in one tap.
 
-### 13. Charts and dashboards
-- Per product: price history by Generic name, using Comparable prices (zł/kg, zł/l, zł/pc), and which Store is cheaper.
-- Per Category: spending over months.
-- Overall dashboards for a Ledger: month against month, income against expenses, personal against shared.
-- To settle first: which views come first, and whether this is a new tab or part of the Ledger.
-- To settle first: statistics with Splits. Today a split Expense counts in full for the Payer and not at all for the other person; should personal statistics show each person's share instead (Payer 50, other 50 for a 100 zł 50/50 Expense)?
+### 13. Overview: charts and price history ✓
+- An "Огляд" card in the Ledger, under "Expenses by Category", with the last twelve months of expenses in small columns; it opens the Overview sheet for that Ledger, with two tabs.
+- **Витрати:** twelve months, paged back to the month of the first Transaction. Columns of expenses and income per month (the shared Ledger: who paid, stacked); tapping a month shows it against the month before; a month-to-month table; each Category's expenses per month in small columns.
+- **Ціни:** a dropdown of every product (Generic name) with a search, the Comparable price of each purchase over time coloured by Store, which Store is cheapest by latest price, and every purchase. Lines come from one collection group query over `lines` (own lines, plus shared ones), so the rules gain a matching `{path=**}/lines` read rule and `firestore.indexes.json` a collection group index on `owner` and `shared`.
+- Settled: statistics count expenses as paid, not as each person's share. A repaid linked Debt counts as income for the creditor and as an expense for the debtor ("Повернення боргів") in the month it was repaid, computed by the Overview, so no Transaction is written into the other person's Ledger. Manual Debts don't count: lending was never recorded as an expense. Written-off Debts (step 16) won't count either.
 
 ### 14. Shared and personal in one Category bar
 - In the personal Ledger's "Expenses by Category", a Category that has both personal and Shared expenses shows as one bar, split in two colours (personal and shared), instead of two separate bars.

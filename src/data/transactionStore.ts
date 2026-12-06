@@ -5,6 +5,7 @@ import {
   getDocsFromServer,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   where,
@@ -13,7 +14,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import type { Category, CategoryKind } from './categories';
-import { monthRange, type Month } from './dates';
+import { monthRange, type IsoDate, type Month } from './dates';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
 import { linkedDebtId, owedFor, SPLITS, type Split } from './split';
 import type { Transaction, TransactionDraft } from './transactions';
@@ -38,21 +39,25 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
   };
 }
 
+/** Which Transactions a Ledger shows: its owner's own (Shared expenses included), or every Shared expense. */
+const ledgerScope = (ledger: LedgerId) =>
+  ledger === 'shared' ? where('shared', '==', true) : where('owner', '==', ledger);
+
 /**
- * Live Transactions of one Ledger for one month, newest first. A personal Ledger
- * includes its owner's Shared expenses; the shared Ledger holds both people's.
+ * Live Transactions of one Ledger dated in [from, to), newest first. A personal
+ * Ledger includes its owner's Shared expenses; the shared Ledger holds both people's.
  */
-export function subscribeMonth(
+export function subscribeRange(
   db: Firestore,
   ledger: LedgerId,
-  month: Month,
+  from: IsoDate,
+  to: IsoDate,
   onChange: (txs: Transaction[]) => void,
   onError: (err: Error) => void,
 ): () => void {
-  const [from, to] = monthRange(month);
   const q = query(
     collection(db, 'transactions'),
-    ledger === 'shared' ? where('shared', '==', true) : where('owner', '==', ledger),
+    ledgerScope(ledger),
     where('date', '>=', from),
     where('date', '<', to),
   );
@@ -66,6 +71,29 @@ export function subscribeMonth(
     },
     onError,
   );
+}
+
+/** Live Transactions of one Ledger for one month, newest first. */
+export function subscribeMonth(
+  db: Firestore,
+  ledger: LedgerId,
+  month: Month,
+  onChange: (txs: Transaction[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  const [from, to] = monthRange(month);
+  return subscribeRange(db, ledger, from, to, onChange, onError);
+}
+
+/** The date of a Ledger's oldest Transaction, live; null while it has none. */
+export function subscribeFirstDate(
+  db: Firestore,
+  ledger: LedgerId,
+  onChange: (date: IsoDate | null) => void,
+  onError: (err: Error) => void,
+): () => void {
+  const q = query(collection(db, 'transactions'), ledgerScope(ledger), orderBy('date'), limit(1));
+  return onSnapshot(q, (snap) => onChange(snap.empty ? null : String(snap.docs[0].data().date)), onError);
 }
 
 // Writes resolve only when the server confirms, which never happens offline,

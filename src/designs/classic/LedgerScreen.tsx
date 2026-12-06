@@ -24,6 +24,8 @@ import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
 import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
+import { OverviewCard } from './OverviewCard';
+import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
 import { ScanSheet } from './ScanSheet';
 import { TransactionSheet, whoseLabel } from './TransactionSheet';
@@ -50,6 +52,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [showDeposits, setShowDeposits] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
+  const closeOverview = useCallback(() => setShowOverview(false), []);
   const [openReceipt, setOpenReceipt] = useState<string | null>(null);
   // Expenses from a Receipt expand in place to show their lines.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -246,6 +250,14 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                 </ul>
               </section>
             )}
+
+            <OverviewCard
+              db={db}
+              ledger={ledger}
+              end={month}
+              hideShared={!isShared && hideShared}
+              onOpen={() => setShowOverview(true)}
+            />
           </div>
 
           <div className={styles.days}>
@@ -418,6 +430,18 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
           deposits={deposits}
           onClose={closeDeposits}
           onError={setError}
+        />
+      )}
+
+      {showOverview && (
+        <OverviewSheet
+          db={db}
+          who={who}
+          ledger={ledger}
+          end={month}
+          hideShared={!isShared && hideShared}
+          categories={categories}
+          onClose={closeOverview}
         />
       )}
 

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { priceHistory, productList, searchProducts, storesByCount, type PricePoint } from '../../src/data/prices';
+
+let n = 0;
+const point = (over: Partial<PricePoint>): PricePoint => ({
+  key: `receipts/r/lines/${++n}`,
+  name: 'молоко',
+  store: 'Biedronka',
+  date: '2026-12-01',
+  price: 400,
+  unit: 'l',
+  qty: 1,
+  qtyUnit: 'pcs',
+  packAmount: 1,
+  packUnit: 'l',
+  total: 400,
+  ...over,
+});
+
+describe('productList', () => {
+  it('merges spellings, counts purchases and sorts alphabetically', () => {
+    const list = productList([point({ name: 'Молоко' }), point({}), point({}), point({ name: 'банани' })]);
+    expect(list).toEqual([
+      { key: 'банани', name: 'банани', count: 1 },
+      { key: 'молоко', name: 'молоко', count: 3 },
+    ]);
+  });
+
+  it('is searched by any part of the name', () => {
+    const list = productList([point({ name: 'молоко' }), point({ name: 'кокосове молоко' }), point({ name: 'сир' })]);
+    expect(searchProducts(list, 'МОЛОК').map((p) => p.key)).toEqual(['кокосове молоко', 'молоко']);
+    expect(searchProducts(list, '  ')).toHaveLength(3);
+  });
+});
+
+describe('priceHistory', () => {
+  it('sorts by date and finds the cheapest Store by latest price', () => {
+    const h = priceHistory(
+      [
+        point({ store: 'Lidl', date: '2026-10-01', price: 350 }),
+        point({ store: 'Biedronka', date: '2026-09-01', price: 300 }),
+        point({ store: 'BIEDRONKA', date: '2026-11-01', price: 420 }),
+        point({ store: 'Lidl', date: '2026-12-01', price: 380 }),
+      ],
+      'молоко',
+    );
+    expect(h?.points.map((p) => p.date)).toEqual(['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01']);
+    expect(h?.stores).toEqual([
+      { store: 'Lidl', last: 380, lastDate: '2026-12-01', lowest: 350, count: 2 },
+      { store: 'Biedronka', last: 420, lastDate: '2026-11-01', lowest: 300, count: 2 },
+    ]);
+  });
+
+  it('keeps the most common unit and counts the rest', () => {
+    const h = priceHistory([point({}), point({}), point({ unit: 'pcs', price: 250 })], 'молоко');
+    expect(h?.unit).toBe('l');
+    expect(h?.points).toHaveLength(2);
+    expect(h?.otherUnits).toBe(1);
+  });
+
+  it('is null for a product never bought', () => {
+    expect(priceHistory([point({})], 'сир')).toBeNull();
+  });
+});
+
+describe('storesByCount', () => {
+  it('orders Stores by visits, then by name', () => {
+    expect(
+      storesByCount([
+        point({ store: 'Lidl' }),
+        point({ store: 'Żabka' }),
+        point({ store: 'Żabka' }),
+        point({ store: 'Aldi' }),
+      ]),
+    ).toEqual(['Żabka', 'Aldi', 'Lidl']);
+  });
+});
