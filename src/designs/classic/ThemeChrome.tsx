@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { sphere } from './asciiSphere';
+import { noirCherries } from './NoirDecor';
 import styles from './ThemeChrome.module.css';
 import type { ThemeId } from './themes';
 
@@ -15,7 +16,9 @@ export function Kicker({ className }: { className: string }) {
         ? String.raw`C:\Users\duo> наші_фінанси.exe`
         : theme === 'classic'
           ? 'our cozy space / money tracker :˚✧₊'
-          : 'her ✧ his ✧ ours'}
+          : theme === 'noir'
+            ? 'vol. 1 — щоденник на двох — ♡ ✧'
+            : 'her ✧ his ✧ ours'}
     </div>
   );
 }
@@ -45,6 +48,7 @@ export function HeaderExtra() {
 export function ThemeFooter() {
   const theme = useContext(ThemeContext);
   if (theme === 'matrix') return <p className={styles.footer}>-=[ 0x7EA ]=- // end of file</p>;
+  if (theme === 'noir') return <p className={styles.script}>з любов'ю, ♡ ✧</p>;
   return <p className={styles.footer}>₊˚⊹ легких фінансів ⊹˚₊</p>;
 }
 
@@ -74,12 +78,14 @@ export function RetroDecor() {
 
 /**
  * Decoration inside a "screen" card (the month's totals), from pack-list:
- * Classic's bow on the card's edge, Retro's ticker running along the LCD,
+ * Classic's bow on the card's edge, Retro's ticker running along the LCD, Noir's cherries,
  * Matrix's rotating ASCII globe (which stops for reduced motion and in a hidden tab).
  */
 export function ScreenArt({ ticker }: { ticker: string }) {
   const theme = useContext(ThemeContext);
   if (theme === 'matrix') return <Globe />;
+  if (theme === 'noir')
+    return <img src={noirCherries} alt="" className={styles.cherries} data-decor="art" aria-hidden="true" />;
   if (theme === 'retro')
     return (
       <div className={styles.ticker} aria-hidden="true">

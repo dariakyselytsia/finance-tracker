@@ -9,6 +9,8 @@ import './theme.css';
 import './themes/classic.css';
 import './themes/retro.css';
 import './themes/matrix.css';
+import './themes/noir.css';
+import { NoirDecor } from './NoirDecor';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { MatrixDecor } from './MatrixDecor';
 import { RetroDecor, ThemeContext, ThemeFooter } from './ThemeChrome';
@@ -31,6 +33,7 @@ export default function ClassicApp() {
       <div className={`classic ${styles.page}`} data-theme={theme}>
         {theme === 'matrix' && <MatrixDecor />}
         {theme === 'retro' && <RetroDecor />}
+        {theme === 'noir' && <NoirDecor />}
         <main className={styles.container}>
           {/* Signed-in members get the header from MemberApp, with the account button. */}
           {session.status !== 'member' && <PageHeader />}

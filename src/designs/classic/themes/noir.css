@@ -1,0 +1,240 @@
+/* Noir: «Нуар-журнал» from Claude Design (reference: design/noir-journal.css).
+   White paper, black ink, halftone, a wine accent, an editorial serif with
+   italics; lace, ribbons, a telephone dial, a lily and spiky stars
+   (NoirDecor, from noir-sprite.svg). Square edges, hard offset shadows. */
+.classic[data-theme='noir'] {
+  --font-body: 'PT Serif', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --h1-font: 'Playfair Display', Georgia, serif;
+  --h1-spacing: -0.01em;
+  --h1-glow: 0 0 6px var(--page-bg), 0 0 14px var(--page-bg), 0 0 22px var(--page-bg);
+  --kicker-spacing: 0.14em;
+  --page-bg: #f1f0ed;
+  --page-ink: #151414;
+  --page-muted: #5d5a56;
+  --page-line: #c8c5bf;
+
+  --surface: #fbfaf8;
+  --surface-soft: #ebe9e5;
+  --on-accent: #fbfaf8;
+  --backdrop: rgba(15, 14, 14, 0.55);
+
+  --plus: #2e6a3e;
+  --plus-soft: #dde9df;
+  --minus: #b8321a;
+  --minus-soft: #f5dcd5;
+  --minus-ink: #8a2412;
+  --warn: #b0601a;
+  --warn-ink: #6e3a0c;
+  --series-income: #3f7d50;
+
+  --her: #8c1a3c;
+  --her-soft: #f1dde3;
+  --her-panel: #e8cdd6;
+  --her-line: #d6b3be;
+  --his: #2b4a74;
+  --his-soft: #dce3ec;
+  --shared: #1d1d1d;
+  --shared-soft: #e4e3e0;
+  --shared-bg: #f4f4f2;
+  --shared-line: #bdbab4;
+  --link: #151414;
+  --link-hover: #8c1a3c;
+  --focus: #2b4a74;
+
+  /* Square everything that isn't a circle. */
+  --pill: 0;
+  --field-radius: 0;
+  --sheet-radius: 0;
+}
+
+.classic[data-theme='noir'] [data-ledger='her'] {
+  --bg: #fbf6f7;
+  --panel: #ecdbe0;
+  --screen-panel: #3a0e1c;
+  --accent: #8c1a3c;
+  --ink: #2a0b16;
+  --muted: #6f4a56;
+  --line: #dcc1ca;
+  --shadow: rgba(140, 26, 60, 0.16);
+  --track: #ecdbe0;
+}
+
+.classic[data-theme='noir'] [data-ledger='his'] {
+  --bg: #f6f8fa;
+  --panel: #dde4ed;
+  --screen-panel: #12223a;
+  --accent: #2b4a74;
+  --ink: #0f1d30;
+  --muted: #4e5e72;
+  --line: #c3cddb;
+  --shadow: rgba(43, 74, 116, 0.16);
+  --track: #dde4ed;
+}
+
+.classic[data-theme='noir'] [data-ledger='shared'] {
+  --bg: #fafaf8;
+  --panel: #e4e2de;
+  --screen-panel: #1a1a1a;
+  --accent: #1d1d1d;
+  --ink: #151414;
+  --muted: #5d5a56;
+  --line: #cfccc6;
+  --shadow: rgba(20, 20, 20, 0.14);
+  --track: #e4e2de;
+}
+
+/* Cards: ink frame, a hard offset shadow, ✦ on the corners; titles as a
+   black label; bars dithered like halftone. */
+.classic[data-theme='noir'] [data-ledger] {
+  --card-radius: 0;
+  --card-border: 1px solid #151414;
+  --card-shadow: 4px 4px 0 var(--shadow);
+  --card-mark: '✦';
+  --card-mark-ink: #151414;
+  --title-display: inline-flex;
+  --title-font: 'Playfair Display', Georgia, serif;
+  --title-transform: uppercase;
+  --title-spacing: 0.16em;
+  --title-bg: #151414;
+  --title-ink: #fbfaf8;
+  --title-padding: 5px 10px 4px;
+  --title-after: none;
+  --accent-fill: var(--accent);
+  --bar-fill: repeating-conic-gradient(var(--accent) 0 25%, color-mix(in srgb, var(--accent) 55%, #fff) 0 50%) 0 0 / 2px
+    2px;
+  --bar-radius: 0;
+}
+
+/* Fields: underlined, on the paper. */
+.classic[data-theme='noir'] input:not([type='checkbox']),
+.classic[data-theme='noir'] select,
+.classic[data-theme='noir'] textarea {
+  border-width: 0 0 1px;
+  border-color: #151414;
+  background-color: transparent;
+}
+
+/* Header: a double rule above, like a magazine's masthead. */
+.classic[data-theme='noir'] [data-decor='header'] {
+  position: relative;
+  padding-top: 18px;
+  border-top: 2px solid #151414;
+}
+.classic[data-theme='noir'] [data-decor='header']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  border-top: 1px solid #151414;
+}
+.classic[data-theme='noir'] [data-decor='header'] h1 {
+  font-weight: 400;
+  font-size: 44px;
+}
+.classic[data-theme='noir'] [data-decor='header'] h1::after {
+  content: ' ✦';
+  font-size: 0.6em;
+  vertical-align: 0.3em;
+  animation: noir-twinkle 3.6s ease-in-out infinite;
+}
+@media (max-width: 360px) {
+  .classic[data-theme='noir'] [data-decor='header'] h1 {
+    font-size: 36px;
+  }
+}
+
+.classic[data-theme='noir'] [data-decor='month'] {
+  font:
+    italic 400 24px 'Playfair Display',
+    Georgia,
+    serif;
+  text-shadow: var(--h1-glow);
+}
+
+/* Tabs: four equal cells between rules, with a second outline; the open one inked in. */
+.classic[data-theme='noir'] [data-decor='tabs'] [role='tablist'],
+.classic[data-theme='noir'] [data-decor='switch'] {
+  gap: 0;
+  padding: 0;
+  border: 1px solid #151414;
+  outline: 1px solid #151414;
+  outline-offset: 2px;
+  background: #fbfaf8;
+}
+.classic[data-theme='noir'] [data-decor='tabs'] [role='tab'],
+.classic[data-theme='noir'] [data-decor='switch'] button {
+  flex: 1 1 0;
+  border-left: 1px solid #151414;
+  color: #151414;
+  font-family: 'PT Serif', Georgia, serif;
+  font-size: 14px;
+}
+.classic[data-theme='noir'] [data-decor='tabs'] [role='tab']:first-child,
+.classic[data-theme='noir'] [data-decor='switch'] button:first-child {
+  border-left: 0;
+}
+.classic[data-theme='noir'] [data-decor='tabs'] [aria-selected='true'],
+.classic[data-theme='noir'] [data-decor='switch'] [aria-pressed='true'] {
+  background: var(--accent);
+  color: #fbfaf8;
+  font-style: italic;
+  box-shadow: none;
+}
+
+/* The month's totals: a dark panel inside a lace border of dots. */
+.classic[data-theme='noir'] [data-decor='screen'] {
+  --card-bg:
+    linear-gradient(var(--screen-panel), var(--screen-panel)) 13px 13px / calc(100% - 26px) calc(100% - 26px) no-repeat,
+    radial-gradient(circle at 6.5px 6.5px, var(--screen-panel) 2.4px, transparent 2.8px) 0 0 / 13px 13px, var(--bg);
+  --ink: #fbfaf8;
+  --muted: rgba(251, 250, 248, 0.74);
+  --minus: #ff9d8a;
+  --plus: #a9dcb5;
+  --screen-ink: #fbfaf8;
+  padding: 26px 28px;
+}
+.classic[data-theme='noir'] [data-decor='screen']:has([data-decor='art']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+}
+.classic[data-theme='noir'] [data-decor='screen'] > * {
+  grid-column: 1;
+}
+.classic[data-theme='noir'] [data-decor='screen'] > [data-decor='art'] {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+/* The loading card: a framed page with a dithered bar. */
+.classic[data-theme='noir'] [data-decor='loader'] {
+  border-radius: 0;
+  border: 1px solid #151414;
+  outline: 1px solid #151414;
+  outline-offset: 3px;
+  background: #fbfaf8;
+  box-shadow: 4px 4px 0 rgba(20, 20, 20, 0.14);
+}
+.classic[data-theme='noir'] [data-decor='loader'] > span:first-child {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  color: #151414;
+}
+.classic[data-theme='noir'] [data-decor='loader'] > span:last-child {
+  border-radius: 0;
+  border: 1px solid #151414;
+}
+.classic[data-theme='noir'] [data-decor='loader'] > span:last-child > span {
+  border-radius: 0;
+  background: repeating-conic-gradient(#8c1a3c 0 25%, #c98da0 0 50%) 0 0 / 2px 2px;
+  animation-timing-function: steps(24);
+}
+
+@keyframes noir-twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}

@@ -10,6 +10,7 @@ const TAGLINES: Record<ThemeId, string> = {
   classic: 'пастельна, ♡ ✧',
   retro: 'вікна, піксельний шрифт, LCD',
   matrix: 'неон, дощ із символів',
+  noir: 'папір, чорнило, мереживо',
 };
 
 /** Picks a theme; each button wears the look of its own theme. */
@@ -61,10 +62,12 @@ export function ThemeSheet({
                     <span className={styles.box}>×</span>
                   </span>
                 )}
+                {t === 'noir' && <span className={styles.rule} aria-hidden="true" />}
                 <span className={styles.name}>
                   {t === 'matrix' && '> '}
                   {THEME_LABELS[t]}
                   {t === 'matrix' && <span className={styles.caret}>_</span>}
+                  {t === 'noir' && ' ✦'}
                 </span>
                 <span className={styles.tagline}>{TAGLINES[t]}</span>
                 {theme === t && <span className={styles.check}>✓ обрана</span>}

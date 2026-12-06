@@ -1,0 +1,182 @@
+/* Fixed behind the page; cards are opaque, so it shows in the margins and gaps. */
+.layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.art {
+  position: absolute;
+  display: block;
+  height: auto;
+  user-select: none;
+}
+
+.lily {
+  top: 10px;
+  right: -40px;
+  width: min(62vw, 330px);
+}
+.flourish {
+  left: -30px;
+  top: 9%;
+  width: min(48vw, 300px);
+  opacity: 0.75;
+}
+.lilies {
+  /* Big, growing in from the bottom right corner well past the edges. */
+  right: -16%;
+  bottom: -26%;
+  width: clamp(340px, 78vw, 660px);
+  opacity: 0.9;
+}
+.cherries {
+  left: -24px;
+  bottom: 30px;
+  width: min(42vw, 220px);
+  transform: rotate(-10deg);
+}
+.swans {
+  left: 38%;
+  bottom: 22%;
+  width: min(46vw, 280px);
+  transform: translateX(-50%);
+  opacity: 0.7;
+}
+.stars1 {
+  left: max(4%, calc(min(46vw, 280px) - 40px));
+  top: 47%;
+  width: 100px;
+  animation: twinkle 4s ease-in-out infinite;
+}
+.stars2 {
+  right: 18%;
+  top: 46%;
+  width: 90px;
+  transform: scaleX(-1);
+  animation: twinkle 4s ease-in-out infinite 1.6s;
+}
+
+.planet {
+  left: -18px;
+  top: 52%;
+  width: min(46vw, 280px);
+  transform: rotate(-6deg);
+}
+
+.piece {
+  position: absolute;
+  overflow: visible;
+  color: #151414;
+}
+
+.orbit {
+  right: 4%;
+  top: 30%;
+  width: 180px;
+  height: 72px;
+  opacity: 0.35;
+}
+.burst1 {
+  left: 40%;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  opacity: 0.55;
+  animation: spin 40s linear infinite;
+}
+.burst2 {
+  right: 30%;
+  bottom: 16%;
+  width: 34px;
+  height: 34px;
+  opacity: 0.45;
+  animation: spin 30s linear infinite reverse;
+}
+.daisy {
+  left: 30%;
+  bottom: 34%;
+  width: 40px;
+  height: 40px;
+  opacity: 0.35;
+}
+.spark1 {
+  left: 62%;
+  top: 8px;
+  width: 30px;
+  height: 30px;
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+.spark2 {
+  left: 4%;
+  top: 64%;
+  width: 18px;
+  height: 18px;
+  animation: twinkle 3.6s ease-in-out infinite 1.2s;
+}
+.spark3 {
+  right: 6%;
+  top: 56%;
+  width: 26px;
+  height: 26px;
+  animation: twinkle 3.6s ease-in-out infinite 2.1s;
+}
+.spark4 {
+  left: 45%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  opacity: 0.6;
+  animation: twinkle 3.6s ease-in-out infinite 0.6s;
+}
+
+/* Words running up the margins, only where there are margins. */
+.vtext {
+  position: absolute;
+  display: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: 11px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #5d5a56;
+}
+.vLeft {
+  left: 14px;
+  top: 8%;
+}
+.vRight {
+  right: 14px;
+  top: 52%;
+}
+@media (min-width: 1180px) {
+  .vtext {
+    display: block;
+  }
+  .swans {
+    left: 36%;
+    bottom: 12%;
+  }
+  /* Clear of the words on the left margin. */
+  .planet {
+    left: 40px;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}

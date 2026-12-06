@@ -170,7 +170,9 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
         >
           ←
         </button>
-        <h2 className={styles.month}>{monthLabel(month)}</h2>
+        <h2 className={styles.month} data-decor="month">
+          {monthLabel(month)}
+        </h2>
         <button
           type="button"
           className={styles.arrow}

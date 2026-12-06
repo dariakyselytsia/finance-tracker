@@ -91,7 +91,7 @@
   flex: 0 0 auto;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px solid var(--accent);
   background: var(--surface);
   color: var(--accent);
@@ -116,7 +116,7 @@
 .badge {
   align-self: flex-start;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: var(--shared-soft);
   color: var(--shared);
   font-family: var(--font-mono);
