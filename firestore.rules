@@ -78,6 +78,53 @@ service cloud.firestore {
         && (!d.isOther || !d.archived);
     }
 
+    // A Transaction lives in its owner's personal Ledger. Shared expenses
+    // (shared == true) are also readable by the other person; creating them
+    // arrives in step 4.
+    match /transactions/{txId} {
+      allow read: if isMember()
+        && (resource.data.owner == me() || resource.data.shared == true);
+      allow create: if isMember()
+        && request.resource.data.owner == me()
+        && validTransaction(request.resource.data)
+        && categoryFits(request.resource.data, false)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember()
+        && resource.data.owner == me()
+        && request.resource.data.owner == resource.data.owner
+        && validTransaction(request.resource.data)
+        && categoryFits(request.resource.data,
+                        request.resource.data.categoryId == resource.data.categoryId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isMember() && resource.data.owner == me();
+    }
+
+    function validTransaction(d) {
+      return d.keys().hasOnly(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'note',
+                                'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'note',
+                            'createdAt', 'updatedAt'])
+        && d.kind in ['expense', 'income']
+        // Grosze; at most 1 000 000 zł.
+        && d.amount is int && d.amount > 0 && d.amount <= 100000000
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.categoryId is string
+        && d.note is string && d.note.size() <= 200
+        // Step 3: personal Transactions only.
+        && d.shared == false;
+    }
+
+    // The Category exists in the owner's Ledger with the same kind. An archived
+    // Category can't be picked, but a Transaction may keep the one it has.
+    function categoryFits(d, keepsCategory) {
+      let path = /databases/$(database)/documents/ledgers/$(d.owner)/categories/$(d.categoryId);
+      return exists(path)
+        && get(path).data.kind == d.kind
+        && (!get(path).data.archived || keepsCategory);
+    }
+
     // Everything not matched above is denied.
   }
 }

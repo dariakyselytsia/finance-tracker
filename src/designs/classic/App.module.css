@@ -200,6 +200,13 @@
   font-size: 14px;
 }
 
+/* The Ledger gets two columns from iPad landscape up. */
+@media (min-width: 900px) {
+  .container {
+    max-width: 1040px;
+  }
+}
+
 @media (min-width: 768px) {
   .page {
     padding-top: 56px;

@@ -57,6 +57,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - The "shared" toggle on the Expense form switches the Category picker to the shared Ledger's Categories.
 - Shared Ledger screen. "+" there creates a Shared expense with "me" as the Payer.
 - "Without shared" filter in the personal Ledger.
+- Shared expenses in the personal Ledger use shared-set Categories, so `expenseBreakdown` must group by "Ledger + Category" (personal `groceries` and shared `groceries` are different Categories).
 - The other person's permissions as in the data model, with rules tests.
 - **Done when:** both people's Shared expenses appear in the shared Ledger, and personal ones stay private.
 

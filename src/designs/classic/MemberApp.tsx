@@ -7,6 +7,7 @@ import { useStoredChoice } from '../../hooks/useStoredChoice';
 import type { Person } from '../../data/types';
 import { Card } from './Card';
 import { CategoriesScreen } from './CategoriesScreen';
+import { LedgerScreen } from './LedgerScreen';
 import styles from './App.module.css';
 
 type Screen = 'ledger' | 'categories';
@@ -63,9 +64,7 @@ export function MemberApp({ db, user, who }: { db: Firestore; user: User; who: P
       ) : screen === 'categories' ? (
         <CategoriesScreen db={db} who={who} categories={categories.categories} />
       ) : (
-        <Card ledger={who} title="Журнал">
-          <p className={styles.cardText}>Тут будуть Транзакції. Це наступний крок.</p>
-        </Card>
+        <LedgerScreen db={db} who={who} categories={categories.categories} />
       )}
     </>
   );
