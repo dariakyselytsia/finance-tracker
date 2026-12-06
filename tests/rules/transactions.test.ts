@@ -44,6 +44,15 @@ beforeEach(async () => {
     'ledgers/her/categories/salary': category('income'),
     'ledgers/her/categories/old': category('expense', true),
     'ledgers/his/categories/groceries': category('expense'),
+    'ledgers/shared/categories/groceries': category('expense'),
+    'ledgers/shared/categories/household': category('expense'),
+    'ledgers/shared/categories/old': category('expense', true),
+    'transactions/hers-shared': { ...draft({ shared: true }), createdAt: created, updatedAt: created },
+    'transactions/his-shared': {
+      ...draft({ owner: 'his', shared: true, categoryId: 'household' }),
+      createdAt: created,
+      updatedAt: created,
+    },
     'transactions/hers': { ...draft(), createdAt: created, updatedAt: created },
     'transactions/his': { ...draft({ owner: 'his' }), createdAt: created, updatedAt: created },
     'transactions/hers-old': { ...draft({ categoryId: 'old' }), createdAt: created, updatedAt: created },
@@ -83,9 +92,6 @@ describe('creating Transactions', () => {
     await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ owner: 'his' })));
   });
 
-  it('denies Shared expenses until step 4', async () => {
-    await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ shared: true })));
-  });
 
   it('requires an existing, matching, active Category', async () => {
     await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ categoryId: 'nope' })));
@@ -137,5 +143,66 @@ describe('changing Transactions', () => {
     const ref = doc(as(HER), 'transactions/his');
     await assertFails(updateDoc(ref, { amount: 1, updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(ref));
+  });
+});
+
+describe('Shared expenses', () => {
+  const bump = { updatedAt: serverTimestamp() };
+
+  it('can be created by either person, with a shared Category', async () => {
+    await assertSucceeds(setDoc(doc(as(HER), 'transactions/s1'), draft({ shared: true, categoryId: 'household' })));
+    await assertSucceeds(
+      setDoc(doc(as(HIS), 'transactions/s2'), draft({ owner: 'his', shared: true, categoryId: 'household' })),
+    );
+  });
+
+  it('must use a Category from the shared Ledger', async () => {
+    // salary exists only in her personal Ledger
+    await assertFails(setDoc(doc(as(HER), 'transactions/s'), draft({ shared: true, categoryId: 'salary' })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/s'), draft({ shared: true, categoryId: 'old' })));
+  });
+
+  it('can never be income', async () => {
+    await assertFails(
+      setDoc(doc(as(HER), 'transactions/s'), draft({ shared: true, kind: 'income', categoryId: 'groceries' })),
+    );
+  });
+
+  it("are readable by the other person, one by one and by query", async () => {
+    await assertSucceeds(getDoc(doc(as(HIS), 'transactions/hers-shared')));
+    await assertSucceeds(
+      getDocs(query(collection(as(HIS), 'transactions'), where('shared', '==', true), where('date', '>=', '2026-12-01'))),
+    );
+  });
+
+  it('can be edited by the other person: amount, date, Category and note', async () => {
+    const ref = doc(as(HIS), 'transactions/hers-shared');
+    await assertSucceeds(
+      updateDoc(ref, { amount: 1234, date: '2026-12-07', categoryId: 'household', note: 'чек', ...bump }),
+    );
+  });
+
+  it('can not be un-shared, re-owned or deleted by the other person', async () => {
+    const ref = doc(as(HIS), 'transactions/hers-shared');
+    await assertFails(updateDoc(ref, { shared: false, categoryId: 'groceries', ...bump }));
+    await assertFails(updateDoc(ref, { owner: 'his', ...bump }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it("can't move the other person's personal Transaction into the shared Ledger", async () => {
+    await assertFails(updateDoc(doc(as(HIS), 'transactions/hers'), { shared: true, ...bump }));
+  });
+
+  it('can be un-shared and deleted by the Payer', async () => {
+    const ref = doc(as(HER), 'transactions/hers-shared');
+    await assertSucceeds(updateDoc(ref, { shared: false, ...bump }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('switching Ledgers needs an active Category in the new one', async () => {
+    // Her personal "old" is archived. Un-sharing into it is a new pick, not keeping one.
+    await assertFails(
+      updateDoc(doc(as(HER), 'transactions/hers-shared'), { shared: false, categoryId: 'old', ...bump }),
+    );
   });
 });

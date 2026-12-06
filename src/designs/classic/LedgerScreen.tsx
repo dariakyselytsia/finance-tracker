@@ -3,10 +3,20 @@ import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { addMonths, dayLabel, monthLabel, monthOf, today, type Month } from '../../data/dates';
 import { formatMoney } from '../../data/money';
-import { expenseBreakdown, groupByDay, totals, type Transaction, type TransactionDraft } from '../../data/transactions';
+import {
+  categoryLedger,
+  expenseBreakdown,
+  groupByDay,
+  paidBy,
+  totals,
+  type Transaction,
+  type TransactionDraft,
+} from '../../data/transactions';
 import { createTransaction, deleteTransaction, updateTransaction } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
 import { useMonthTransactions } from '../../hooks/useMonthTransactions';
+import { useStoredChoice } from '../../hooks/useStoredChoice';
+import { PERSON_MARK } from './people';
 import { TransactionSheet } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
@@ -19,16 +29,20 @@ interface Props {
 
 type Editing = { tx: Transaction | null } | null;
 
-/** A person's own Ledger, one month at a time. */
+const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
+
+/** One Ledger, one month at a time: your own or the shared one. */
 export function LedgerScreen({ db, who, categories }: Props) {
+  const [ledger, setLedger] = useStoredChoice<LedgerId>('finance:ledger', [who, 'shared'], who);
   const [month, setMonth] = useState<Month>(() => monthOf(today()));
+  const [hideShared, setHideShared] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useMonthTransactions(db, who, month);
+  const state = useMonthTransactions(db, ledger, month);
+  const isShared = ledger === 'shared';
 
-  const nameOf = (ledger: LedgerId, id: string) =>
-    categories.find((c) => c.ledger === ledger && c.id === id)?.name ?? 'Без категорії';
-  const categoryName = (t: Transaction) => nameOf(t.shared ? 'shared' : t.owner, t.categoryId);
+  const nameOf = (l: LedgerId, id: string) =>
+    categories.find((c) => c.ledger === l && c.id === id)?.name ?? 'Без категорії';
 
   const write = (p: Promise<void>) =>
     p.catch((err: unknown) => setError(`Не вдалося зберегти: ${err instanceof Error ? err.message : String(err)}`));
@@ -43,12 +57,41 @@ export function LedgerScreen({ db, who, categories }: Props) {
     setMonth(monthOf(draft.date));
   }
 
-  const txs = state.status === 'ready' ? state.transactions : [];
+  const all = state.status === 'ready' ? state.transactions : [];
+  const txs = !isShared && hideShared ? all.filter((t) => !t.shared) : all;
   const sum = totals(txs);
+  const paid = paidBy(txs);
   const breakdown = expenseBreakdown(txs);
 
   return (
-    <div className={styles.screen} data-ledger={who}>
+    <div className={styles.screen} data-ledger={ledger}>
+      <div className={styles.toolbar}>
+        <div className={styles.switch} role="group" aria-label="Журнал">
+          {([who, 'shared'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={styles.switchBtn}
+              data-ledger={l}
+              aria-pressed={ledger === l}
+              onClick={() => setLedger(l)}
+            >
+              {l === 'shared' ? 'Спільний' : 'Мій'}
+            </button>
+          ))}
+        </div>
+        {!isShared && (
+          <button
+            type="button"
+            className={styles.filter}
+            aria-pressed={hideShared}
+            onClick={() => setHideShared(!hideShared)}
+          >
+            {hideShared ? '✓ ' : ''}без спільних
+          </button>
+        )}
+      </div>
+
       <div className={styles.monthBar}>
         <button type="button" className={styles.arrow} aria-label="Попередній місяць" onClick={() => setMonth(addMonths(month, -1))}>
           ←
@@ -69,31 +112,38 @@ export function LedgerScreen({ db, who, categories }: Props) {
       )}
 
       {state.status === 'error' ? (
-        <section className={app.card} data-ledger={who}>
+        <section className={app.card} data-ledger={ledger}>
           <h2 className={app.cardTitle}>Не вдалося завантажити Транзакції</h2>
           <p className={app.cardText}>{state.message}</p>
         </section>
       ) : (
         <div className={styles.grid}>
           <div className={styles.side}>
-            <section className={`${app.card} ${styles.totals}`} data-ledger={who} aria-label="Підсумки місяця">
-              <Stat label="Витрати" value={formatMoney(sum.expenses)} />
-              <Stat label="Доходи" value={formatMoney(sum.income)} />
-              <Stat
-                label="Різниця"
-                value={`${sum.balance < 0 ? '−' : sum.balance > 0 ? '+' : ''}${formatMoney(Math.abs(sum.balance))}`}
-                tone={sum.balance < 0 ? 'minus' : 'plus'}
-              />
+            <section className={`${app.card} ${styles.totals}`} data-ledger={ledger} aria-label="Підсумки місяця">
+              {isShared ? (
+                <>
+                  <Stat label="Спільні витрати" value={formatMoney(sum.expenses)} />
+                  <Stat label={`${PERSON_MARK.her} платила`} value={formatMoney(paid.her)} />
+                  <Stat label={`${PERSON_MARK.his} платив`} value={formatMoney(paid.his)} />
+                </>
+              ) : (
+                <>
+                  <Stat label="Витрати" value={formatMoney(sum.expenses)} />
+                  <Stat label="Доходи" value={formatMoney(sum.income)} />
+                  <Stat label="Різниця" value={signed(sum.balance)} tone={sum.balance < 0 ? 'minus' : 'plus'} />
+                </>
+              )}
             </section>
 
             {breakdown.length > 0 && (
-              <section className={app.card} data-ledger={who}>
+              <section className={app.card} data-ledger={ledger}>
                 <h2 className={app.cardTitle}>Витрати за Категоріями</h2>
                 <ul className={styles.bars}>
                   {breakdown.map((b) => (
-                    <li key={b.categoryId} className={styles.bar}>
+                    <li key={`${b.ledger}/${b.categoryId}`} className={styles.bar}>
                       <span className={styles.barName}>
-                        {nameOf(who, b.categoryId)}
+                        {nameOf(b.ledger, b.categoryId)}
+                        {!isShared && b.ledger === 'shared' && <span className={styles.badge}>спільна</span>}
                       </span>
                       <span className={styles.barAmount}>
                         {formatMoney(b.amount)} <span className={styles.barShare}>{Math.round(b.share * 100)}%</span>
@@ -112,25 +162,38 @@ export function LedgerScreen({ db, who, categories }: Props) {
             {state.status === 'loading' ? (
               <p className={app.muted}>завантаження…</p>
             ) : txs.length === 0 ? (
-              <section className={app.card} data-ledger={who}>
-                <p className={app.cardText}>У цьому місяці ще немає Транзакцій. Натисни «+», щоб додати першу.</p>
+              <section className={app.card} data-ledger={ledger}>
+                <p className={app.cardText}>
+                  {isShared
+                    ? 'У цьому місяці ще немає Спільних витрат. Натисни «+», щоб додати.'
+                    : 'У цьому місяці ще немає Транзакцій. Натисни «+», щоб додати першу.'}
+                </p>
               </section>
             ) : (
               groupByDay(txs).map((day) => (
-                <section key={day.date} className={`${app.card} ${styles.day}`} data-ledger={who}>
+                <section key={day.date} className={`${app.card} ${styles.day}`} data-ledger={ledger}>
                   <h3 className={styles.dayHead}>
                     <span>{dayLabel(day.date)}</span>
-                    <span className={styles.dayBalance}>
-                      {day.balance > 0 ? '+' : day.balance < 0 ? '−' : ''}
-                      {formatMoney(Math.abs(day.balance))}
-                    </span>
+                    <span className={styles.dayBalance}>{signed(day.balance)}</span>
                   </h3>
                   <ul className={styles.txList}>
                     {day.transactions.map((t) => (
                       <li key={t.id}>
                         <button type="button" className={styles.tx} onClick={() => setEditing({ tx: t })}>
+                          {isShared && (
+                            <span
+                              className={styles.payer}
+                              data-person={t.owner}
+                              title={t.owner === 'her' ? 'платила вона' : 'платив він'}
+                            >
+                              {PERSON_MARK[t.owner]}
+                            </span>
+                          )}
                           <span className={styles.txMain}>
-                            <span className={styles.txCategory}>{categoryName(t)}</span>
+                            <span className={styles.txCategory}>
+                              {nameOf(categoryLedger(t), t.categoryId)}
+                              {!isShared && t.shared && <span className={styles.badge}>спільна</span>}
+                            </span>
                             {t.note && <span className={styles.txNote}>{t.note}</span>}
                           </span>
                           <span className={styles.txAmount} data-kind={t.kind}>
@@ -153,7 +216,12 @@ export function LedgerScreen({ db, who, categories }: Props) {
         </div>
       )}
 
-      <button type="button" className={styles.fab} aria-label="Додати Транзакцію" onClick={() => setEditing({ tx: null })}>
+      <button
+        type="button"
+        className={styles.fab}
+        aria-label={isShared ? 'Додати Спільну витрату' : 'Додати Транзакцію'}
+        onClick={() => setEditing({ tx: null })}
+      >
         +
       </button>
 
@@ -162,6 +230,7 @@ export function LedgerScreen({ db, who, categories }: Props) {
           who={who}
           categories={categories}
           transaction={editing.tx}
+          startShared={isShared}
           onSave={save}
           onDelete={() => {
             if (editing.tx) write(deleteTransaction(db, editing.tx.id));

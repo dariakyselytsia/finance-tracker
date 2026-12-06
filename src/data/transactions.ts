@@ -1,7 +1,7 @@
 import type { CategoryKind } from './categories';
 import type { IsoDate } from './dates';
 import type { Grosze } from './money';
-import type { Person } from './types';
+import type { LedgerId, Person } from './types';
 
 export interface Transaction {
   id: string;
@@ -12,7 +12,7 @@ export interface Transaction {
   date: IsoDate;
   /** In the owner's Ledger, or in the shared Ledger when `shared` is true. */
   categoryId: string;
-  /** A Shared expense: also shown in the shared Ledger (step 4). */
+  /** A Shared expense: also shown in the shared Ledger, paid by `owner`. Never income. */
   shared: boolean;
   note: string;
   /** Written locally but not yet confirmed by the server (e.g. offline). */
@@ -25,10 +25,17 @@ export interface TransactionDraft {
   amount: Grosze;
   date: IsoDate;
   categoryId: string;
+  /** Only expenses can be shared. */
+  shared: boolean;
   note: string;
 }
 
 export const NOTE_MAX = 200;
+
+/** The Ledger whose Categories the Transaction's `categoryId` refers to. */
+export function categoryLedger(t: Pick<Transaction, 'shared' | 'owner'>): LedgerId {
+  return t.shared ? 'shared' : t.owner;
+}
 
 export interface Totals {
   expenses: Grosze;
@@ -48,6 +55,8 @@ export function totals(txs: readonly Transaction[]): Totals {
 }
 
 export interface CategoryShare {
+  /** Personal and shared Categories can share an id, so the Ledger is part of the key. */
+  ledger: LedgerId;
   categoryId: string;
   amount: Grosze;
   /** 0..1 of all expenses in the list */
@@ -56,16 +65,27 @@ export interface CategoryShare {
 
 /** Expenses per Category, largest first. */
 export function expenseBreakdown(txs: readonly Transaction[]): CategoryShare[] {
-  const sums = new Map<string, Grosze>();
+  const sums = new Map<string, CategoryShare>();
   let all = 0;
   for (const t of txs) {
     if (t.kind !== 'expense') continue;
-    sums.set(t.categoryId, (sums.get(t.categoryId) ?? 0) + t.amount);
+    const ledger = categoryLedger(t);
+    const key = `${ledger}/${t.categoryId}`;
+    const entry = sums.get(key) ?? { ledger, categoryId: t.categoryId, amount: 0, share: 0 };
+    entry.amount += t.amount;
+    sums.set(key, entry);
     all += t.amount;
   }
-  return [...sums]
-    .map(([categoryId, amount]) => ({ categoryId, amount, share: all ? amount / all : 0 }))
+  return [...sums.values()]
+    .map((e) => ({ ...e, share: all ? e.amount / all : 0 }))
     .sort((a, b) => b.amount - a.amount);
+}
+
+/** How much each person paid for the Shared expenses in the list. */
+export function paidBy(txs: readonly Transaction[]): Record<Person, Grosze> {
+  const paid: Record<Person, Grosze> = { her: 0, his: 0 };
+  for (const t of txs) if (t.shared && t.kind === 'expense') paid[t.owner] += t.amount;
+  return paid;
 }
 
 export interface Day {

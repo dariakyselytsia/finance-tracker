@@ -78,9 +78,9 @@ service cloud.firestore {
         && (!d.isOther || !d.archived);
     }
 
-    // A Transaction lives in its owner's personal Ledger. Shared expenses
-    // (shared == true) are also readable by the other person; creating them
-    // arrives in step 4.
+    // A Transaction lives in its owner's personal Ledger. A Shared expense
+    // (shared == true) is also visible to the other person, who may edit its
+    // amount, date, Category and note, but not delete it or un-share it.
     match /transactions/{txId} {
       allow read: if isMember()
         && (resource.data.owner == me() || resource.data.shared == true);
@@ -91,13 +91,17 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isMember()
-        && resource.data.owner == me()
         && request.resource.data.owner == resource.data.owner
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
         && validTransaction(request.resource.data)
         && categoryFits(request.resource.data,
-                        request.resource.data.categoryId == resource.data.categoryId)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
+                        request.resource.data.categoryId == resource.data.categoryId
+                          && request.resource.data.shared == resource.data.shared)
+        && (resource.data.owner == me()
+            || (resource.data.shared == true
+                && request.resource.data.diff(resource.data).affectedKeys()
+                     .hasOnly(['amount', 'date', 'categoryId', 'note', 'updatedAt'])));
       allow delete: if isMember() && resource.data.owner == me();
     }
 
@@ -112,14 +116,18 @@ service cloud.firestore {
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.categoryId is string
         && d.note is string && d.note.size() <= 200
-        // Step 3: personal Transactions only.
-        && d.shared == false;
+        // Income is never shared.
+        && d.shared is bool
+        && (!d.shared || d.kind == 'expense');
     }
 
-    // The Category exists in the owner's Ledger with the same kind. An archived
-    // Category can't be picked, but a Transaction may keep the one it has.
+    // The Category exists, with the same kind, in the Ledger the Transaction
+    // takes Categories from: the shared one for a Shared expense, otherwise the
+    // owner's. An archived Category can't be picked, but a Transaction may keep
+    // the one it has.
     function categoryFits(d, keepsCategory) {
-      let path = /databases/$(database)/documents/ledgers/$(d.owner)/categories/$(d.categoryId);
+      let ledger = d.shared ? 'shared' : d.owner;
+      let path = /databases/$(database)/documents/ledgers/$(ledger)/categories/$(d.categoryId);
       return exists(path)
         && get(path).data.kind == d.kind
         && (!get(path).data.archived || keepsCategory);
