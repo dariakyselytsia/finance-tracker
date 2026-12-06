@@ -6,6 +6,7 @@
 }
 
 .balanceLabel {
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 600;
@@ -74,6 +75,14 @@
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .repaidBtn {

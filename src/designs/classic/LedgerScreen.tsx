@@ -269,7 +269,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                           </span>
                           {both && b.personal && b.shared && (
                             <span className={styles.barParts}>
-                              особисті {formatMoney(b.personal.amount)} · спільні {formatMoney(b.shared.amount)}
+                              <span>особисті {formatMoney(b.personal.amount)}</span> ·{' '}
+                              <span>спільні {formatMoney(b.shared.amount)}</span>
                             </span>
                           )}
                         </button>

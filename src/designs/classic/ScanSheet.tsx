@@ -452,17 +452,36 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
           ×
         </button>
       </div>
+      <input
+        className={`${styles.input} ${own.name}`}
+        value={line.nameUk}
+        placeholder="назва"
+        aria-label="Назва"
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange((l) => ({ ...l, nameUk: v }));
+        }}
+      />
       <div className={own.lineMain}>
-        <input
-          className={`${styles.input} ${own.name}`}
-          value={line.nameUk}
-          placeholder="назва"
-          aria-label="Назва"
-          onChange={(e) => {
-            const v = e.target.value;
-            onChange((l) => ({ ...l, nameUk: v }));
-          }}
-        />
+        {line.deposit ? (
+          <p className={own.depositNote}>Кауція: не витрата, з'явиться в «Кауціях» до повернення.</p>
+        ) : (
+          <select
+            className={`${styles.input} ${own.select}`}
+            value={line.categoryId}
+            aria-label="Категорія"
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange((l) => ({ ...l, categoryId: v }));
+            }}
+          >
+            {choices.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
         <span className={own.inline}>
           <input
             className={`${styles.input} ${own.money}`}
@@ -482,36 +501,17 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
           zł
         </span>
       </div>
+      {!line.deposit && (
+        <p className={own.meta}>
+          {qtyText}
+          {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
+        </p>
+      )}
       {suspicious && line.unitPrice !== null && (
         <p className={own.warn}>
           Перевір ціну: {num(line.qty)} × {formatMoney(line.unitPrice)}
           {line.discount ? ` − ${formatMoney(line.discount)}` : ''} ≠ {formatMoney(line.total)}
         </p>
-      )}
-      {line.deposit ? (
-        <p className={own.meta}>Кауція: не витрата, з'явиться в «Кауціях» до повернення.</p>
-      ) : (
-        <div className={own.lineBottom}>
-          <select
-            className={`${styles.input} ${own.select}`}
-            value={line.categoryId}
-            aria-label="Категорія"
-            onChange={(e) => {
-              const v = e.target.value;
-              onChange((l) => ({ ...l, categoryId: v }));
-            }}
-          >
-            {choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <span className={own.meta}>
-            {qtyText}
-            {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
-          </span>
-        </div>
       )}
     </div>
   );

@@ -14,6 +14,8 @@ html {
 
 body {
   margin: 0;
+  /* Nothing scrolls the page sideways; clip (not hidden) keeps position: sticky working. */
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }

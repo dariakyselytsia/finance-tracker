@@ -121,7 +121,7 @@ function AddItem({ onAdd }: { onAdd: (text: string, qty: string) => void }) {
         className={`${styles.input} ${styles.qty}`}
         value={qty}
         maxLength={ITEM_QTY_MAX}
-        placeholder="скільки"
+        placeholder="к-сть"
         aria-label="Скільки"
         onChange={(e) => setQty(e.target.value)}
       />

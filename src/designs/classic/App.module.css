@@ -247,3 +247,14 @@
     font-size: 44px;
   }
 }
+
+/* Narrow phones (iPhone SE, 320px): a little less padding, more room for content. */
+@media (max-width: 360px) {
+  .page {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .card {
+    padding: 16px;
+  }
+}

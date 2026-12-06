@@ -123,9 +123,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Only in the Ledger; the Overview's "Категорії по місяцях" is part of step 19. With "без спільних" on, bars are personal only.
 - The Category sheet no longer shows a disabled checkbox on an Expense from a Receipt: it shows "Чек →" to open the Receipt, where its lines change Category, and says so; the move button shows only when something can be moved.
 
-### 15. Desktop and mobile polish
-- Go through every screen and sheet on phone, iPad and desktop widths so nothing is cut off, overflows or wraps badly.
-- The Receipt sheet (scan review and saved Receipt) scrolls sideways on a phone: keep every sheet fixed to the screen width, scrolling only vertically, with nothing inside (long printed names, the line controls, inputs) wider than the sheet.
+### 15. Desktop and mobile polish ✓
+- Every screen and sheet checked at 320, 375, 768 and 1280 px with long names, notes and amounts, by a script that flags anything wider than the screen or any element that scrolls sideways, then by eye.
+- Sheets never scroll sideways (`overflow-x: hidden`), the page clips sideways overflow (`overflow-x: clip`, so sticky still works), and inputs and selects may shrink in a row (`min-width: 0`); iOS date inputs no longer keep their own width. That was the Receipt sheet scrolling sideways on an iPhone.
+- A Receipt line in review: the Generic name gets its own full row, the Category and amount share the next one, quantity and Comparable price under them.
+- Narrow phones (≤ 360 px) get less page and card padding. On the Debts tab the amount and "повернуто" stack, so the note keeps its width; Category rows' buttons are narrower.
 
 ### 16. Writing off mutual Debts
 - A button that writes off Debts that cancel each other out: if I owe him 10 zł and he owes me 10 zł, both are closed at once and disappear from the open list. Expenses don't change.

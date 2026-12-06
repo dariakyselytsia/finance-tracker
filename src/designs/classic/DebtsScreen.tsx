@@ -176,12 +176,15 @@ function DebtRow({
           {d.pending ? ' · ⟳' : ''}
         </span>
       </button>
-      <span className={styles.amount}>{formatMoney(d.amount)}</span>
-      {isCreditor && (
-        <button type="button" className={styles.repaidBtn} onClick={() => onRepaid(d.status === 'open')}>
-          {d.status === 'open' ? 'повернуто' : 'скасувати'}
-        </button>
-      )}
+      {/* Amount and button stacked, so the note keeps most of a phone's width. */}
+      <span className={styles.side}>
+        <span className={styles.amount}>{formatMoney(d.amount)}</span>
+        {isCreditor && (
+          <button type="button" className={styles.repaidBtn} onClick={() => onRepaid(d.status === 'open')}>
+            {d.status === 'open' ? 'повернуто' : 'скасувати'}
+          </button>
+        )}
+      </span>
     </li>
   );
 }
