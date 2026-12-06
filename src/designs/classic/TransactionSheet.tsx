@@ -23,6 +23,8 @@ interface Props {
   onClose: () => void;
   /** For an Expense from a Receipt: open that Receipt. */
   onOpenReceipt?: (receiptId: string) => void;
+  /** Puts a product on the Shopping list. */
+  onAddToShopping?: (text: string) => void;
 }
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', income: 'Дохід' };
@@ -44,7 +46,9 @@ export function TransactionSheet({
   onDelete,
   onClose,
   onOpenReceipt,
+  onAddToShopping,
 }: Props) {
+  const [addedToShopping, setAddedToShopping] = useState(false);
   // The other person may edit a Shared expense, but not its kind, its sharing or its existence.
   const isOwner = !transaction || transaction.owner === who;
   // An Expense from a Receipt changes through its Receipt; here only the note.
@@ -269,6 +273,20 @@ export function TransactionSheet({
               />
             </label>
           </div>
+
+          {onAddToShopping && kind === 'expense' && note.trim() && (
+            <button
+              type="button"
+              className={styles.shopping}
+              disabled={addedToShopping}
+              onClick={() => {
+                onAddToShopping(note.trim());
+                setAddedToShopping(true);
+              }}
+            >
+              {addedToShopping ? `✓ «${note.trim()}» у Списку покупок` : `🛒 «${note.trim()}» у Список покупок`}
+            </button>
+          )}
 
           <div className={styles.actions}>
             {transaction && isOwner && !locked && (

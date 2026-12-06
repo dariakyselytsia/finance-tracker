@@ -13,6 +13,7 @@ import {
   type Transaction,
   type TransactionDraft,
 } from '../../data/transactions';
+import { addItem } from '../../data/shopping';
 import { deleteTransaction, saveTransaction } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
 import { depositLedger, openTotal } from '../../data/deposits';
@@ -21,6 +22,7 @@ import { useMonthTransactions } from '../../hooks/useMonthTransactions';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
+import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
 import { ReceiptSheet } from './ReceiptSheet';
 import { ScanSheet } from './ScanSheet';
@@ -49,6 +51,15 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [scanning, setScanning] = useState(false);
   const [showDeposits, setShowDeposits] = useState(false);
   const [openReceipt, setOpenReceipt] = useState<string | null>(null);
+  // Expenses from a Receipt expand in place to show their lines.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const closeReceipt = useCallback(() => setOpenReceipt(null), []);
   const closeDeposits = useCallback(() => setShowDeposits(false), []);
   const deposits = useDeposits(db, who).filter((d) => depositLedger(d) === ledger);
@@ -237,7 +248,17 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                   <ul className={styles.txList}>
                     {day.transactions.map((t) => (
                       <li key={t.id}>
-                        <button type="button" className={styles.tx} onClick={() => setEditing({ tx: t })}>
+                        <button
+                          type="button"
+                          className={styles.tx}
+                          aria-expanded={t.receiptId ? expanded.has(t.id) : undefined}
+                          onClick={() => (t.receiptId ? toggleExpanded(t.id) : setEditing({ tx: t }))}
+                        >
+                          {t.receiptId && (
+                            <span className={styles.chevron} aria-hidden="true">
+                              ▸
+                            </span>
+                          )}
                           {isShared && (
                             <span
                               className={styles.payer}
@@ -268,6 +289,16 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                             </span>
                           )}
                         </button>
+                        {t.receiptId && expanded.has(t.id) && (
+                          <ExpenseLines
+                            db={db}
+                            who={who}
+                            tx={{ ...t, receiptId: t.receiptId }}
+                            onOpenReceipt={() => t.receiptId && setOpenReceipt(t.receiptId)}
+                            onEditNote={() => setEditing({ tx: t })}
+                            onError={setError}
+                          />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -320,6 +351,11 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
             setEditing(null);
           }}
           onClose={close}
+          onAddToShopping={(text) =>
+            void addItem(db, text, '').catch((err: unknown) =>
+              setError(`Не вдалося додати в Список покупок: ${err instanceof Error ? err.message : String(err)}`),
+            )
+          }
           onOpenReceipt={(id) => {
             setEditing(null);
             setOpenReceipt(id);
