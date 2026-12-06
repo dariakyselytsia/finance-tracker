@@ -1,11 +1,11 @@
 import { collection, doc, serverTimestamp, writeBatch, type Firestore } from 'firebase/firestore';
-import { comparablePrice, receiptExpenses, type ReceiptDraft } from './receipts';
+import { comparablePrice, receiptDeposits, receiptExpenses, type ReceiptDraft } from './receipts';
 import type { Person } from './types';
 
 /**
- * Saves a reviewed Receipt with its lines and the Expenses made from them, in
- * one batch so they never exist without each other. Each Expense is one
- * "Ledger + Category" pair; its note is the Store.
+ * Saves a reviewed Receipt with its lines and the Expenses and Deposits made
+ * from them, in one batch so they never exist without each other. Each Expense
+ * is one "Ledger + Category" pair, its note the Store; each Deposit is one Ledger.
  */
 export function saveReceipt(db: Firestore, owner: Person, draft: ReceiptDraft): Promise<void> {
   const batch = writeBatch(db);
@@ -22,7 +22,7 @@ export function saveReceipt(db: Firestore, owner: Person, draft: ReceiptDraft): 
   });
 
   for (const l of draft.lines) {
-    const cmp = comparablePrice(l);
+    const cmp = l.deposit ? null : comparablePrice(l);
     batch.set(doc(collection(receipt, 'lines')), {
       owner,
       shared: l.ledger === 'shared',
@@ -34,6 +34,7 @@ export function saveReceipt(db: Firestore, owner: Person, draft: ReceiptDraft): 
       packAmount: l.packAmount,
       packUnit: l.packUnit,
       total: l.total,
+      deposit: l.deposit,
       categoryId: l.categoryId,
       comparablePrice: cmp?.price ?? null,
       comparableUnit: cmp?.unit ?? null,
@@ -52,6 +53,21 @@ export function saveReceipt(db: Firestore, owner: Person, draft: ReceiptDraft): 
       receiptId: receipt.id,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const d of receiptDeposits(draft.lines)) {
+    batch.set(doc(collection(db, 'deposits')), {
+      owner,
+      shared: d.ledger === 'shared',
+      amount: d.amount,
+      store,
+      date: draft.date,
+      receiptId: receipt.id,
+      status: 'open',
+      returnedAt: null,
+      returnedBy: null,
+      createdAt: serverTimestamp(),
     });
   }
 

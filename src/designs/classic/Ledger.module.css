@@ -144,6 +144,17 @@
   }
 }
 
+.depositsCard {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* One row per figure: label left, amount right. */
 .totals {
   display: flex;

@@ -5,7 +5,10 @@ import {
   draftFromModel,
   linesTotal,
   moveLine,
+  priceLooksWrong,
+  receiptDeposits,
   receiptExpenses,
+  setDeposit,
   type ReceiptLineDraft,
 } from '../../src/data/receipts';
 
@@ -40,6 +43,9 @@ const line = (over: Partial<ReceiptLineDraft>): ReceiptLineDraft => ({
   packAmount: null,
   packUnit: null,
   total: 1000,
+  unitPrice: null,
+  discount: 0,
+  deposit: false,
   ledger: 'her',
   categoryId: 'groceries',
   ...over,
@@ -131,5 +137,62 @@ describe('moveLine', () => {
 
   it('falls back to Other otherwise', () => {
     expect(moveLine(line({ categoryId: 'beauty' }), 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: 'other-expense' });
+  });
+});
+
+describe('deposits', () => {
+  it('are read from the model flag or from the printed name', () => {
+    const d = draftFromModel(
+      {
+        lines: [
+          { rawName: 'WODA 1,5L', categoryId: 'groceries', total: 2.49 },
+          { rawName: 'Opakowanie zwrotne', isDeposit: true, total: 0.5 },
+          { rawName: 'KAUCJA BUT. PET', total: 0.5 },
+          { rawName: 'TARA ZASTAWNA', total: 0.5 },
+        ],
+      },
+      'her',
+      categories,
+    );
+    expect(d.lines.map((l) => [l.deposit, l.categoryId])).toEqual([
+      [false, 'groceries'],
+      [true, ''],
+      [true, ''],
+      [true, ''],
+    ]);
+  });
+
+  it('become one Deposit per Ledger and stay out of Expenses', () => {
+    const lines = [
+      line({ total: 249 }),
+      line({ deposit: true, categoryId: '', total: 50 }),
+      line({ deposit: true, categoryId: '', total: 50 }),
+      line({ deposit: true, categoryId: '', ledger: 'shared', total: 100 }),
+    ];
+    expect(receiptExpenses(lines)).toEqual([{ ledger: 'her', categoryId: 'groceries', amount: 249 }]);
+    expect(receiptDeposits(lines)).toEqual([
+      { ledger: 'her', amount: 100 },
+      { ledger: 'shared', amount: 100 },
+    ]);
+    expect(linesTotal(lines)).toBe(449);
+  });
+
+  it('keep no Category when moved, and get Other when un-marked', () => {
+    const dep = line({ deposit: true, categoryId: '' });
+    expect(moveLine(dep, 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: '' });
+    expect(setDeposit(dep, false)).toMatchObject({ deposit: false, categoryId: 'other-expense' });
+  });
+});
+
+describe('priceLooksWrong', () => {
+  it('accepts lines that add up, with discounts and weighed goods', () => {
+    expect(priceLooksWrong(line({ qty: 2, unitPrice: 399, total: 798 }))).toBe(false);
+    expect(priceLooksWrong(line({ qty: 1, unitPrice: 799, discount: 200, total: 599 }))).toBe(false);
+    expect(priceLooksWrong(line({ qty: 0.734, unitPrice: 599, total: 440 }))).toBe(false);
+    expect(priceLooksWrong(line({ unitPrice: null, total: 1 }))).toBe(false);
+  });
+
+  it('flags a misread digit', () => {
+    expect(priceLooksWrong(line({ qty: 1, unitPrice: 900, total: 400 }))).toBe(true);
   });
 });

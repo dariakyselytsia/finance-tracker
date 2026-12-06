@@ -15,10 +15,13 @@ import {
 } from '../../data/transactions';
 import { createTransaction, deleteTransaction, updateTransaction } from '../../data/transactionStore';
 import type { LedgerId, Person } from '../../data/types';
+import { depositLedger, openTotal } from '../../data/deposits';
+import { useDeposits } from '../../hooks/useDeposits';
 import { useMonthTransactions } from '../../hooks/useMonthTransactions';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
+import { DepositsSheet } from './DepositsSheet';
 import { ScanSheet } from './ScanSheet';
 import { TransactionSheet } from './TransactionSheet';
 import app from './App.module.css';
@@ -43,6 +46,10 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [showDeposits, setShowDeposits] = useState(false);
+  const closeDeposits = useCallback(() => setShowDeposits(false), []);
+  const deposits = useDeposits(db, who).filter((d) => depositLedger(d) === ledger);
+  const depositsOpen = openTotal(deposits);
   const closeScan = useCallback(() => setScanning(false), []);
   const [openCat, setOpenCat] = useState<{ ledger: LedgerId; id: string } | null>(null);
   const state = useMonthTransactions(db, ledger, month);
@@ -143,6 +150,18 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                 </>
               )}
             </section>
+
+            {deposits.length > 0 && (
+              <button
+                type="button"
+                className={`${app.card} ${styles.depositsCard}`}
+                data-ledger={ledger}
+                onClick={() => setShowDeposits(true)}
+              >
+                <span className={styles.statLabel}>Кауції · чекає повернення</span>
+                <span className={styles.statValue}>{formatMoney(depositsOpen)}</span>
+              </button>
+            )}
 
             {breakdown.length > 0 && (
               <section className={app.card} data-ledger={ledger}>
@@ -274,6 +293,17 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
             setEditing(null);
           }}
           onClose={close}
+        />
+      )}
+
+      {showDeposits && (
+        <DepositsSheet
+          db={db}
+          who={who}
+          ledger={ledger}
+          deposits={deposits}
+          onClose={closeDeposits}
+          onError={setError}
         />
       )}
 

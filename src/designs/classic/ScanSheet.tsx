@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
-import { categoriesOf, OTHER_ID, type Category } from '../../data/categories';
+import { categoriesOf, type Category } from '../../data/categories';
 import { isIsoDate } from '../../data/dates';
 import { prepareImage, type PreparedImage } from '../../data/image';
 import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
 import {
   comparablePrice,
+  emptyLine,
   linesTotal,
   moveLine,
-  newLineKey,
+  priceLooksWrong,
+  receiptDeposits,
   receiptExpenses,
+  setDeposit,
   STORE_MAX,
   type ReceiptDraft,
   type ReceiptLineDraft,
@@ -62,9 +65,12 @@ export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSav
 
   // Free the photo preview when the sheet closes or the photo changes.
   const previewUrl = step.name === 'pick' ? null : step.image?.previewUrl;
-  useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
 
   async function read(image: PreparedImage) {
     setStep({ name: 'reading', image });
@@ -82,7 +88,11 @@ export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSav
     try {
       await read(await prepareImage(file));
     } catch (err) {
-      setStep({ name: 'failed', image: null, message: `Не вдалося відкрити фото: ${err instanceof Error ? err.message : String(err)}` });
+      setStep({
+        name: 'failed',
+        image: null,
+        message: `Не вдалося відкрити фото: ${err instanceof Error ? err.message : String(err)}`,
+      });
     }
   }
 
@@ -218,9 +228,10 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
   const receiptTotal = parseAmount(totalText);
   const diff = receiptTotal === null ? null : receiptTotal - sum;
   const expenses = receiptExpenses(draft.lines);
+  const deposits = receiptDeposits(draft.lines);
   const nameOf = (l: LedgerId, id: string) => categories.find((c) => c.ledger === l && c.id === id)?.name ?? '?';
   const canSave =
-    expenses.length > 0 && badLines.size === 0 && isIsoDate(draft.date) && receiptTotal !== null;
+    expenses.length + deposits.length > 0 && badLines.size === 0 && isIsoDate(draft.date) && receiptTotal !== null;
 
   const setLine = (key: string, change: (l: ReceiptLineDraft) => ReceiptLineDraft) =>
     setDraft((d) => ({ ...d, lines: d.lines.map((l) => (l.key === key ? change(l) : l)) }));
@@ -280,27 +291,7 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
         <button
           type="button"
           className={own.addLine}
-          onClick={() =>
-            setDraft((d) => ({
-              ...d,
-              lines: [
-                ...d.lines,
-                {
-                  key: newLineKey(),
-                  rawName: '',
-                  nameUk: '',
-                  namePl: '',
-                  qty: 1,
-                  qtyUnit: 'pcs',
-                  packAmount: null,
-                  packUnit: null,
-                  total: 0,
-                  ledger: d.lines[0]?.ledger ?? who,
-                  categoryId: OTHER_ID.expense,
-                },
-              ],
-            }))
-          }
+          onClick={() => setDraft((d) => ({ ...d, lines: [...d.lines, emptyLine(d.lines[0]?.ledger ?? who)] }))}
         >
           + позиція
         </button>
@@ -308,7 +299,7 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
 
       <div className={own.check} data-ok={diff === 0}>
         <label className={own.sumaField}>
-          <span>SUMA на чеку</span>
+          <span>Разом до сплати</span>
           <span className={own.inline}>
             <input
               className={`${styles.input} ${own.money}`}
@@ -329,10 +320,21 @@ function Review({ who, categories, image, initial, onSave, onRetake }: ReviewPro
         {diff === 0 && <span>✓ сходиться</span>}
       </div>
 
-      {expenses.length > 0 && (
+      {expenses.length + deposits.length > 0 && (
         <div className={own.preview}>
           <span className={styles.label}>Буде записано</span>
           <ul>
+            {deposits.map((d) => (
+              <li key={`deposit/${d.ledger}`}>
+                <span>
+                  Кауція · чекає повернення
+                  <span className={own.ledgerTag} data-ledger-tag={d.ledger === 'shared' ? 'shared' : 'mine'}>
+                    {d.ledger === 'shared' ? 'спільний' : 'мій'}
+                  </span>
+                </span>
+                <span className={own.money}>{formatMoney(d.amount)}</span>
+              </li>
+            ))}
             {expenses.map((e) => (
               <li key={`${e.ledger}/${e.categoryId}`}>
                 <span>
@@ -377,16 +379,26 @@ interface LineProps {
 function LineEditor({ who, line, categories, onChange, onValid, onRemove }: LineProps) {
   const [totalText, setTotalText] = useState(line.total ? amountInputValue(line.total) : '');
   const choices = categoriesOf(categories, line.ledger, 'expense').filter((c) => !c.archived);
-  const cmp = comparablePrice(line);
+  const cmp = line.deposit ? null : comparablePrice(line);
+  const suspicious = !line.deposit && priceLooksWrong(line);
   const qtyText =
     line.qtyUnit === 'pcs'
       ? `${line.qty} ${UNIT_LABEL.pcs}${line.packAmount && line.packUnit ? ` × ${line.packAmount} ${UNIT_LABEL[line.packUnit]}` : ''}`
       : `${line.qty} ${UNIT_LABEL[line.qtyUnit]}`;
 
   return (
-    <div className={own.line} data-ledger={line.ledger}>
+    <div className={own.line} data-ledger={line.ledger} data-suspicious={suspicious}>
       <div className={own.lineTop}>
         <span className={own.raw}>{line.rawName || 'нова позиція'}</span>
+        <button
+          type="button"
+          className={own.depositBtn}
+          aria-pressed={line.deposit}
+          title="Кауція за тару: не витрата, чекає повернення"
+          onClick={() => onChange((l) => setDeposit(l, !l.deposit))}
+        >
+          кауція
+        </button>
         <button
           type="button"
           className={own.ledgerBtn}
@@ -422,33 +434,44 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
               setTotalText(v);
               const g = parseAmount(v);
               onValid(g !== null);
-              if (g !== null) onChange((l) => ({ ...l, total: g }));
+              // Once the person sets the total, the printed unit price no longer decides.
+              if (g !== null) onChange((l) => ({ ...l, total: g, unitPrice: null }));
             }}
           />
           zł
         </span>
       </div>
-      <div className={own.lineBottom}>
-        <select
-          className={`${styles.input} ${own.select}`}
-          value={line.categoryId}
-          aria-label="Категорія"
-          onChange={(e) => {
-            const v = e.target.value;
-            onChange((l) => ({ ...l, categoryId: v }));
-          }}
-        >
-          {choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <span className={own.meta}>
-          {qtyText}
-          {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
-        </span>
-      </div>
+      {suspicious && line.unitPrice !== null && (
+        <p className={own.warn}>
+          Перевір ціну: {line.qty} × {formatMoney(line.unitPrice)}
+          {line.discount ? ` − ${formatMoney(line.discount)}` : ''} ≠ {formatMoney(line.total)}
+        </p>
+      )}
+      {line.deposit ? (
+        <p className={own.meta}>Кауція: не витрата, з'явиться в «Кауціях» до повернення.</p>
+      ) : (
+        <div className={own.lineBottom}>
+          <select
+            className={`${styles.input} ${own.select}`}
+            value={line.categoryId}
+            aria-label="Категорія"
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange((l) => ({ ...l, categoryId: v }));
+            }}
+          >
+            {choices.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className={own.meta}>
+            {qtyText}
+            {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

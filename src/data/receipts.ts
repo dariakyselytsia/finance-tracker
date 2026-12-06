@@ -31,15 +31,22 @@ export interface ReceiptLineDraft {
   packUnit: PackUnit | null;
   /** Final, after every discount. */
   total: Grosze;
+  /** Price of one unit as printed, before discounts; only to check the reading. Not stored. */
+  unitPrice: Grosze | null;
+  /** Discount on this line as printed; only to check the reading. Not stored. */
+  discount: Grosze;
+  /** Returnable packaging: becomes a Deposit, not part of an Expense. */
+  deposit: boolean;
   /** The person's own Ledger or the shared one. */
   ledger: LedgerId;
+  /** Empty for a deposit line. */
   categoryId: string;
 }
 
 export interface ReceiptDraft {
   store: string;
   date: IsoDate;
-  /** "SUMA PLN" as printed. */
+  /** The final amount paid, Deposits included. */
   total: Grosze;
   lines: ReceiptLineDraft[];
 }
@@ -67,6 +74,29 @@ const positive = (v: unknown): number | null => {
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | null =>
   typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : null;
 
+/** A blank line the person adds by hand during review. */
+export function emptyLine(ledger: LedgerId): ReceiptLineDraft {
+  return {
+    key: newLineKey(),
+    rawName: '',
+    nameUk: '',
+    namePl: '',
+    qty: 1,
+    qtyUnit: 'pcs',
+    packAmount: null,
+    packUnit: null,
+    total: 0,
+    unitPrice: null,
+    discount: 0,
+    deposit: false,
+    ledger,
+    categoryId: OTHER_ID.expense,
+  };
+}
+
+/** Safety net for when the model doesn't flag a deposit line itself. */
+const DEPOSIT_NAME = /kaucj|zwrotn|zastawn|butelk.*zwrot/i;
+
 let keySeq = 0;
 export const newLineKey = () => `line-${++keySeq}`;
 
@@ -81,7 +111,13 @@ export function draftFromModel(raw: ModelReceipt, ledger: LedgerId, categories: 
     const qtyUnit = oneOf(l.qtyUnit, QTY_UNITS) ?? 'pcs';
     const packUnit = qtyUnit === 'pcs' ? oneOf(l.packUnit, PACK_UNITS) : null;
     const packAmount = packUnit ? positive(l.packAmount) : null;
-    const categoryId = typeof l.categoryId === 'string' && allowed.has(l.categoryId) ? l.categoryId : OTHER_ID.expense;
+    const deposit = l.isDeposit === true || DEPOSIT_NAME.test(rawName);
+    const categoryId = deposit
+      ? ''
+      : typeof l.categoryId === 'string' && allowed.has(l.categoryId)
+        ? l.categoryId
+        : OTHER_ID.expense;
+    const unitPrice = positive(l.unitPrice);
     return {
       key: newLineKey(),
       rawName,
@@ -92,6 +128,9 @@ export function draftFromModel(raw: ModelReceipt, ledger: LedgerId, categories: 
       packAmount: packUnit ? packAmount : null,
       packUnit: packAmount ? packUnit : null,
       total: toGrosze(l.total),
+      unitPrice: unitPrice === null ? null : toGrosze(unitPrice),
+      discount: toGrosze(l.discount),
+      deposit,
       ledger,
       categoryId,
     };
@@ -140,16 +179,43 @@ export interface ReceiptExpense {
   amount: Grosze;
 }
 
-/** One Expense per "Ledger + Category" pair; empty pairs are dropped. */
+/** One Expense per "Ledger + Category" pair of non-deposit lines; empty pairs are dropped. */
 export function receiptExpenses(lines: readonly ReceiptLineDraft[]): ReceiptExpense[] {
   const out = new Map<string, ReceiptExpense>();
   for (const l of lines) {
+    if (l.deposit) continue;
     const key = `${l.ledger}/${l.categoryId}`;
     const e = out.get(key) ?? { ledger: l.ledger, categoryId: l.categoryId, amount: 0 };
     e.amount += l.total;
     out.set(key, e);
   }
   return [...out.values()].filter((e) => e.amount > 0);
+}
+
+export interface ReceiptDeposit {
+  ledger: LedgerId;
+  amount: Grosze;
+}
+
+/** One Deposit per Ledger from the deposit lines; empty ones are dropped. */
+export function receiptDeposits(lines: readonly ReceiptLineDraft[]): ReceiptDeposit[] {
+  const out = new Map<LedgerId, Grosze>();
+  for (const l of lines) if (l.deposit) out.set(l.ledger, (out.get(l.ledger) ?? 0) + l.total);
+  return [...out].filter(([, amount]) => amount > 0).map(([ledger, amount]) => ({ ledger, amount }));
+}
+
+/**
+ * Whether quantity × unit price − discount disagrees with the line total by
+ * more than rounding, which usually means a misread digit.
+ */
+export function priceLooksWrong(line: Pick<ReceiptLineDraft, 'qty' | 'unitPrice' | 'discount' | 'total'>): boolean {
+  if (line.unitPrice === null) return false;
+  return Math.abs(Math.round(line.qty * line.unitPrice) - line.discount - line.total) > 2;
+}
+
+/** Marks a line as a deposit or back; a line leaving deposits goes to Other. */
+export function setDeposit(line: ReceiptLineDraft, deposit: boolean): ReceiptLineDraft {
+  return { ...line, deposit, categoryId: deposit ? '' : OTHER_ID.expense };
 }
 
 /**
@@ -161,6 +227,7 @@ export function moveLine(
   to: LedgerId,
   categories: readonly Category[],
 ): ReceiptLineDraft {
+  if (line.deposit) return { ...line, ledger: to };
   const keeps = categoriesOf(categories, to, 'expense').some((c) => c.id === line.categoryId && !c.archived);
   return { ...line, ledger: to, categoryId: keeps ? line.categoryId : OTHER_ID.expense };
 }
