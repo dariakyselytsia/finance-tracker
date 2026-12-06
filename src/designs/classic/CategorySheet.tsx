@@ -26,6 +26,11 @@ interface Props {
   who: Person;
   category: Category;
   categories: Category[];
+  /** A personal and a shared Category shown as one bar: the sheet switches between them. */
+  pair?: Category[];
+  onSwitch?: (c: Category) => void;
+  /** An Expense from a Receipt changes Category in its Receipt; this opens it. */
+  onOpenReceipt?: (receiptId: string) => void;
   onClose: () => void;
   onError: (message: string) => void;
 }
@@ -33,7 +38,17 @@ interface Props {
 type Load = { status: 'loading' } | { status: 'ready'; txs: Transaction[] } | { status: 'error'; message: string };
 
 /** All Transactions of one Category, across months, to pick some and move them elsewhere. */
-export function CategorySheet({ db, who, category, categories, onClose, onError }: Props) {
+export function CategorySheet({
+  db,
+  who,
+  category,
+  categories,
+  pair = [],
+  onSwitch,
+  onOpenReceipt,
+  onClose,
+  onError,
+}: Props) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choosing, setChoosing] = useState(false);
@@ -108,6 +123,23 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
             </button>
           </div>
 
+          {pair.length > 1 && onSwitch && (
+            <div className={styles.segmented} role="radiogroup" aria-label="Яка Категорія">
+              {pair.map((c) => (
+                <button
+                  key={c.ledger}
+                  type="button"
+                  role="radio"
+                  aria-checked={c.ledger === category.ledger && c.id === category.id}
+                  className={`${styles.segment} ${own.switch}`}
+                  onClick={() => onSwitch(c)}
+                >
+                  {c.ledger === 'shared' ? 'спільна' : 'особиста'}
+                </button>
+              ))}
+            </div>
+          )}
+
           {load.status === 'loading' && <p className={app.muted}>завантаження…</p>}
           {load.status === 'error' && <p className={styles.problem}>{load.message}</p>}
           {done && <p className={own.done}>{done}</p>}
@@ -122,28 +154,21 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
                 <span>
                   {txs.length} · {formatMoney(total)}
                 </span>
-                <button
-                  type="button"
-                  className={own.linkBtn}
-                  disabled={movable.length === 0}
-                  onClick={() => setSelected(allSelected ? new Set() : new Set(movable.map((t) => t.id)))}
-                >
-                  {allSelected ? 'зняти всі' : 'вибрати всі'}
-                </button>
+                {movable.length > 0 && (
+                  <button
+                    type="button"
+                    className={own.linkBtn}
+                    onClick={() => setSelected(allSelected ? new Set() : new Set(movable.map((t) => t.id)))}
+                  >
+                    {allSelected ? 'зняти всі' : 'вибрати всі'}
+                  </button>
+                )}
               </div>
 
               <ul className={own.list}>
-                {txs.map((t) => (
-                  <li key={t.id}>
-                    <label className={own.row}>
-                      <input
-                        type="checkbox"
-                        className={own.check}
-                        checked={selected.has(t.id)}
-                        disabled={t.receiptId !== null}
-                        title={t.receiptId !== null ? 'Витрату з Чека переносять у самому Чеку' : undefined}
-                        onChange={() => toggle(t.id)}
-                      />
+                {txs.map((t) => {
+                  const text = (
+                    <>
                       <span className={own.main}>
                         <span>
                           {category.ledger === 'shared' && `${PERSON_MARK[t.owner]} `}
@@ -156,24 +181,59 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
                         )}
                       </span>
                       <span className={own.amount}>{formatMoney(t.amount)}</span>
-                    </label>
-                  </li>
-                ))}
+                    </>
+                  );
+                  const receiptId = t.receiptId;
+                  return (
+                    <li key={t.id}>
+                      {receiptId === null ? (
+                        <label className={own.row}>
+                          <input
+                            type="checkbox"
+                            className={own.check}
+                            checked={selected.has(t.id)}
+                            onChange={() => toggle(t.id)}
+                          />
+                          {text}
+                        </label>
+                      ) : (
+                        // Its Category changes in the Receipt, line by line: no checkbox here.
+                        <div className={own.row}>
+                          {movable.length > 0 && <span className={own.checkSpace} aria-hidden="true" />}
+                          {text}
+                          {onOpenReceipt && (
+                            <button type="button" className={own.linkBtn} onClick={() => onOpenReceipt(receiptId)}>
+                              Чек →
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
 
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={`${app.buttonPrimary} ${styles.save}`}
-                  disabled={selected.size === 0}
-                  onClick={() => {
-                    setDone(null);
-                    setChoosing(true);
-                  }}
-                >
-                  {selected.size ? `Перенести (${selected.size})…` : 'Вибери, що перенести'}
-                </button>
-              </div>
+              {movable.length < txs.length && (
+                <p className={own.subtitle}>
+                  Витрати з Чека переносять у самому Чеку: відкрий його й зміни Категорію позицій.
+                </p>
+              )}
+
+              {movable.length > 0 && (
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={`${app.buttonPrimary} ${styles.save}`}
+                    disabled={selected.size === 0}
+                    onClick={() => {
+                      setDone(null);
+                      setChoosing(true);
+                    }}
+                  >
+                    {selected.size ? `Перенести (${selected.size})…` : 'Познач, що перенести'}
+                  </button>
+                </div>
+              )}
             </>
           )}
 
