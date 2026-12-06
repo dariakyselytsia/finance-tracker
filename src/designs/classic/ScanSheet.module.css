@@ -1,0 +1,237 @@
+/* The review has many lines; give it more room than the other sheets. */
+@media (min-width: 640px) {
+  .sheet {
+    max-width: 640px;
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.big {
+  min-height: 56px;
+  font-size: 15px;
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.thumb {
+  max-width: 160px;
+  max-height: 220px;
+  border-radius: 12px;
+  object-fit: cover;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.readingText {
+  margin: 0;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.photo summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 32px;
+}
+.photo img {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+  border-radius: 12px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* One Receipt line: tinted by the Ledger it goes to */
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.65);
+}
+.line[data-ledger='shared'] {
+  background: #efe8f4;
+  border-color: rgba(107, 90, 138, 0.3);
+}
+
+.lineTop,
+.lineMain,
+.lineBottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.raw {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ledgerBtn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.line[data-ledger='shared'] .ledgerBtn {
+  border-color: #6b5a8a;
+  color: #6b5a8a;
+}
+
+.remove {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.money {
+  width: 96px;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.meta {
+  flex: 0 1 auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.addLine {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* SUMA check: green when the lines add up, red otherwise */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fbe3e8;
+  color: #7a1f37;
+  font-size: 14px;
+}
+.check[data-ok='true'] {
+  background: #e3f3ea;
+  color: #2f7a55;
+}
+
+.sumaField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.diff {
+  font-weight: 600;
+}
+
+.preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ledgerTag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.ledgerTag[data-ledger-tag='shared'] {
+  background: #e9dfee;
+  color: #6b5a8a;
+}

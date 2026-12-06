@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import {
   initializeFirestore,
@@ -21,6 +21,7 @@ export const missingConfig = Object.entries(config)
   .map(([k]) => k);
 
 export interface FirebaseServices {
+  app: FirebaseApp;
   db: Firestore;
   auth: Auth;
 }
@@ -35,7 +36,7 @@ function init(): FirebaseServices | null {
   });
   const auth = getAuth(app);
   auth.languageCode = 'uk';
-  return { db, auth };
+  return { app, db, auth };
 }
 
 export const firebase = init();

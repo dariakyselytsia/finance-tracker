@@ -59,7 +59,9 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
 
   const txs = load.status === 'ready' ? load.txs : [];
   const total = txs.reduce((sum, t) => sum + t.amount, 0);
-  const allSelected = txs.length > 0 && selected.size === txs.length;
+  // Expenses from a Receipt move with their Receipt lines, not here.
+  const movable = txs.filter((t) => t.receiptId === null);
+  const allSelected = movable.length > 0 && selected.size === movable.length;
 
   function toggle(id: string) {
     setDone(null);
@@ -123,7 +125,8 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
                 <button
                   type="button"
                   className={own.linkBtn}
-                  onClick={() => setSelected(allSelected ? new Set() : new Set(txs.map((t) => t.id)))}
+                  disabled={movable.length === 0}
+                  onClick={() => setSelected(allSelected ? new Set() : new Set(movable.map((t) => t.id)))}
                 >
                   {allSelected ? 'зняти всі' : 'вибрати всі'}
                 </button>
@@ -137,6 +140,8 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
                         type="checkbox"
                         className={own.check}
                         checked={selected.has(t.id)}
+                        disabled={t.receiptId !== null}
+                        title={t.receiptId !== null ? 'Витрату з Чека переносять у самому Чеку' : undefined}
                         onChange={() => toggle(t.id)}
                       />
                       <span className={own.main}>
@@ -144,7 +149,11 @@ export function CategorySheet({ db, who, category, categories, onClose, onError 
                           {category.ledger === 'shared' && `${PERSON_MARK[t.owner]} `}
                           {dateLabel(t.date)}
                         </span>
-                        {t.note && <span className={own.note}>{t.note}</span>}
+                        {(t.note || t.receiptId) && (
+                          <span className={own.note}>
+                            {t.receiptId ? `з Чека${t.note ? ` · ${t.note}` : ''}` : t.note}
+                          </span>
+                        )}
                       </span>
                       <span className={own.amount}>{formatMoney(t.amount)}</span>
                     </label>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { signOutUser } from '../../auth/useSession';
@@ -14,7 +15,17 @@ type Screen = 'ledger' | 'categories';
 const SCREENS: readonly Screen[] = ['ledger', 'categories'];
 const SCREEN_LABELS: Record<Screen, string> = { ledger: 'Журнал', categories: 'Категорії' };
 
-export function MemberApp({ db, user, who }: { db: Firestore; user: User; who: Person }) {
+export function MemberApp({
+  firebaseApp,
+  db,
+  user,
+  who,
+}: {
+  firebaseApp: FirebaseApp;
+  db: Firestore;
+  user: User;
+  who: Person;
+}) {
   const [screen, setScreen] = useStoredChoice<Screen>('finance:screen', SCREENS, 'ledger');
   const categories = useCategories(db, who);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -64,7 +75,7 @@ export function MemberApp({ db, user, who }: { db: Firestore; user: User; who: P
       ) : screen === 'categories' ? (
         <CategoriesScreen db={db} who={who} categories={categories.categories} />
       ) : (
-        <LedgerScreen db={db} who={who} categories={categories.categories} />
+        <LedgerScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
       )}
     </>
   );

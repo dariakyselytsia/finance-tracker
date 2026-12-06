@@ -27,6 +27,9 @@ const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', i
 export function TransactionSheet({ who, categories, transaction, startShared, onSave, onDelete, onClose }: Props) {
   // The other person may edit a Shared expense, but not its kind, its sharing or its existence.
   const isOwner = !transaction || transaction.owner === who;
+  // An Expense from a Receipt changes through its Receipt; here only the note.
+  const fromReceipt = transaction?.receiptId != null;
+  const locked = fromReceipt;
 
   const [kind, setKind] = useState<CategoryKind>(transaction?.kind ?? 'expense');
   const [shared, setShared] = useState(transaction?.shared ?? startShared);
@@ -95,7 +98,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
       >
         <form onSubmit={submit} className={styles.form} noValidate>
           <div className={styles.head}>
-            {isOwner ? (
+            {isOwner && !locked ? (
               <div className={styles.segmented} role="radiogroup" aria-label="Тип">
                 {(['expense', 'income'] as const).map((k) => (
                   <button
@@ -112,8 +115,13 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
               </div>
             ) : (
               <p className={styles.payer}>
-                Спільна витрата · {transaction && PERSON_MARK[transaction.owner]}{' '}
-                {transaction?.owner === 'her' ? 'платила' : 'платив'}
+                {fromReceipt ? 'Витрата з Чека' : 'Спільна витрата'}
+                {transaction?.shared && (
+                  <>
+                    {' · '}
+                    {PERSON_MARK[transaction.owner]} {transaction.owner === 'her' ? 'платила' : 'платив'}
+                  </>
+                )}
               </p>
             )}
             <button type="button" className={styles.close} aria-label="Закрити" onClick={onClose}>
@@ -121,7 +129,13 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
             </button>
           </div>
 
-          {isOwner && kind === 'expense' && (
+          {locked && (
+            <p className={styles.locked}>
+              Суму, Категорію й дату цієї витрати змінюють у самому Чеку. Тут можна змінити лише опис.
+            </p>
+          )}
+
+          {isOwner && !locked && kind === 'expense' && (
             <button
               type="button"
               className={styles.toggle}
@@ -151,6 +165,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
                 autoComplete="off"
                 placeholder="0"
                 autoFocus={!transaction}
+                readOnly={locked}
                 aria-invalid={tried && Boolean(problems.amount)}
                 onChange={(e) => setAmount(e.target.value)}
               />
@@ -169,6 +184,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
                   role="radio"
                   aria-checked={categoryId === c.id}
                   className={styles.chip}
+                  disabled={locked && categoryId !== c.id}
                   onClick={() => setCategoryId(c.id)}
                 >
                   {c.name}
@@ -185,6 +201,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
                 type="date"
                 className={styles.input}
                 value={date}
+                readOnly={locked}
                 aria-invalid={tried && Boolean(problems.date)}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -202,7 +219,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
           </div>
 
           <div className={styles.actions}>
-            {transaction && isOwner && (
+            {transaction && isOwner && !locked && (
               <button
                 type="button"
                 className={`${app.button} ${styles.delete}`}

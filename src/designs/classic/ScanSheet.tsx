@@ -1,0 +1,454 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FirebaseApp } from 'firebase/app';
+import type { Firestore } from 'firebase/firestore';
+import { categoriesOf, OTHER_ID, type Category } from '../../data/categories';
+import { isIsoDate } from '../../data/dates';
+import { prepareImage, type PreparedImage } from '../../data/image';
+import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import {
+  comparablePrice,
+  linesTotal,
+  moveLine,
+  newLineKey,
+  receiptExpenses,
+  STORE_MAX,
+  type ReceiptDraft,
+  type ReceiptLineDraft,
+} from '../../data/receipts';
+import { saveReceipt } from '../../data/receiptStore';
+import type { LedgerId, Person } from '../../data/types';
+import { useModal } from '../../hooks/useModal';
+import { useOnline } from '../../hooks/useOnline';
+import app from './App.module.css';
+import styles from './Sheet.module.css';
+import own from './ScanSheet.module.css';
+
+interface Props {
+  firebaseApp: FirebaseApp;
+  db: Firestore;
+  who: Person;
+  categories: Category[];
+  /** The Ledger the Receipt goes to by default. */
+  startLedger: LedgerId;
+  onSaved: (date: string) => void;
+  onClose: () => void;
+  onError: (message: string) => void;
+}
+
+type Step =
+  | { name: 'pick' }
+  | { name: 'reading'; image: PreparedImage }
+  | { name: 'failed'; image: PreparedImage | null; message: string }
+  | { name: 'review'; image: PreparedImage; draft: ReceiptDraft };
+
+const UNIT_LABEL = { pcs: 'шт', kg: 'кг', l: 'л', g: 'г', ml: 'мл' } as const;
+
+function errorMessage(err: unknown): string {
+  const text = err instanceof Error ? err.message : String(err);
+  if (/quota|429|RESOURCE_EXHAUSTED/i.test(text)) {
+    return 'Безкоштовний ліміт Gemini на зараз вичерпано. Спробуй трохи пізніше.';
+  }
+  if (/network|fetch|offline/i.test(text)) return 'Немає зв’язку з Gemini. Перевір інтернет.';
+  return `Не вдалося прочитати чек: ${text}`;
+}
+
+/** Scan a Receipt, review what Gemini read, then save it as Expenses. */
+export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSaved, onClose, onError }: Props) {
+  const [ledger, setLedger] = useState<LedgerId>(startLedger);
+  const [step, setStep] = useState<Step>({ name: 'pick' });
+  const online = useOnline();
+  const fileInput = useRef<HTMLInputElement>(null);
+  useModal(onClose);
+
+  // Free the photo preview when the sheet closes or the photo changes.
+  const previewUrl = step.name === 'pick' ? null : step.image?.previewUrl;
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  async function read(image: PreparedImage) {
+    setStep({ name: 'reading', image });
+    try {
+      const { scanReceipt } = await import('../../data/receiptScan');
+      const draft = await scanReceipt(firebaseApp, image, ledger, categories);
+      setStep({ name: 'review', image, draft });
+    } catch (err) {
+      setStep({ name: 'failed', image, message: errorMessage(err) });
+    }
+  }
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    try {
+      await read(await prepareImage(file));
+    } catch (err) {
+      setStep({ name: 'failed', image: null, message: `Не вдалося відкрити фото: ${err instanceof Error ? err.message : String(err)}` });
+    }
+  }
+
+  function save(draft: ReceiptDraft) {
+    saveReceipt(db, who, draft).catch((err: unknown) =>
+      onError(`Не вдалося зберегти Чек: ${err instanceof Error ? err.message : String(err)}`),
+    );
+    onSaved(draft.date);
+  }
+
+  return (
+    <div className={styles.backdrop} onClick={onClose}>
+      <div
+        className={`${app.card} ${styles.sheet} ${own.sheet}`}
+        data-ledger={ledger}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Скан Чека"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className={styles.form}>
+          <div className={styles.head}>
+            <h2 className={own.title}>Скан Чека</h2>
+            <button type="button" className={styles.close} aria-label="Закрити" onClick={onClose}>
+              ×
+            </button>
+          </div>
+
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              void onFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+
+          {step.name === 'pick' && (
+            <>
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.label}>Куди записати</legend>
+                <div className={styles.segmented} role="radiogroup" aria-label="Журнал">
+                  {([who, 'shared'] as const).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      role="radio"
+                      aria-checked={ledger === l}
+                      className={styles.segment}
+                      onClick={() => setLedger(l)}
+                    >
+                      {l === 'shared' ? 'Спільний' : 'Мій'}
+                    </button>
+                  ))}
+                </div>
+                <p className={own.hint}>Окремі позиції потім можна перенести в інший Журнал.</p>
+              </fieldset>
+
+              {online ? (
+                <button
+                  type="button"
+                  className={`${app.buttonPrimary} ${own.big}`}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  📷 Сфотографувати або обрати фото
+                </button>
+              ) : (
+                <p className={styles.problem}>Без інтернету скан недоступний: чек читає Gemini онлайн.</p>
+              )}
+            </>
+          )}
+
+          {step.name === 'reading' && (
+            <div className={own.reading}>
+              <img src={step.image.previewUrl} alt="" className={own.thumb} />
+              <p className={own.readingText}>Читаю чек…</p>
+            </div>
+          )}
+
+          {step.name === 'failed' && (
+            <>
+              <p className={styles.problem}>{step.message}</p>
+              <div className={styles.actions}>
+                <button type="button" className={app.button} onClick={() => fileInput.current?.click()}>
+                  Інше фото
+                </button>
+                {step.image && (
+                  <button
+                    type="button"
+                    className={`${app.buttonPrimary} ${styles.save}`}
+                    onClick={() => step.image && void read(step.image)}
+                  >
+                    Спробувати ще раз
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          {step.name === 'review' && (
+            <Review
+              who={who}
+              categories={categories}
+              image={step.image}
+              initial={step.draft}
+              onSave={save}
+              onRetake={() => fileInput.current?.click()}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ReviewProps {
+  who: Person;
+  categories: Category[];
+  image: PreparedImage;
+  initial: ReceiptDraft;
+  onSave: (draft: ReceiptDraft) => void;
+  onRetake: () => void;
+}
+
+function Review({ who, categories, image, initial, onSave, onRetake }: ReviewProps) {
+  const [draft, setDraft] = useState(initial);
+  const [totalText, setTotalText] = useState(amountInputValue(initial.total || 0));
+  const [badLines, setBadLines] = useState<ReadonlySet<string>>(new Set());
+
+  const sum = linesTotal(draft.lines);
+  const receiptTotal = parseAmount(totalText);
+  const diff = receiptTotal === null ? null : receiptTotal - sum;
+  const expenses = receiptExpenses(draft.lines);
+  const nameOf = (l: LedgerId, id: string) => categories.find((c) => c.ledger === l && c.id === id)?.name ?? '?';
+  const canSave =
+    expenses.length > 0 && badLines.size === 0 && isIsoDate(draft.date) && receiptTotal !== null;
+
+  const setLine = (key: string, change: (l: ReceiptLineDraft) => ReceiptLineDraft) =>
+    setDraft((d) => ({ ...d, lines: d.lines.map((l) => (l.key === key ? change(l) : l)) }));
+
+  const markBad = (key: string, bad: boolean) =>
+    setBadLines((s) => {
+      const next = new Set(s);
+      if (bad) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  return (
+    <>
+      <details className={own.photo}>
+        <summary>Фото чека</summary>
+        <img src={image.previewUrl} alt="Фото чека" />
+      </details>
+
+      <div className={styles.row}>
+        <label className={`${styles.field} ${styles.grow}`}>
+          <span className={styles.label}>Магазин</span>
+          <input
+            className={styles.input}
+            value={draft.store}
+            maxLength={STORE_MAX}
+            onChange={(e) => setDraft({ ...draft, store: e.target.value })}
+          />
+        </label>
+        <label className={styles.field}>
+          <span className={styles.label}>Дата</span>
+          <input
+            type="date"
+            className={styles.input}
+            value={draft.date}
+            onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+          />
+        </label>
+      </div>
+
+      <div className={own.lines}>
+        <span className={styles.label}>Позиції ({draft.lines.length})</span>
+        {draft.lines.map((l) => (
+          <LineEditor
+            key={l.key}
+            who={who}
+            line={l}
+            categories={categories}
+            onChange={(change) => setLine(l.key, change)}
+            onValid={(ok) => markBad(l.key, !ok)}
+            onRemove={() => {
+              markBad(l.key, false);
+              setDraft((d) => ({ ...d, lines: d.lines.filter((x) => x.key !== l.key) }));
+            }}
+          />
+        ))}
+        <button
+          type="button"
+          className={own.addLine}
+          onClick={() =>
+            setDraft((d) => ({
+              ...d,
+              lines: [
+                ...d.lines,
+                {
+                  key: newLineKey(),
+                  rawName: '',
+                  nameUk: '',
+                  namePl: '',
+                  qty: 1,
+                  qtyUnit: 'pcs',
+                  packAmount: null,
+                  packUnit: null,
+                  total: 0,
+                  ledger: d.lines[0]?.ledger ?? who,
+                  categoryId: OTHER_ID.expense,
+                },
+              ],
+            }))
+          }
+        >
+          + позиція
+        </button>
+      </div>
+
+      <div className={own.check} data-ok={diff === 0}>
+        <label className={own.sumaField}>
+          <span>SUMA на чеку</span>
+          <span className={own.inline}>
+            <input
+              className={`${styles.input} ${own.money}`}
+              value={totalText}
+              inputMode="decimal"
+              onChange={(e) => setTotalText(e.target.value)}
+            />
+            zł
+          </span>
+        </label>
+        <span>Позиції разом: {formatMoney(sum)}</span>
+        {diff !== null && diff !== 0 && (
+          <span className={own.diff}>
+            Різниця {diff > 0 ? '+' : '−'}
+            {formatMoney(Math.abs(diff))}: перевір позиції або знижки
+          </span>
+        )}
+        {diff === 0 && <span>✓ сходиться</span>}
+      </div>
+
+      {expenses.length > 0 && (
+        <div className={own.preview}>
+          <span className={styles.label}>Буде записано</span>
+          <ul>
+            {expenses.map((e) => (
+              <li key={`${e.ledger}/${e.categoryId}`}>
+                <span>
+                  {nameOf(e.ledger, e.categoryId)}
+                  <span className={own.ledgerTag} data-ledger-tag={e.ledger === 'shared' ? 'shared' : 'mine'}>
+                    {e.ledger === 'shared' ? 'спільний' : 'мій'}
+                  </span>
+                </span>
+                <span className={own.money}>{formatMoney(e.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className={styles.actions}>
+        <button type="button" className={app.button} onClick={onRetake}>
+          Інше фото
+        </button>
+        <button
+          type="button"
+          className={`${app.buttonPrimary} ${styles.save}`}
+          disabled={!canSave}
+          onClick={() => receiptTotal !== null && onSave({ ...draft, total: receiptTotal })}
+        >
+          Зберегти
+        </button>
+      </div>
+    </>
+  );
+}
+
+interface LineProps {
+  who: Person;
+  line: ReceiptLineDraft;
+  categories: Category[];
+  onChange: (change: (l: ReceiptLineDraft) => ReceiptLineDraft) => void;
+  onValid: (ok: boolean) => void;
+  onRemove: () => void;
+}
+
+function LineEditor({ who, line, categories, onChange, onValid, onRemove }: LineProps) {
+  const [totalText, setTotalText] = useState(line.total ? amountInputValue(line.total) : '');
+  const choices = categoriesOf(categories, line.ledger, 'expense').filter((c) => !c.archived);
+  const cmp = comparablePrice(line);
+  const qtyText =
+    line.qtyUnit === 'pcs'
+      ? `${line.qty} ${UNIT_LABEL.pcs}${line.packAmount && line.packUnit ? ` × ${line.packAmount} ${UNIT_LABEL[line.packUnit]}` : ''}`
+      : `${line.qty} ${UNIT_LABEL[line.qtyUnit]}`;
+
+  return (
+    <div className={own.line} data-ledger={line.ledger}>
+      <div className={own.lineTop}>
+        <span className={own.raw}>{line.rawName || 'нова позиція'}</span>
+        <button
+          type="button"
+          className={own.ledgerBtn}
+          title="Перенести в інший Журнал"
+          onClick={() => onChange((l) => moveLine(l, l.ledger === 'shared' ? who : 'shared', categories))}
+        >
+          {line.ledger === 'shared' ? 'спільний' : 'мій'} ⇄
+        </button>
+        <button type="button" className={own.remove} aria-label="Прибрати позицію" onClick={onRemove}>
+          ×
+        </button>
+      </div>
+      <div className={own.lineMain}>
+        <input
+          className={`${styles.input} ${own.name}`}
+          value={line.nameUk}
+          placeholder="назва"
+          aria-label="Назва"
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange((l) => ({ ...l, nameUk: v }));
+          }}
+        />
+        <span className={own.inline}>
+          <input
+            className={`${styles.input} ${own.money}`}
+            value={totalText}
+            inputMode="decimal"
+            aria-label="Сума"
+            aria-invalid={parseAmount(totalText) === null}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTotalText(v);
+              const g = parseAmount(v);
+              onValid(g !== null);
+              if (g !== null) onChange((l) => ({ ...l, total: g }));
+            }}
+          />
+          zł
+        </span>
+      </div>
+      <div className={own.lineBottom}>
+        <select
+          className={`${styles.input} ${own.select}`}
+          value={line.categoryId}
+          aria-label="Категорія"
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange((l) => ({ ...l, categoryId: v }));
+          }}
+        >
+          {choices.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <span className={own.meta}>
+          {qtyText}
+          {cmp && cmp.unit !== 'pcs' && ` · ${formatMoney(cmp.price)}/${UNIT_LABEL[cmp.unit]}`}
+        </span>
+      </div>
+    </div>
+  );
+}

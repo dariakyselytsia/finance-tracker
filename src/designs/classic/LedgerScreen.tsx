@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { addMonths, dayLabel, monthLabel, monthOf, today, type Month } from '../../data/dates';
@@ -18,11 +19,13 @@ import { useMonthTransactions } from '../../hooks/useMonthTransactions';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
+import { ScanSheet } from './ScanSheet';
 import { TransactionSheet } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
 
 interface Props {
+  firebaseApp: FirebaseApp;
   db: Firestore;
   who: Person;
   categories: Category[];
@@ -33,12 +36,14 @@ type Editing = { tx: Transaction | null } | null;
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
 
 /** One Ledger, one month at a time: your own or the shared one. */
-export function LedgerScreen({ db, who, categories }: Props) {
+export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
   const [ledger, setLedger] = useStoredChoice<LedgerId>('finance:ledger', [who, 'shared'], who);
   const [month, setMonth] = useState<Month>(() => monthOf(today()));
   const [hideShared, setHideShared] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const closeScan = useCallback(() => setScanning(false), []);
   const [openCat, setOpenCat] = useState<{ ledger: LedgerId; id: string } | null>(null);
   const state = useMonthTransactions(db, ledger, month);
   const openCategory = openCat && categories.find((c) => c.ledger === openCat.ledger && c.id === openCat.id);
@@ -227,14 +232,35 @@ export function LedgerScreen({ db, who, categories }: Props) {
         </div>
       )}
 
-      <button
-        type="button"
-        className={styles.fab}
-        aria-label={isShared ? 'Додати Спільну витрату' : 'Додати Транзакцію'}
-        onClick={() => setEditing({ tx: null })}
-      >
-        +
-      </button>
+      <div className={styles.fabs}>
+        <button type="button" className={styles.fabSmall} aria-label="Сканувати Чек" onClick={() => setScanning(true)}>
+          📷
+        </button>
+        <button
+          type="button"
+          className={styles.fab}
+          aria-label={isShared ? 'Додати Спільну витрату' : 'Додати Транзакцію'}
+          onClick={() => setEditing({ tx: null })}
+        >
+          +
+        </button>
+      </div>
+
+      {scanning && (
+        <ScanSheet
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          categories={categories}
+          startLedger={ledger}
+          onSaved={(date) => {
+            setScanning(false);
+            setMonth(monthOf(date));
+          }}
+          onClose={closeScan}
+          onError={setError}
+        />
+      )}
 
       {editing && (
         <TransactionSheet

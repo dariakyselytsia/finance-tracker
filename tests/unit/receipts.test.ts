@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import type { Category } from '../../src/data/categories';
+import {
+  comparablePrice,
+  draftFromModel,
+  linesTotal,
+  moveLine,
+  receiptExpenses,
+  type ReceiptLineDraft,
+} from '../../src/data/receipts';
+
+const cat = (ledger: Category['ledger'], id: string, over: Partial<Category> = {}): Category => ({
+  id,
+  ledger,
+  name: id,
+  kind: 'expense',
+  archived: false,
+  isOther: id.startsWith('other-'),
+  order: 1,
+  ...over,
+});
+
+const categories: Category[] = [
+  cat('her', 'groceries'),
+  cat('her', 'beauty'),
+  cat('her', 'old', { archived: true }),
+  cat('her', 'other-expense'),
+  cat('shared', 'groceries'),
+  cat('shared', 'household'),
+  cat('shared', 'other-expense'),
+];
+
+const line = (over: Partial<ReceiptLineDraft>): ReceiptLineDraft => ({
+  key: 'k',
+  rawName: 'X',
+  nameUk: 'x',
+  namePl: 'x',
+  qty: 1,
+  qtyUnit: 'pcs',
+  packAmount: null,
+  packUnit: null,
+  total: 1000,
+  ledger: 'her',
+  categoryId: 'groceries',
+  ...over,
+});
+
+describe('draftFromModel', () => {
+  it('converts złoty to grosze and keeps known Categories', () => {
+    const d = draftFromModel(
+      {
+        store: ' Biedronka ',
+        date: '2026-12-06',
+        total: 12.49,
+        lines: [
+          { rawName: 'MLEKO LAC 3,2% 1L', nameUk: 'Молоко', namePl: 'Mleko', qty: 2, qtyUnit: 'pcs', packAmount: 1, packUnit: 'l', total: 7.98, categoryId: 'groceries' },
+        ],
+      },
+      'her',
+      categories,
+    );
+    expect(d.store).toBe('Biedronka');
+    expect(d.total).toBe(1249);
+    expect(d.lines[0]).toMatchObject({ nameUk: 'молоко', namePl: 'mleko', qty: 2, packAmount: 1, packUnit: 'l', total: 798, categoryId: 'groceries', ledger: 'her' });
+  });
+
+  it('sends unknown, archived or other-Ledger Categories to Other', () => {
+    const d = draftFromModel(
+      { lines: [{ categoryId: 'nope' }, { categoryId: 'old' }, { categoryId: 'household' }] },
+      'her',
+      categories,
+    );
+    expect(d.lines.map((l) => l.categoryId)).toEqual(['other-expense', 'other-expense', 'other-expense']);
+  });
+
+  it('defaults bad dates to today and bad numbers to safe values', () => {
+    const d = draftFromModel({ date: '31.12.2026', total: 'abc', lines: [{ qty: -2, total: -5, qtyUnit: 'box' }] }, 'her', categories);
+    expect(d.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(d.total).toBe(0);
+    expect(d.lines[0]).toMatchObject({ qty: 1, total: 0, qtyUnit: 'pcs', packAmount: null, packUnit: null });
+  });
+
+  it('drops a pack size on weighed goods', () => {
+    const d = draftFromModel({ lines: [{ qty: 0.734, qtyUnit: 'kg', packAmount: 1, packUnit: 'kg', total: 4.39 }] }, 'her', categories);
+    expect(d.lines[0]).toMatchObject({ qtyUnit: 'kg', packAmount: null, packUnit: null });
+  });
+});
+
+describe('comparablePrice', () => {
+  it('compares packs per litre', () => {
+    expect(comparablePrice(line({ qty: 2, packAmount: 1, packUnit: 'l', total: 798 }))).toEqual({ price: 399, unit: 'l' });
+    expect(comparablePrice(line({ qty: 1, packAmount: 500, packUnit: 'ml', total: 250 }))).toEqual({ price: 500, unit: 'l' });
+  });
+
+  it('compares grams per kilogram', () => {
+    expect(comparablePrice(line({ qty: 1, packAmount: 200, packUnit: 'g', total: 599 }))).toEqual({ price: 2995, unit: 'kg' });
+  });
+
+  it('uses the weight of weighed goods', () => {
+    expect(comparablePrice(line({ qty: 0.5, qtyUnit: 'kg', total: 300 }))).toEqual({ price: 600, unit: 'kg' });
+  });
+
+  it('counts pieces in a pack, or the pieces bought', () => {
+    expect(comparablePrice(line({ qty: 1, packAmount: 10, packUnit: 'pcs', total: 1290 }))).toEqual({ price: 129, unit: 'pcs' });
+    expect(comparablePrice(line({ qty: 3, total: 600 }))).toEqual({ price: 200, unit: 'pcs' });
+  });
+});
+
+describe('receiptExpenses', () => {
+  it('makes one Expense per Ledger + Category, dropping empty ones', () => {
+    const lines = [
+      line({ total: 8000 }),
+      line({ total: 500 }),
+      line({ categoryId: 'beauty', total: 3000 }),
+      line({ ledger: 'shared', categoryId: 'groceries', total: 1200 }),
+      line({ categoryId: 'other-expense', total: 0 }),
+    ];
+    expect(receiptExpenses(lines)).toEqual([
+      { ledger: 'her', categoryId: 'groceries', amount: 8500 },
+      { ledger: 'her', categoryId: 'beauty', amount: 3000 },
+      { ledger: 'shared', categoryId: 'groceries', amount: 1200 },
+    ]);
+    expect(linesTotal(lines)).toBe(12700);
+  });
+});
+
+describe('moveLine', () => {
+  it('keeps a Category the other Ledger also has', () => {
+    expect(moveLine(line({ categoryId: 'groceries' }), 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: 'groceries' });
+  });
+
+  it('falls back to Other otherwise', () => {
+    expect(moveLine(line({ categoryId: 'beauty' }), 'shared', categories)).toMatchObject({ ledger: 'shared', categoryId: 'other-expense' });
+  });
+});

@@ -1,0 +1,151 @@
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import { HER, HIS, STRANGER, as, resetRulesEnv, seed, setupRulesEnv, teardownRulesEnv } from './env';
+
+const category = { name: 'X', kind: 'expense', archived: false, isOther: false, order: 1 };
+const created = Timestamp.fromDate(new Date('2026-12-01T10:00:00Z'));
+
+const receipt = (over: Record<string, unknown> = {}) => ({
+  owner: 'her',
+  store: 'Biedronka',
+  date: '2026-12-06',
+  total: 2000,
+  hasShared: true,
+  createdAt: serverTimestamp(),
+  ...over,
+});
+
+const line = (over: Record<string, unknown> = {}) => ({
+  owner: 'her',
+  shared: false,
+  rawName: 'MLEKO 1L',
+  nameUk: 'молоко',
+  namePl: 'mleko',
+  qty: 1,
+  qtyUnit: 'pcs',
+  packAmount: 1,
+  packUnit: 'l',
+  total: 1000,
+  categoryId: 'groceries',
+  comparablePrice: 1000,
+  comparableUnit: 'l',
+  ...over,
+});
+
+const expense = (over: Record<string, unknown> = {}) => ({
+  owner: 'her',
+  kind: 'expense',
+  amount: 1000,
+  date: '2026-12-06',
+  categoryId: 'groceries',
+  shared: false,
+  note: 'Biedronka',
+  receiptId: 'r1',
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...over,
+});
+
+/** Saves a Receipt the way the app does: Receipt, lines and Expenses in one batch. */
+function saveReceipt(db: Firestore, id: string, over: { receipt?: Record<string, unknown>; txReceiptId?: string } = {}) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, `receipts/${id}`), receipt(over.receipt));
+  batch.set(doc(db, `receipts/${id}/lines/l1`), line());
+  batch.set(doc(db, `receipts/${id}/lines/l2`), line({ shared: true }));
+  batch.set(doc(db, `transactions/${id}-a`), expense({ receiptId: over.txReceiptId ?? id }));
+  batch.set(doc(db, `transactions/${id}-b`), expense({ receiptId: over.txReceiptId ?? id, shared: true }));
+  return batch.commit();
+}
+
+beforeAll(setupRulesEnv);
+afterAll(teardownRulesEnv);
+beforeEach(async () => {
+  await resetRulesEnv();
+  await seed({
+    [`members/${HER}`]: { who: 'her' },
+    [`members/${HIS}`]: { who: 'his' },
+    'ledgers/her/categories/groceries': category,
+    'ledgers/his/categories/groceries': category,
+    'ledgers/shared/categories/groceries': category,
+    // A saved Receipt of hers with one personal and one shared line and Expense.
+    'receipts/saved': { ...receipt(), createdAt: created },
+    'receipts/saved/lines/personal': line(),
+    'receipts/saved/lines/shared': line({ shared: true }),
+    'receipts/private': { ...receipt({ hasShared: false }), createdAt: created },
+    'transactions/saved-personal': { ...expense({ receiptId: 'saved' }), createdAt: created, updatedAt: created },
+    'transactions/saved-shared': {
+      ...expense({ receiptId: 'saved', shared: true }),
+      createdAt: created,
+      updatedAt: created,
+    },
+  });
+});
+
+describe('saving a Receipt', () => {
+  it('writes the Receipt, its lines and its Expenses in one batch', async () => {
+    await assertSucceeds(saveReceipt(as(HER), 'r1'));
+  });
+
+  it("can't attach Expenses to someone else's or a missing Receipt", async () => {
+    await assertFails(saveReceipt(as(HER), 'r2', { txReceiptId: 'nope' }));
+    await assertFails(saveReceipt(as(HIS), 'r3', { receipt: { owner: 'her' } }));
+  });
+
+  it('rejects a Receipt with bad fields', async () => {
+    await assertFails(saveReceipt(as(HER), 'r4', { receipt: { total: 12.5 } }));
+    await assertFails(saveReceipt(as(HER), 'r5', { receipt: { photo: 'x' } }));
+  });
+
+  it('is denied to strangers', async () => {
+    await assertFails(saveReceipt(as(STRANGER), 'r6'));
+  });
+});
+
+describe('seeing a Receipt', () => {
+  it('shows the other person a Receipt with Shared expenses, and only its shared lines', async () => {
+    await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved')));
+    await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved/lines/shared')));
+    await assertFails(getDoc(doc(as(HIS), 'receipts/saved/lines/personal')));
+    await assertSucceeds(
+      getDocs(query(collection(as(HIS), 'receipts/saved/lines'), where('shared', '==', true))),
+    );
+    await assertFails(getDocs(collection(as(HIS), 'receipts/saved/lines')));
+  });
+
+  it('hides a Receipt without Shared expenses', async () => {
+    await assertFails(getDoc(doc(as(HIS), 'receipts/private')));
+  });
+});
+
+describe('Expenses from a Receipt', () => {
+  const bump = { updatedAt: serverTimestamp() };
+
+  it('take only note edits directly, from the owner or, if shared, the other person', async () => {
+    await assertSucceeds(updateDoc(doc(as(HER), 'transactions/saved-personal'), { note: 'молоко', ...bump }));
+    await assertSucceeds(updateDoc(doc(as(HIS), 'transactions/saved-shared'), { note: 'ок', ...bump }));
+  });
+
+  it("can't change amount or Category directly, even for the owner", async () => {
+    await assertFails(updateDoc(doc(as(HER), 'transactions/saved-personal'), { amount: 1, ...bump }));
+    await assertFails(updateDoc(doc(as(HIS), 'transactions/saved-shared'), { amount: 1, ...bump }));
+  });
+
+  it("can't gain or lose a receiptId", async () => {
+    await assertFails(
+      updateDoc(doc(as(HER), 'transactions/saved-personal'), { receiptId: 'private', ...bump }),
+    );
+  });
+});

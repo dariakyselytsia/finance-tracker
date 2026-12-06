@@ -31,6 +31,7 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
     categoryId: String(v.categoryId),
     shared: Boolean(v.shared),
     note: String(v.note ?? ''),
+    receiptId: typeof v.receiptId === 'string' ? v.receiptId : null,
     pending: d.metadata.hasPendingWrites,
     createdMs: v.createdAt?.toMillis?.() ?? 0,
   };

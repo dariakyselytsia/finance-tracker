@@ -52,7 +52,7 @@ function SessionView({ session }: { session: Session }) {
         </Card>
       );
     case 'member':
-      return firebase && <MemberApp db={firebase.db} user={session.user} who={session.who} />;
+      return firebase && <MemberApp firebaseApp={firebase.app} db={firebase.db} user={session.user} who={session.who} />;
     case 'error':
       return (
         <Card ledger="her" title="Щось пішло не так">
