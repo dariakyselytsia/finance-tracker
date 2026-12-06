@@ -1,0 +1,319 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { Firestore } from 'firebase/firestore';
+import { dateLabel, isIsoDate, today } from '../../data/dates';
+import {
+  createDebt,
+  debtBalance,
+  deleteDebt,
+  other,
+  setRepaid,
+  subscribeDebts,
+  updateDebt,
+  type Debt,
+  type DebtDraft,
+} from '../../data/debts';
+import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import { NOTE_MAX } from '../../data/transactions';
+import type { Person } from '../../data/types';
+import { useModal } from '../../hooks/useModal';
+import app from './App.module.css';
+import ledger from './Ledger.module.css';
+import { PERSON_MARK } from './people';
+import sheet from './Sheet.module.css';
+import styles from './Debts.module.css';
+
+/** "✧ винен ♡" / "♡ винна ✧" */
+const owes = (debtor: Person, creditor: Person) =>
+  `${PERSON_MARK[debtor]} ${debtor === 'her' ? 'винна' : 'винен'} ${PERSON_MARK[creditor]}`;
+
+type Load = { status: 'loading' } | { status: 'ready'; debts: Debt[] } | { status: 'error'; message: string };
+
+/** Debts between the two of us: the balance, open ones, and repaid ones. */
+export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [editing, setEditing] = useState<{ debt: Debt | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const close = useCallback(() => setEditing(null), []);
+
+  useEffect(
+    () =>
+      subscribeDebts(
+        db,
+        (debts) => setLoad({ status: 'ready', debts }),
+        (err) => setLoad({ status: 'error', message: err.message }),
+      ),
+    [db],
+  );
+
+  const write = (p: Promise<unknown>) =>
+    p.catch((err: unknown) => setError(`Не вдалося зберегти: ${err instanceof Error ? err.message : String(err)}`));
+
+  const debts = load.status === 'ready' ? load.debts : [];
+  const open = debts.filter((d) => d.status === 'open');
+  const repaid = debts.filter((d) => d.status === 'repaid');
+  const balance = debtBalance(debts);
+
+  return (
+    <div className={ledger.screen} data-ledger="shared">
+      {error && (
+        <div className={ledger.error} role="alert">
+          <span>{error}</span>
+          <button type="button" className={ledger.dismiss} aria-label="Закрити" onClick={() => setError(null)}>
+            ×
+          </button>
+        </div>
+      )}
+
+      {load.status === 'error' ? (
+        <section className={app.card} data-ledger="shared">
+          <h2 className={app.cardTitle}>Не вдалося завантажити Борги</h2>
+          <p className={app.cardText}>{load.message}</p>
+        </section>
+      ) : load.status === 'loading' ? (
+        <p className={app.muted}>завантаження…</p>
+      ) : (
+        <>
+          <section className={`${app.card} ${styles.balance}`} data-ledger="shared" aria-label="Баланс">
+            {balance ? (
+              <>
+                <span className={styles.balanceLabel}>{owes(balance.debtor, balance.creditor)}</span>
+                <span className={styles.balanceValue}>{formatMoney(balance.amount)}</span>
+              </>
+            ) : (
+              <span className={styles.balanceLabel}>Ми квити ✓</span>
+            )}
+          </section>
+
+          {open.length === 0 ? (
+            <section className={app.card} data-ledger="shared">
+              <p className={app.cardText}>Відкритих Боргів немає. Натисни «+», щоб записати.</p>
+            </section>
+          ) : (
+            <section className={app.card} data-ledger="shared">
+              <h2 className={app.cardTitle}>Відкриті</h2>
+              <ul className={styles.list}>
+                {open.map((d) => (
+                  <DebtRow
+                    key={d.id}
+                    debt={d}
+                    who={who}
+                    onOpen={() => setEditing({ debt: d })}
+                    onRepaid={(v) => write(setRepaid(db, d.id, v))}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {repaid.length > 0 && (
+            <details className={`${app.card} ${styles.repaid}`} data-ledger="shared">
+              <summary className={app.cardTitle}>Повернуті ({repaid.length})</summary>
+              <ul className={styles.list}>
+                {repaid.map((d) => (
+                  <DebtRow
+                    key={d.id}
+                    debt={d}
+                    who={who}
+                    onOpen={() => setEditing({ debt: d })}
+                    onRepaid={(v) => write(setRepaid(db, d.id, v))}
+                  />
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+
+      <div className={ledger.fabs}>
+        <button
+          type="button"
+          className={ledger.fab}
+          aria-label="Записати Борг"
+          onClick={() => setEditing({ debt: null })}
+        >
+          +
+        </button>
+      </div>
+
+      {editing && (
+        <DebtSheet
+          who={who}
+          debt={editing.debt}
+          onSave={(draft) => {
+            write(editing.debt ? updateDebt(db, editing.debt.id, draft) : createDebt(db, who, draft));
+            setEditing(null);
+          }}
+          onDelete={() => {
+            if (editing.debt) write(deleteDebt(db, editing.debt.id));
+            setEditing(null);
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
+}
+
+function DebtRow({
+  debt: d,
+  who,
+  onOpen,
+  onRepaid,
+}: {
+  debt: Debt;
+  who: Person;
+  onOpen: () => void;
+  onRepaid: (repaid: boolean) => void;
+}) {
+  const isCreditor = d.creditor === who;
+  return (
+    <li className={styles.row} data-status={d.status}>
+      <button type="button" className={styles.main} onClick={onOpen}>
+        <span className={styles.who}>{owes(d.debtor, d.creditor)}</span>
+        <span className={styles.note}>
+          {d.note ? `${d.note} · ` : ''}
+          {dateLabel(d.date)}
+          {d.pending ? ' · ⟳' : ''}
+        </span>
+      </button>
+      <span className={styles.amount}>{formatMoney(d.amount)}</span>
+      {isCreditor && (
+        <button type="button" className={styles.repaidBtn} onClick={() => onRepaid(d.status === 'open')}>
+          {d.status === 'open' ? 'повернуто' : 'скасувати'}
+        </button>
+      )}
+    </li>
+  );
+}
+
+interface SheetProps {
+  who: Person;
+  debt: Debt | null;
+  onSave: (draft: DebtDraft) => void;
+  onDelete: () => void;
+  onClose: () => void;
+}
+
+function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
+  const mine = !debt || debt.createdBy === who;
+  // Only whoever recorded an open Debt may change it.
+  const editable = mine && (!debt || debt.status === 'open');
+  const [debtor, setDebtor] = useState<Person>(debt?.debtor ?? other(who));
+  const [amount, setAmount] = useState(debt ? amountInputValue(debt.amount) : '');
+  const [date, setDate] = useState(debt?.date ?? today());
+  const [note, setNote] = useState(debt?.note ?? '');
+  const [tried, setTried] = useState(false);
+  useModal(onClose);
+
+  const parsed = parseAmount(amount);
+  const valid = parsed !== null && isIsoDate(date);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!valid || parsed === null || !editable) return;
+    onSave({ debtor, amount: parsed, date, note });
+  }
+
+  return (
+    <div className={sheet.backdrop} onClick={onClose}>
+      <div
+        className={`${app.card} ${sheet.sheet}`}
+        data-ledger="shared"
+        role="dialog"
+        aria-modal="true"
+        aria-label={debt ? 'Борг' : 'Новий Борг'}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <form className={sheet.form} onSubmit={submit} noValidate>
+          <div className={sheet.head}>
+            <div className={sheet.segmented} role="radiogroup" aria-label="Хто кому винен">
+              {(['his', 'her'] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={debtor === p}
+                  className={sheet.segment}
+                  disabled={!editable}
+                  onClick={() => setDebtor(p)}
+                >
+                  {owes(p, other(p))}
+                </button>
+              ))}
+            </div>
+            <button type="button" className={sheet.close} aria-label="Закрити" onClick={onClose}>
+              ×
+            </button>
+          </div>
+
+          {!editable && (
+            <p className={sheet.locked}>
+              {mine ? 'Повернутий Борг не змінюють.' : 'Змінити Борг може лише той, хто його записав.'}
+            </p>
+          )}
+
+          <label className={sheet.amountField}>
+            <span className={sheet.label}>Сума</span>
+            <span className={sheet.amountRow}>
+              <input
+                className={sheet.amount}
+                value={amount}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                autoFocus={!debt}
+                readOnly={!editable}
+                aria-invalid={tried && parsed === null}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <span className={sheet.currency}>zł</span>
+            </span>
+            {tried && parsed === null && <span className={sheet.problem}>Вкажи суму, наприклад 12,50</span>}
+          </label>
+
+          <div className={sheet.row}>
+            <label className={sheet.field}>
+              <span className={sheet.label}>Дата</span>
+              <input
+                type="date"
+                className={sheet.input}
+                value={date}
+                readOnly={!editable}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            <label className={`${sheet.field} ${sheet.grow}`}>
+              <span className={sheet.label}>За що</span>
+              <input
+                className={sheet.input}
+                value={note}
+                maxLength={NOTE_MAX}
+                placeholder="наприклад, кіно"
+                readOnly={!editable}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className={sheet.actions}>
+            {debt && mine && (
+              <button
+                type="button"
+                className={`${app.button} ${sheet.delete}`}
+                onClick={() => confirm('Видалити цей Борг?') && onDelete()}
+              >
+                Видалити
+              </button>
+            )}
+            {editable && (
+              <button type="submit" className={`${app.buttonPrimary} ${sheet.save}`}>
+                {debt ? 'Зберегти' : 'Записати'}
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

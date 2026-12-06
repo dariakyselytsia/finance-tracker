@@ -249,6 +249,47 @@ service cloud.firestore {
         && (d.returnedBy == null || d.returnedBy in ['her', 'his']);
     }
 
+    // A Debt between the two of us is visible to both. Anyone records one;
+    // only the creditor marks it repaid (or back); only whoever recorded it
+    // edits it while open, or deletes it.
+    match /debts/{debtId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && validDebt(request.resource.data)
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'open'
+        && request.resource.data.repaidAt == null
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember()
+        && validDebt(request.resource.data)
+        && ((resource.data.creditor == me()
+             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'repaidAt'])
+             && (request.resource.data.status == 'repaid'
+                   ? request.resource.data.repaidAt == request.time
+                   : request.resource.data.repaidAt == null))
+            || (resource.data.createdBy == me()
+                && resource.data.status == 'open'
+                && request.resource.data.diff(resource.data).affectedKeys()
+                     .hasOnly(['debtor', 'creditor', 'amount', 'note', 'date'])));
+      allow delete: if isMember() && resource.data.createdBy == me();
+    }
+
+    function validDebt(d) {
+      return d.keys().hasOnly(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
+                                'repaidAt', 'createdAt'])
+        && d.keys().hasAll(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
+                            'repaidAt', 'createdAt'])
+        && d.debtor in ['her', 'his']
+        && d.creditor in ['her', 'his']
+        && d.debtor != d.creditor
+        && d.amount is int && d.amount > 0 && d.amount <= 100000000
+        && d.note is string && d.note.size() <= 200
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.status in ['open', 'repaid']
+        && d.createdBy in ['her', 'his']
+        && (d.repaidAt == null || d.repaidAt is timestamp);
+    }
+
     // Everything not matched above is denied.
   }
 }

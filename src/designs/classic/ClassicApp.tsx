@@ -3,6 +3,7 @@ import { firebase, missingConfig } from '../../firebase';
 import { signInWithGoogle, signOutUser, useSession, type Session } from '../../auth/useSession';
 import { Card } from './Card';
 import { MemberApp } from './MemberApp';
+import { PageHeader } from './PageHeader';
 import './theme.css';
 import styles from './App.module.css';
 
@@ -12,10 +13,8 @@ export default function ClassicApp() {
   return (
     <div className={`classic ${styles.page}`}>
       <main className={styles.container}>
-        <header>
-          <div className={styles.kicker}>her ✧ his ✧ ours</div>
-          <h1 className={styles.h1}>наші фінанси</h1>
-        </header>
+        {/* Signed-in members get the header from MemberApp, with the account button. */}
+        {session.status !== 'member' && <PageHeader />}
 
         {missingConfig.length ? (
           <Card ledger="her" title="Немає конфігу Firebase">
@@ -52,7 +51,9 @@ function SessionView({ session }: { session: Session }) {
         </Card>
       );
     case 'member':
-      return firebase && <MemberApp firebaseApp={firebase.app} db={firebase.db} user={session.user} who={session.who} />;
+      return (
+        firebase && <MemberApp firebaseApp={firebase.app} db={firebase.db} user={session.user} who={session.who} />
+      );
     case 'error':
       return (
         <Card ledger="her" title="Щось пішло не так">
@@ -81,7 +82,9 @@ function SignIn() {
       const code = (err as { code?: string }).code;
       // Closing the popup is a choice, not an error.
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setError(code === 'auth/popup-blocked' ? 'Браузер заблокував вікно входу. Дозволь спливаючі вікна.' : String(err));
+        setError(
+          code === 'auth/popup-blocked' ? 'Браузер заблокував вікно входу. Дозволь спливаючі вікна.' : String(err),
+        );
       }
     } finally {
       setBusy(false);
