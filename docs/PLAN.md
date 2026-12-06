@@ -125,6 +125,15 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 ### 15. Desktop and mobile polish
 - Go through every screen and sheet on phone, iPad and desktop widths so nothing is cut off, overflows or wraps badly.
 
+### 16. Writing off mutual Debts
+- A button that writes off Debts that cancel each other out: if I owe him 10 zł and he owes me 10 zł, both are closed at once and disappear from the open list. Expenses don't change.
+- To settle first: only exactly equal amounts, or the overlap of everything (I owe 30, he owes 10 → both of his and 10 of mine written off, 20 still owed); whether manual and linked Debts both count; whether a written-off Debt shows as "written off" rather than "repaid"; who may press it (both, or each confirms).
+
+### 17. Expenses from banking screenshots and PDFs
+- Add an Expense (or several) from a screenshot or a PDF from the banking app (a card payment, a transfer, a statement): Gemini reads amount, date, merchant and suggests a Category; the person reviews before saving, as with Receipts.
+- Products in manual entry too: when adding an Expense by hand or from banking, besides the Category the person can pick a product from the existing ones (Generic names already seen on Receipts) or add a new one, so prices and history work without a Receipt.
+- To settle first: one Expense per screenshot or many from a statement; how to avoid duplicates with a Receipt scanned for the same purchase; what a "product" on a manual Expense stores (Generic name, quantity, Pack size) and whether it becomes a Receipt line.
+
 ## Later
 - Category limits (budgeting)
 - Data export and import
