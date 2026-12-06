@@ -1,0 +1,273 @@
+import { useId, useState, type FormEvent } from 'react';
+import type { Firestore } from 'firebase/firestore';
+import {
+  LEDGER_KINDS,
+  NAME_MAX,
+  categoriesOf,
+  nameProblem,
+  nameSuggestions,
+  nextOrder,
+  type Category,
+  type CategoryKind,
+} from '../../data/categories';
+import {
+  createCategory,
+  deleteCategory,
+  renameCategory,
+  setCategoryArchived,
+} from '../../data/categoryStore';
+import type { LedgerId, Person } from '../../data/types';
+import app from './App.module.css';
+import styles from './Categories.module.css';
+
+const KIND_TITLES: Record<CategoryKind, string> = { expense: 'Витрати', income: 'Доходи' };
+
+interface Props {
+  db: Firestore;
+  who: Person;
+  categories: Category[];
+}
+
+/** Manages Categories of your own Ledger and the shared one. */
+export function CategoriesScreen({ db, who, categories }: Props) {
+  const [ledger, setLedger] = useState<LedgerId>(who);
+  const [error, setError] = useState<string | null>(null);
+
+  // Writes apply locally at once; a rejection arrives later from the server.
+  const write = (p: Promise<void>) =>
+    p.catch((err: unknown) => setError(`Не вдалося зберегти: ${err instanceof Error ? err.message : String(err)}`));
+
+  return (
+    <div className={styles.screen} data-ledger={ledger}>
+      <div className={styles.switch} role="group" aria-label="Журнал">
+        {([who, 'shared'] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            className={styles.switchBtn}
+            data-ledger={l}
+            aria-pressed={ledger === l}
+            onClick={() => setLedger(l)}
+          >
+            {l === 'shared' ? 'Спільний' : 'Мій'}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className={styles.error} role="alert">
+          <span>{error}</span>
+          <button type="button" className={styles.iconBtn} aria-label="Закрити" onClick={() => setError(null)}>
+            ×
+          </button>
+        </div>
+      )}
+
+      {LEDGER_KINDS[ledger].map((kind) => (
+        <KindSection
+          key={`${ledger}-${kind}`}
+          ledger={ledger}
+          kind={kind}
+          all={categories}
+          onCreate={(name, order) => write(createCategory(db, ledger, kind, name, order))}
+          onRename={(c, name) => write(renameCategory(db, c, name))}
+          onArchive={(c, archived) => write(setCategoryArchived(db, c, archived))}
+          onDelete={(c) => write(deleteCategory(db, c))}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface SectionProps {
+  ledger: LedgerId;
+  kind: CategoryKind;
+  all: Category[];
+  onCreate: (name: string, order: number) => void;
+  onRename: (c: Category, name: string) => void;
+  onArchive: (c: Category, archived: boolean) => void;
+  onDelete: (c: Category) => void;
+}
+
+function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelete }: SectionProps) {
+  const siblings = categoriesOf(all, ledger, kind);
+  const active = siblings.filter((c) => !c.archived);
+  const archived = siblings.filter((c) => c.archived);
+
+  return (
+    <section className={app.card} data-ledger={ledger}>
+      <h2 className={app.cardTitle}>{KIND_TITLES[kind]}</h2>
+      <ul className={styles.list}>
+        {active.map((c) => (
+          <CategoryRow
+            key={c.id}
+            category={c}
+            siblings={siblings}
+            onRename={onRename}
+            onArchive={onArchive}
+            onDelete={onDelete}
+          />
+        ))}
+      </ul>
+
+      <AddCategory
+        siblings={siblings}
+        suggestions={nameSuggestions(all, ledger, kind)}
+        onAdd={(name) => onCreate(name, nextOrder(siblings))}
+      />
+
+      {archived.length > 0 && (
+        <details className={styles.archive}>
+          <summary>Архів ({archived.length})</summary>
+          <ul className={styles.list}>
+            {archived.map((c) => (
+              <CategoryRow
+                key={c.id}
+                category={c}
+                siblings={siblings}
+                onRename={onRename}
+                onArchive={onArchive}
+                onDelete={onDelete}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+interface RowProps {
+  category: Category;
+  siblings: Category[];
+  onRename: (c: Category, name: string) => void;
+  onArchive: (c: Category, archived: boolean) => void;
+  onDelete: (c: Category) => void;
+}
+
+function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete }: RowProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(c.name);
+  const problem = editing ? nameProblem(draft, siblings, c.id) : null;
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (problem) return;
+    onRename(c, draft);
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <li className={styles.row}>
+        <form className={styles.editForm} onSubmit={save}>
+          <input
+            className={styles.input}
+            value={draft}
+            maxLength={NAME_MAX}
+            autoFocus
+            aria-label="Нова назва"
+            aria-invalid={Boolean(problem)}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+          />
+          <button type="submit" className={app.buttonPrimary} disabled={Boolean(problem)}>
+            Зберегти
+          </button>
+          <button type="button" className={app.button} onClick={() => setEditing(false)}>
+            Скасувати
+          </button>
+          {problem && <p className={styles.problem}>{problem}</p>}
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className={styles.row} data-archived={c.archived}>
+      <span className={styles.name}>{c.name}</span>
+      {c.isOther ? (
+        <span className={styles.badge} title="Сюди потрапляє все, для чого немає Категорії. Її не можна змінити.">
+          завжди є
+        </span>
+      ) : (
+        <span className={styles.rowActions}>
+          {!c.archived && (
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label={`Перейменувати «${c.name}»`}
+              onClick={() => {
+                setDraft(c.name);
+                setEditing(true);
+              }}
+            >
+              ✎
+            </button>
+          )}
+          <button type="button" className={styles.textBtn} onClick={() => onArchive(c, !c.archived)}>
+            {c.archived ? 'повернути' : 'в архів'}
+          </button>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            aria-label={`Видалити «${c.name}»`}
+            onClick={() => {
+              if (confirm(`Видалити Категорію «${c.name}»?`)) onDelete(c);
+            }}
+          >
+            ×
+          </button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+function AddCategory({
+  siblings,
+  suggestions,
+  onAdd,
+}: {
+  siblings: Category[];
+  suggestions: string[];
+  onAdd: (name: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const [touched, setTouched] = useState(false);
+  const listId = useId();
+  const problem = name ? nameProblem(name, siblings) : null;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setTouched(true);
+    if (!name || problem) return;
+    onAdd(name);
+    setName('');
+    setTouched(false);
+  }
+
+  return (
+    <form className={styles.addForm} onSubmit={submit}>
+      <input
+        className={styles.input}
+        value={name}
+        maxLength={NAME_MAX}
+        placeholder="Нова Категорія"
+        aria-label="Нова Категорія"
+        list={listId}
+        aria-invalid={Boolean(touched && problem)}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <datalist id={listId}>
+        {suggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <button type="submit" className={app.buttonPrimary} disabled={!name || Boolean(problem)}>
+        Додати
+      </button>
+      {problem && <p className={styles.problem}>{problem}</p>}
+    </form>
+  );
+}

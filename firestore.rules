@@ -10,13 +10,72 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // isMember() and me() (reading members/{uid}.who) arrive with the first
-    // collections that need them, in step 2.
+    function memberPath() {
+      return /databases/$(database)/documents/members/$(request.auth.uid);
+    }
+
+    function isMember() {
+      return signedIn() && exists(memberPath());
+    }
+
+    // 'her' or 'his' for the signed-in member.
+    function me() {
+      return get(memberPath()).data.who;
+    }
+
+    function isLedger(id) {
+      return id in ['her', 'his', 'shared'];
+    }
+
+    // Your own personal Ledger, or the shared one.
+    function canWriteLedger(id) {
+      return isMember() && (id == 'shared' || id == me());
+    }
 
     // Each person may read only their own membership, to learn who they are.
     match /members/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
+    }
+
+    // ledgers/{id} only marks that the Ledger's default Categories are seeded.
+    match /ledgers/{ledgerId} {
+      allow get: if isMember() && isLedger(ledgerId);
+      allow create: if isLedger(ledgerId) && canWriteLedger(ledgerId)
+        && request.resource.data.keys().hasOnly(['seededAt'])
+        && request.resource.data.seededAt == request.time;
+
+      // Both people can read every Category name, even in personal Ledgers.
+      match /categories/{catId} {
+        allow read: if isMember() && isLedger(ledgerId);
+        allow create: if isLedger(ledgerId) && canWriteLedger(ledgerId)
+          && validCategory(ledgerId, catId, request.resource.data);
+        allow update: if canWriteLedger(ledgerId)
+          && validCategory(ledgerId, catId, request.resource.data)
+          && request.resource.data.kind == resource.data.kind
+          // Other can only be reordered: no rename, no archive.
+          && (!resource.data.isOther
+              || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['order']));
+        // Rules can't see whether a Category has Transactions; the app
+        // checks that before deleting.
+        allow delete: if canWriteLedger(ledgerId) && !resource.data.isOther;
+      }
+    }
+
+    function validCategory(ledgerId, catId, d) {
+      return d.keys().hasOnly(['name', 'kind', 'archived', 'isOther', 'order'])
+        && d.keys().hasAll(['name', 'kind', 'archived', 'isOther', 'order'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.name.trim() == d.name
+        && d.kind in ['expense', 'income']
+        // The shared Ledger holds only Shared expenses.
+        && (ledgerId != 'shared' || d.kind == 'expense')
+        && d.archived is bool
+        && d.isOther is bool
+        && d.order is number
+        // Other lives at the fixed id other-expense / other-income, and only there.
+        && d.isOther == (catId == 'other-' + d.kind)
+        && (!d.isOther || !d.archived);
     }
 
     // Everything not matched above is denied.

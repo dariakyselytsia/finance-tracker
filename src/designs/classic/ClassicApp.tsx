@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
-import { missingConfig } from '../../firebase';
+import { useState } from 'react';
+import { firebase, missingConfig } from '../../firebase';
 import { signInWithGoogle, signOutUser, useSession, type Session } from '../../auth/useSession';
-import type { LedgerId } from '../../data/types';
+import { Card } from './Card';
+import { MemberApp } from './MemberApp';
 import './theme.css';
 import styles from './App.module.css';
 
@@ -51,16 +52,7 @@ function SessionView({ session }: { session: Session }) {
         </Card>
       );
     case 'member':
-      return (
-        <Card ledger={session.who} title="Вхід виконано">
-          <p className={styles.cardText}>
-            Ти {session.who === 'her' ? 'увійшла' : 'увійшов'} як <b>{session.user.email}</b>. Далі — Категорії.
-          </p>
-          <div className={styles.actions}>
-            <SignOutButton />
-          </div>
-        </Card>
-      );
+      return firebase && <MemberApp db={firebase.db} user={session.user} who={session.who} />;
     case 'error':
       return (
         <Card ledger="her" title="Щось пішло не так">
@@ -136,14 +128,5 @@ function CopyField({ label, value }: { label: string; value: string }) {
         {copied ? 'Скопійовано ✓' : 'Копіювати'}
       </button>
     </div>
-  );
-}
-
-function Card({ ledger, title, children }: { ledger: LedgerId; title: string; children: ReactNode }) {
-  return (
-    <section className={styles.card} data-ledger={ledger}>
-      <h2 className={styles.cardTitle}>{title}</h2>
-      {children}
-    </section>
   );
 }
