@@ -87,6 +87,10 @@
   border-color: rgba(107, 90, 138, 0.3);
 }
 
+.lineTop {
+  flex-wrap: wrap;
+}
+
 .lineTop,
 .lineMain,
 .lineBottom {
@@ -97,7 +101,8 @@
 }
 
 .raw {
-  flex: 1;
+  /* The printed name gets its own row above the line's controls. */
+  flex: 1 1 100%;
   min-width: 0;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -155,6 +160,7 @@
 
 .remove {
   flex: 0 0 auto;
+  margin-left: auto;
   width: 32px;
   height: 32px;
   border: 0;

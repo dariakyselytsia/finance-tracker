@@ -80,7 +80,8 @@ service cloud.firestore {
 
     // A Transaction lives in its owner's personal Ledger. A Shared expense
     // (shared == true) is also visible to the other person, who may edit its
-    // amount, date, Category and note, but not delete it or un-share it.
+    // amount, date, Category and note, but not delete it, un-share it or
+    // change its Split; once it is split, only its Category and note.
     // An Expense made from a Receipt (receiptId) changes only through its
     // Receipt; directly, anyone who sees it may edit just the note.
     match /transactions/{txId} {
@@ -106,7 +107,10 @@ service cloud.firestore {
               ? (resource.data.owner == me()
                  || (resource.data.shared == true
                      && request.resource.data.diff(resource.data).affectedKeys()
-                          .hasOnly(['amount', 'date', 'categoryId', 'note', 'updatedAt'])))
+                          .hasOnly(resource.data.get('split', 'none') == 'none'
+                                     ? ['amount', 'date', 'categoryId', 'note', 'updatedAt']
+                                     // A split Expense's amount and date drive a Debt: Payer only.
+                                     : ['categoryId', 'note', 'updatedAt'])))
               : ((resource.data.owner == me() || resource.data.shared == true)
                  && request.resource.data.diff(resource.data).affectedKeys()
                       .hasOnly(['note', 'updatedAt'])));
@@ -114,7 +118,7 @@ service cloud.firestore {
     }
 
     function validTransaction(d) {
-      return d.keys().hasOnly(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'note',
+      return d.keys().hasOnly(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'split', 'note',
                                 'createdAt', 'updatedAt', 'receiptId'])
         && d.keys().hasAll(['owner', 'kind', 'amount', 'date', 'categoryId', 'shared', 'note',
                             'createdAt', 'updatedAt'])
@@ -127,6 +131,9 @@ service cloud.firestore {
         // Income is never shared.
         && d.shared is bool
         && (!d.shared || d.kind == 'expense')
+        // Only a Shared expense is split.
+        && d.get('split', 'none') in ['none', 'half', 'all']
+        && (d.get('split', 'none') == 'none' || d.shared)
         && (d.get('receiptId', null) == null || (d.receiptId is string && d.kind == 'expense'));
     }
 
@@ -191,7 +198,7 @@ service cloud.firestore {
 
     function validLine(d) {
       return d.keys().hasOnly(['owner', 'shared', 'rawName', 'nameUk', 'namePl', 'qty', 'qtyUnit',
-                                'packAmount', 'packUnit', 'total', 'deposit', 'categoryId',
+                                'packAmount', 'packUnit', 'total', 'deposit', 'split', 'categoryId',
                                 'comparablePrice', 'comparableUnit'])
         && d.keys().hasAll(['owner', 'shared', 'rawName', 'nameUk', 'namePl', 'qty', 'qtyUnit',
                             'packAmount', 'packUnit', 'total', 'categoryId',
@@ -207,6 +214,8 @@ service cloud.firestore {
         && d.total is int && d.total >= 0 && d.total <= 100000000
         // Older lines (before Deposits) have no flag.
         && (d.get('deposit', false) is bool)
+        && d.get('split', 'none') in ['none', 'half', 'all']
+        && (d.get('split', 'none') == 'none' || d.shared)
         && d.categoryId is string
         && (d.comparablePrice == null || d.comparablePrice is int)
         && (d.comparableUnit == null || d.comparableUnit in ['kg', 'l', 'pcs']);
@@ -255,7 +264,8 @@ service cloud.firestore {
 
     // A Debt between the two of us is visible to both. Anyone records one;
     // only the creditor marks it repaid (or back); only whoever recorded it
-    // edits it while open, or deletes it.
+    // edits it while open, or deletes it. A Debt from a Split is recorded by
+    // the Payer and follows its Expense or Receipt through those same rules.
     match /debts/{debtId} {
       allow read: if isMember();
       allow create: if isMember()
@@ -280,7 +290,7 @@ service cloud.firestore {
 
     function validDebt(d) {
       return d.keys().hasOnly(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
-                                'repaidAt', 'createdAt'])
+                                'repaidAt', 'createdAt', 'transactionId', 'receiptId'])
         && d.keys().hasAll(['debtor', 'creditor', 'amount', 'note', 'date', 'status', 'createdBy',
                             'repaidAt', 'createdAt'])
         && d.debtor in ['her', 'his']
@@ -291,7 +301,10 @@ service cloud.firestore {
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.status in ['open', 'repaid']
         && d.createdBy in ['her', 'his']
-        && (d.repaidAt == null || d.repaidAt is timestamp);
+        && (d.repaidAt == null || d.repaidAt is timestamp)
+        // A Debt from a Split links to its Expense or Receipt.
+        && (d.get('transactionId', null) == null || d.transactionId is string)
+        && (d.get('receiptId', null) == null || d.receiptId is string);
     }
 
     // The one Shopping list, shared by both: either person adds, ticks off,

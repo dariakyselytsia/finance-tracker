@@ -1,6 +1,7 @@
 import { categoriesOf, OTHER_ID, type Category } from './categories';
 import { isIsoDate, today, type IsoDate } from './dates';
 import { AMOUNT_MAX, type Grosze } from './money';
+import type { LinkedDebtState, Split } from './split';
 import type { LedgerId, Person } from './types';
 
 /** How the quantity on a Receipt line is counted: pieces, or weighed / measured goods. */
@@ -41,6 +42,8 @@ export interface ReceiptLineDraft {
   deposit: boolean;
   /** The person's own Ledger or the shared one. */
   ledger: LedgerId;
+  /** How a shared line is divided; always 'none' on a personal line. */
+  split: Split;
   /** Empty for a deposit line. */
   categoryId: string;
 }
@@ -93,6 +96,7 @@ export function emptyLine(ledger: LedgerId): ReceiptLineDraft {
     discount: 0,
     deposit: false,
     ledger,
+    split: 'none',
     categoryId: OTHER_ID.expense,
   };
 }
@@ -108,7 +112,11 @@ export const newLineKey = () => `line-${++keySeq}`;
  * malformed gets a safe default; unknown Categories become Other.
  */
 export function draftFromModel(raw: ModelReceipt, ledger: LedgerId, categories: readonly Category[]): ReceiptDraft {
-  const allowed = new Set(categoriesOf(categories, ledger, 'expense').filter((c) => !c.archived).map((c) => c.id));
+  const allowed = new Set(
+    categoriesOf(categories, ledger, 'expense')
+      .filter((c) => !c.archived)
+      .map((c) => c.id),
+  );
   const lines = (Array.isArray(raw.lines) ? raw.lines : []).map((l: Record<string, unknown>): ReceiptLineDraft => {
     const rawName = text(l.rawName, LINE_NAME_MAX);
     const qtyUnit = oneOf(l.qtyUnit, QTY_UNITS) ?? 'pcs';
@@ -136,6 +144,7 @@ export function draftFromModel(raw: ModelReceipt, ledger: LedgerId, categories: 
       discount: toGrosze(l.discount),
       deposit,
       ledger,
+      split: 'none',
       categoryId,
     };
   });
@@ -226,14 +235,11 @@ export function setDeposit(line: ReceiptLineDraft, deposit: boolean): ReceiptLin
  * Moves a line to the other Ledger. It keeps its Category when that Ledger has
  * an active one with the same id (the defaults do), otherwise it goes to Other.
  */
-export function moveLine(
-  line: ReceiptLineDraft,
-  to: LedgerId,
-  categories: readonly Category[],
-): ReceiptLineDraft {
-  if (line.deposit) return { ...line, ledger: to };
+export function moveLine(line: ReceiptLineDraft, to: LedgerId, categories: readonly Category[]): ReceiptLineDraft {
+  const split = to === 'shared' ? line.split : 'none';
+  if (line.deposit) return { ...line, ledger: to, split };
   const keeps = categoriesOf(categories, to, 'expense').some((c) => c.id === line.categoryId && !c.archived);
-  return { ...line, ledger: to, categoryId: keeps ? line.categoryId : OTHER_ID.expense };
+  return { ...line, ledger: to, split, categoryId: keeps ? line.categoryId : OTHER_ID.expense };
 }
 
 /** The other Ledger a line can go to, for the person scanning. */
@@ -248,6 +254,8 @@ export interface SavedReceipt {
   lineIds: string[];
   transactions: { id: string; ledger: LedgerId; categoryId: string; note: string }[];
   deposits: { id: string; ledger: LedgerId; amount: Grosze }[];
+  /** The Receipt's linked Debt: null if none, undefined if it couldn't be read. */
+  debt: LinkedDebtState | null | undefined;
 }
 
 export interface ReceiptPlan {

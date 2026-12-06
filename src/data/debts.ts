@@ -24,6 +24,8 @@ export interface Debt {
   status: 'open' | 'repaid';
   /** Only they can edit (while open) or delete it. */
   createdBy: Person;
+  /** Comes from a Split: changes only through its Expense or Receipt. */
+  linked: boolean;
   pending: boolean;
 }
 
@@ -77,6 +79,7 @@ export function subscribeDebts(
               date: String(v.date),
               status: v.status === 'repaid' ? ('repaid' as const) : ('open' as const),
               createdBy: v.createdBy as Person,
+              linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
               pending: d.metadata.hasPendingWrites,
             };
           })

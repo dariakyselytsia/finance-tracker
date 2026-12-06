@@ -93,7 +93,6 @@ describe('creating Transactions', () => {
     await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ owner: 'his' })));
   });
 
-
   it('requires an existing, matching, active Category', async () => {
     await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ categoryId: 'nope' })));
     await assertFails(setDoc(doc(as(HER), 'transactions/new'), draft({ categoryId: 'salary' })));
@@ -169,10 +168,12 @@ describe('Shared expenses', () => {
     );
   });
 
-  it("are readable by the other person, one by one and by query", async () => {
+  it('are readable by the other person, one by one and by query', async () => {
     await assertSucceeds(getDoc(doc(as(HIS), 'transactions/hers-shared')));
     await assertSucceeds(
-      getDocs(query(collection(as(HIS), 'transactions'), where('shared', '==', true), where('date', '>=', '2026-12-01'))),
+      getDocs(
+        query(collection(as(HIS), 'transactions'), where('shared', '==', true), where('date', '>=', '2026-12-01')),
+      ),
     );
   });
 
@@ -223,5 +224,51 @@ describe('moving between Categories', () => {
     batch.update(doc(db, 'transactions/hers'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
     batch.update(doc(db, 'transactions/his'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
     await assertFails(batch.commit());
+  });
+});
+
+describe('Splits', () => {
+  const bump = { updatedAt: serverTimestamp() };
+
+  it('apply only to Shared expenses', async () => {
+    await assertSucceeds(setDoc(doc(as(HER), 'transactions/sp1'), draft({ shared: true, split: 'half' })));
+    await assertSucceeds(setDoc(doc(as(HER), 'transactions/sp2'), draft({ shared: true, split: 'all' })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/sp3'), draft({ split: 'half' })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/sp4'), draft({ shared: true, split: 'third' })));
+  });
+
+  it('save a split Expense and its Debt together, Payer as creditor', async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'transactions/sp5'), draft({ shared: true, split: 'half', amount: 1000 }));
+    batch.set(doc(db, 'debts/tx_sp5'), {
+      debtor: 'his',
+      creditor: 'her',
+      amount: 500,
+      note: 'Продукти',
+      date: '2026-12-06',
+      status: 'open',
+      createdBy: 'her',
+      repaidAt: null,
+      createdAt: serverTimestamp(),
+      transactionId: 'sp5',
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it("leave a split Expense's amount, date and Split to the Payer", async () => {
+    await seed({
+      'transactions/split': {
+        ...draft({ shared: true, split: 'half' }),
+        createdAt: created,
+        updatedAt: created,
+      },
+    });
+    const theirs = doc(as(HIS), 'transactions/split');
+    await assertFails(updateDoc(theirs, { amount: 1, ...bump }));
+    await assertFails(updateDoc(theirs, { date: '2026-12-07', ...bump }));
+    await assertFails(updateDoc(theirs, { split: 'none', ...bump }));
+    await assertSucceeds(updateDoc(theirs, { categoryId: 'household', note: 'ок', ...bump }));
+    await assertSucceeds(updateDoc(doc(as(HER), 'transactions/split'), { amount: 2000, split: 'all', ...bump }));
   });
 });

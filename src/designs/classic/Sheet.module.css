@@ -58,6 +58,15 @@
   border: 1px solid var(--line);
 }
 
+/* "Чия витрата": four equal options across the sheet */
+.whose {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.whose .segment {
+  padding: 0 4px;
+}
+
 .segment {
   min-height: 40px;
   padding: 0 16px;

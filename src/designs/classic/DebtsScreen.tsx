@@ -196,8 +196,10 @@ interface SheetProps {
 
 function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
   const mine = !debt || debt.createdBy === who;
-  // Only whoever recorded an open Debt may change it.
-  const editable = mine && (!debt || debt.status === 'open');
+  // Only whoever recorded an open Debt may change it; a Debt from a Split
+  // changes only through its Expense or Receipt.
+  const linked = debt?.linked ?? false;
+  const editable = mine && !linked && (!debt || debt.status === 'open');
   const [debtor, setDebtor] = useState<Person>(debt?.debtor ?? other(who));
   const [amount, setAmount] = useState(debt ? amountInputValue(debt.amount) : '');
   const [date, setDate] = useState(debt?.date ?? today());
@@ -249,7 +251,11 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
 
           {!editable && (
             <p className={sheet.locked}>
-              {mine ? 'Повернутий Борг не змінюють.' : 'Змінити Борг може лише той, хто його записав.'}
+              {linked
+                ? 'Цей Борг іде від поділеної витрати: щоб його змінити, зміни саму витрату чи Чек.'
+                : mine
+                  ? 'Повернутий Борг не змінюють.'
+                  : 'Змінити Борг може лише той, хто його записав.'}
             </p>
           )}
 
@@ -297,7 +303,7 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
           </div>
 
           <div className={sheet.actions}>
-            {debt && mine && (
+            {debt && mine && !linked && (
               <button
                 type="button"
                 className={`${app.button} ${sheet.delete}`}

@@ -11,6 +11,7 @@ function tx(over: Partial<Transaction>): Transaction {
     date: '2026-12-06',
     categoryId: 'groceries',
     shared: false,
+    split: 'none',
     note: '',
     receiptId: null,
     pending: false,
@@ -44,7 +45,10 @@ describe('expenseBreakdown', () => {
   });
 
   it('keeps a personal and a shared Category with the same id apart', () => {
-    const list = [tx({ categoryId: 'groceries', amount: 1000 }), tx({ categoryId: 'groceries', shared: true, amount: 3000 })];
+    const list = [
+      tx({ categoryId: 'groceries', amount: 1000 }),
+      tx({ categoryId: 'groceries', shared: true, amount: 3000 }),
+    ];
     expect(expenseBreakdown(list).map((b) => `${b.ledger}/${b.categoryId}`)).toEqual([
       'shared/groceries',
       'her/groceries',

@@ -19,8 +19,11 @@ import {
   type ReceiptLineDraft,
 } from '../../data/receipts';
 import { saveReceipt } from '../../data/receiptStore';
+import { fromWhose, receiptOwed, whoseOf, WHOSE, type Whose } from '../../data/split';
 import type { LedgerId, Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
+import { PERSON_MARK } from './people';
+import { whoseLabel } from './TransactionSheet';
 import { useOnline } from '../../hooks/useOnline';
 import app from './App.module.css';
 import styles from './Sheet.module.css';
@@ -234,6 +237,7 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
   const diff = receiptTotal === null ? null : receiptTotal - sum;
   const expenses = receiptExpenses(draft.lines);
   const deposits = receiptDeposits(draft.lines);
+  const owed = receiptOwed(draft.lines);
   const nameOf = (l: LedgerId, id: string) => categories.find((c) => c.ledger === l && c.id === id)?.name ?? '?';
   const canSave =
     expenses.length + deposits.length > 0 && badLines.size === 0 && isIsoDate(draft.date) && receiptTotal !== null;
@@ -331,6 +335,15 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
         <div className={own.preview}>
           <span className={styles.label}>Буде записано</span>
           <ul>
+            {owed > 0 && (
+              <li>
+                <span>
+                  Борг: {PERSON_MARK[who === 'her' ? 'his' : 'her']} {who === 'her' ? 'винен' : 'винна'}{' '}
+                  {PERSON_MARK[who]}
+                </span>
+                <span className={own.money}>{formatMoney(owed)}</span>
+              </li>
+            )}
             {deposits.map((d) => (
               <li key={`deposit/${d.ledger}`}>
                 <span>
@@ -418,14 +431,23 @@ function LineEditor({ who, line, categories, onChange, onValid, onRemove }: Line
         >
           кауція
         </button>
-        <button
-          type="button"
+        <select
           className={own.ledgerBtn}
-          title="Перенести в інший Журнал"
-          onClick={() => onChange((l) => moveLine(l, l.ledger === 'shared' ? who : 'shared', categories))}
+          value={whoseOf(line.ledger === 'shared', line.split)}
+          aria-label="Чия позиція"
+          title="Чия позиція: моя, спільна, навпіл або на іншого"
+          onChange={(e) => {
+            const { shared, split } = fromWhose(e.target.value as Whose);
+            onChange((l) => ({ ...moveLine(l, shared ? 'shared' : who, categories), split }));
+          }}
         >
-          {line.ledger === 'shared' ? 'спільний' : 'мій'} ⇄
-        </button>
+          {/* A deposit is only mine or shared; it isn't split. */}
+          {WHOSE.filter((w) => !line.deposit || w === 'mine' || w === 'shared').map((w) => (
+            <option key={w} value={w}>
+              {whoseLabel(w, who)}
+            </option>
+          ))}
+        </select>
         <button type="button" className={own.remove} aria-label="Прибрати позицію" onClick={onRemove}>
           ×
         </button>
