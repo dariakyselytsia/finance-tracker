@@ -1,38 +1,51 @@
-# finance-tracker
+# finance-tracker ♡✧
 
-Money tracking for two: a personal Ledger each, a shared one, receipt scanning with Gemini, Debts between the two of us and a shared Shopping list. All amounts in PLN. The UI is in Ukrainian.
+Money tracking for two. Each person keeps a personal Ledger, and there is a shared one. Receipts are scanned with Gemini. The app also keeps Deposits for returnable packaging, Debts between the two of you and a shared Shopping list. All amounts are in PLN, and the UI is in Ukrainian.
 
 - Domain language: [GLOSSARY.md](GLOSSARY.md)
-- Implementation plan: [docs/PLAN.md](docs/PLAN.md)
+- Implementation plan and data model: [docs/PLAN.md](docs/PLAN.md)
 - Decisions: [docs/adr/](docs/adr/)
 
+## What it does
+- **Ledgers.** You have your own Ledger plus a shared one, and you browse them by month. Each month shows totals, expenses by Category and Transactions by day. An Expense can be marked shared: it then appears in both Ledgers, and its owner is the Payer.
+- **Categories.** Each Ledger has its own set of Categories, with defaults to start from. A Category with Transactions is archived instead of deleted. You can move Transactions from one Category to another, for example to sort out Other.
+- **Receipt scan.** Gemini, through Firebase AI Logic, reads a photo of a receipt. Before saving you review the lines: generic names in Ukrainian and Polish, Categories, comparable prices, and a check that the lines add up to the total. You can move any line between your own Ledger and the shared one. A saved Receipt can be edited or deleted later.
+- **Deposits.** Lines for returnable packaging (kaucja) become Deposits that wait to be marked returned. They are not counted as Expenses.
+- **Debts.** Shows who owes whom, from Debts recorded by hand.
+- **Shopping list.** One list shared by both of you.
+
 ## Stack
-Vite + React + TypeScript, CSS modules with CSS variables for themes, Firebase (Cloud Firestore with an offline cache, Auth, AI Logic). No backend of our own, and everything stays on free tiers (see [ADR 0001](docs/adr/0001-no-backend-firebase-ai-logic.md)).
+Vite, React and TypeScript, with CSS modules and CSS variables for themes. Firebase provides Cloud Firestore with an offline cache, Auth (Google sign-in), AI Logic (Gemini) and App Check (Fraud Defense). There is no backend of our own, and everything stays on free tiers. See [ADR 0001](docs/adr/0001-no-backend-firebase-ai-logic.md) for why.
+
+## Setting up a Firebase project
+1. Create a project on the Spark plan, add a Web app, and copy its config into `.env` (see [.env.example](.env.example)) and into the repository secrets `VITE_FIREBASE_*`.
+2. **Firestore:** create the database (we use `europe-central2`) in production mode, then run `npm run deploy:firestore`.
+3. **Authentication:** enable the Google provider and add `<user>.github.io` under Authorized domains.
+4. **Members:** each person signs in once and sees a "No access" screen with their UID. Create `members/{UID}` with `who: "her"` or `who: "his"` in the console.
+5. **AI Logic:** Get started → Gemini Developer API (free tier, no billing).
+6. **App Check:**
+   - In Google Cloud → Security → Fraud Defense, create a Web key for `<user>.github.io` and `localhost`.
+   - Register it in Firebase → App Check → Apps → Fraud Defense, and put the key in `VITE_RECAPTCHA_SITE_KEY` (in `.env` and the repository secrets).
+   - For local testing, add a debug token (App Check → ⋮ → Manage debug tokens) and put it in `.env.development.local` as `VITE_APPCHECK_DEBUG_TOKEN`. Never put it in `.env` or CI.
+   - Enforce App Check for Firebase AI Logic and Cloud Firestore once the app sends verified requests.
 
 ## Local development
 ```sh
-cp .env.example .env   # fill in the Firebase web app config
 npm install
 npm run dev            # http://localhost:5173/finance-tracker/
+npm run typecheck
+npm test               # unit tests (Vitest)
+npm run test:rules     # Firestore rules on the emulator; needs Java 21
 npm run build
 ```
 
-## Access
-Sign-in is with Google. Only accounts that have a `members/{uid}` document (`{ who: 'her' | 'his' }`) get in. These documents are created by hand in the Firebase console. Any other account sees a "No access" screen that shows its UID, ready to copy into the console.
-
 ## Firestore rules and indexes
+Rules ([firestore.rules](firestore.rules)) let only the two members in. Each person sees their own Ledger, both people see what is shared, and the data shape is checked on every write. Rules tests live in [tests/rules/](tests/rules/).
+
 ```sh
 npx firebase login
 npm run deploy:firestore
 ```
 
-Rules tests run against the Firestore emulator, which needs Java 21:
-
-```sh
-npm run test:rules
-```
-
-CI runs them before every deploy, so a failing rules test blocks the deploy.
-
 ## Deploy
-Pushing to `main` triggers GitHub Actions ([deploy.yml](.github/workflows/deploy.yml)), which builds the site with the `VITE_FIREBASE_*` secrets and publishes it to GitHub Pages.
+Pushing to `main` triggers GitHub Actions ([deploy.yml](.github/workflows/deploy.yml)). The workflow runs the type check, the unit tests and the rules tests on the emulator. If any of them fails, it doesn't deploy. Otherwise it builds the site with the `VITE_*` secrets and publishes it to GitHub Pages. Firestore rules and indexes are deployed separately with `npm run deploy:firestore`.

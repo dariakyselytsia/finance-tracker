@@ -1,6 +1,6 @@
 # Implementation plan: first version
 
-Terms come from [GLOSSARY.md](../GLOSSARY.md), and the architecture is described in [ADR 0001](adr/0001-no-backend-firebase-ai-logic.md). Each step is a vertical slice: when it is done, the app is deployed and already usable.
+Terms come from [GLOSSARY.md](../GLOSSARY.md), and the architecture is described in [ADR 0001](adr/0001-no-backend-firebase-ai-logic.md). Each step is a vertical slice: when it is done, the app is deployed and already usable. Steps marked ✓ are done.
 
 ## Data model (Firestore)
 
@@ -12,8 +12,9 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 | `ledgers/{her\|his\|shared}/categories/{id}` | `name, kind: 'expense'\|'income', archived, isOther, order` | both | the Ledger's owner (both for `shared`); Other can't be archived or deleted |
 | `transactions/{id}` | `owner, kind, amount, date, categoryId, shared, note, receiptId?, createdAt, updatedAt` | `owner == me` or `shared == true` | see below |
 | `receipts/{id}` | `owner, store, date, total, hasShared, createdAt` | `owner == me` or `hasShared == true` | `owner` only |
-| `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, packAmount?, packUnit, total, ledger, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
-| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid', createdBy, repaidAt?` | both | anyone creates; only `creditor` changes `status`; `createdBy` deletes |
+| `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, qtyUnit, packAmount, packUnit, total, deposit, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
+| `deposits/{id}` | `owner, shared, amount, store, date, receiptId, status: 'open'\|'returned', returnedAt, returnedBy, createdAt` | `owner == me` or `shared == true` | created with its Receipt; either person marks a shared one returned |
+| `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid', createdBy, repaidAt, createdAt` | both | anyone creates; only `creditor` changes `status`; `createdBy` edits while open and deletes |
 | `shopping/{id}` | `text, qty?, done, createdAt` | both | both |
 
 **Transaction permissions.** The owner can do anything. The other person can edit only a Shared expense, and can't change `owner` or `shared` or delete it. If it has a `receiptId`, the other person can change only `note`.
@@ -24,14 +25,14 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 
 ## Steps
 
-### 0. Scaffold
+### 0. Scaffold ✓
 - `finance-tracker` repository. Vite + React + TS + CSS modules, `base: '/finance-tracker/'`.
 - New Firebase project on the Spark plan, `.env.example`, `src/firebase.ts` with `persistentLocalCache`, as in pack-list.
 - GitHub Actions workflow for deploying to Pages, copied from pack-list.
 - Classic theme: CSS variables under the `.classic` class, copied from pack-list and adapted. Responsive layout: phone, then iPad, then desktop.
 - **Done when:** an empty page is deployed to GitHub Pages.
 
-### 1. Sign-in and access
+### 1. Sign-in and access ✓
 - Firebase Auth with the Google provider. The `members/{uid}` documents for both people are created by hand in the console.
 - "Sign in" and "No access" screens (for a Google account not in `members`).
 - `firestore.rules`: everything denied by default, and a `me()` function that reads `get(/members/uid).who`.
@@ -39,12 +40,12 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - The "No access" screen shows the account's UID with a copy button, which is what goes into `members/{uid}`.
 - **Done when:** you both sign in, and any other account sees "No access".
 
-### 2. Categories
+### 2. Categories ✓
 - Default Categories for all three Ledgers are seeded in a Firestore transaction on first sign-in, including Other (`isOther: true`) for both expenses and income.
 - Categories screen: create (with suggestions from all existing names), rename, archive, delete when empty. Other is protected in both the UI and the rules.
 - **Done when:** each Ledger has its own set of Categories that can be managed.
 
-### 3. Personal Ledger: manual Transactions
+### 3. Personal Ledger: manual Transactions ✓
 - "+" form: Expense or Income, amount, date, Category, note.
 - Main screen: Ledger switch, month ← →, totals (expenses, income, difference), bars by Category, list of Transactions grouped by day.
 - Edit and delete.
@@ -53,7 +54,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Unit tests (Vitest) for pure logic: money, totals, grouping.
 - **Done when:** a personal Ledger can be kept by hand, offline included.
 
-### 4. Shared expenses
+### 4. Shared expenses ✓
 - The "shared" toggle on the Expense form switches the Category picker to the shared Ledger's Categories.
 - Shared Ledger screen. "+" there creates a Shared expense with "me" as the Payer.
 - "Without shared" filter in the personal Ledger.
@@ -61,11 +62,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - The other person's permissions as in the data model, with rules tests.
 - **Done when:** both people's Shared expenses appear in the shared Ledger, and personal ones stay private.
 
-### 5. Moving between Categories
+### 5. Moving between Categories ✓
 - Select several Transactions (for example from Other) and move them to a new or existing Category.
 - Expenses from a Receipt are moved by changing the Category of the matching lines and recomputing, so only the person who scanned it can do this.
 
-### 6. Receipt scan
+### 6. Receipt scan ✓
 - Firebase AI Logic (`firebase/ai`, `GoogleAIBackend`), using the current Flash model available on the free tier.
 - The photo from the camera or gallery is downscaled on the client (canvas, ~1600 px, JPEG) and sent as `inlineData`.
 - The response is structured JSON following a `responseSchema`: Store, date, SUMA and lines with `rawName`, `nameUk`, `namePl`, `qty`, `packAmount`, `packUnit`, `total` after discounts and `categoryId`. The prompt lists the chosen Ledger's Categories with their ids and asks for Other when nothing fits.
@@ -78,24 +79,24 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Saving writes the Receipt, its lines and its Expenses in one `writeBatch`.
 - **Done when:** a real Biedronka or Lidl receipt turns into the right Expenses.
 
-### 6b. Deposits
+### 6b. Deposits ✓
 - Gemini marks deposit lines ("Kaucja", "Opakowanie zwrotne", "Tara zwrotna"/"zastawna"); they become one Deposit per Receipt and Ledger instead of Expenses. SUMA is the final amount paid, Deposits included.
 - Gemini also reads each line's unit price and discount; the review flags lines where quantity × unit price − discount ≠ total, which catches misread digits.
 - `deposits/{id}`: `owner, shared, amount, store, date, receiptId, status: 'open'|'returned', returnedAt, returnedBy, createdAt`. Visible like Transactions; a shared Deposit can be marked returned (or back) by either person.
 - The Ledger shows the total awaiting return; the Deposits sheet marks one or several as returned.
 - Later: recognise "Zwrot kaucji" on a following Receipt and offer to close open Deposits.
 
-### 7. Viewing and editing a Receipt
+### 7. Viewing and editing a Receipt ✓
 - An Expense from a Receipt opens its Receipt. The owner edits lines, and the Expenses are recomputed. Deleting a Receipt deletes all its Expenses.
 - The other person sees the Store, date, total and shared lines, and can edit only the note.
 
-### 8. Debts
+### 8. Debts ✓
 - List of open and repaid Debts, a "who owes whom how much" balance from open Debts, a create form, and a "repaid" button (for the creditor only).
 
-### 9. Shopping list
+### 9. Shopping list ✓
 - Shared list: add, mark as bought, "clear bought". Works offline.
 
-### 10. Wrap-up
+### 10. Wrap-up ✓
 - App Check (Fraud Defense, already used for Firebase AI Logic since step 6) for Firestore too.
 - Full review of the rules and tests, and a README in the style of pack-list.
 
