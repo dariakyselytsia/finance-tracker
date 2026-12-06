@@ -59,3 +59,9 @@ export function dayLabel(date: IsoDate, now: IsoDate = today()): string {
   if (toIsoDate(new Date(ny, nm - 1, nd - 1)) === date) return 'вчора';
   return `${d} ${MONTHS_GENITIVE[m - 1]}, ${WEEKDAYS[new Date(y, m - 1, d).getDay()]}`;
 }
+
+/** "6 грудня 2026" */
+export function dateLabel(date: IsoDate): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} ${MONTHS_GENITIVE[m - 1]} ${y}`;
+}

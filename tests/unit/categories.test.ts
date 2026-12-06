@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   categoriesOf,
+  moveTargets,
   nameProblem,
   nameSuggestions,
   nextOrder,
@@ -91,5 +92,19 @@ describe('SEED', () => {
 
   it('gives the shared Ledger no income Categories', () => {
     expect(SEED.shared.every((c) => c.kind === 'expense')).toBe(true);
+  });
+});
+
+describe('moveTargets', () => {
+  it('offers active Categories of the same Ledger and kind, except the source', () => {
+    const from = cat({ id: 'other-expense', name: 'Інше', isOther: true, order: 1e6 });
+    const all = [
+      from,
+      cat({ id: 'a', name: 'А' }),
+      cat({ id: 'old', name: 'Старе', archived: true }),
+      cat({ id: 'inc', name: 'Зарплата', kind: 'income' }),
+      cat({ id: 'sh', name: 'Спільне', ledger: 'shared' }),
+    ];
+    expect(moveTargets(all, from).map((c) => c.id)).toEqual(['a']);
   });
 });

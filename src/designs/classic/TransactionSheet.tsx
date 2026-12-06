@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { categoriesOf, type Category, type CategoryKind } from '../../data/categories';
 import { isIsoDate, today } from '../../data/dates';
 import { amountInputValue, parseAmount } from '../../data/money';
 import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/transactions';
 import type { LedgerId, Person } from '../../data/types';
+import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
 import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
@@ -54,16 +55,7 @@ export function TransactionSheet({ who, categories, transaction, startShared, on
   };
   const valid = !problems.amount && !problems.category && !problems.date;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose]);
+  useModal(onClose);
 
   function submit(e: FormEvent) {
     e.preventDefault();

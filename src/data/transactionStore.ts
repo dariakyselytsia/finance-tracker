@@ -10,6 +10,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -96,17 +97,58 @@ export function deleteTransaction(db: Firestore, id: string): Promise<void> {
   return deleteDoc(doc(db, 'transactions', id));
 }
 
+/** Rules allow a person to read their own Transactions and every Shared expense. */
+function categoryScope(who: Person, c: Category) {
+  return c.ledger === 'shared'
+    ? [where('shared', '==', true)]
+    : [where('owner', '==', who), where('shared', '==', false)];
+}
+
+/** Live Transactions in one Category, from every month, newest first. */
+export function subscribeCategoryTransactions(
+  db: Firestore,
+  who: Person,
+  c: Category,
+  onChange: (txs: Transaction[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  const q = query(collection(db, 'transactions'), ...categoryScope(who, c), where('categoryId', '==', c.id));
+  return onSnapshot(
+    q,
+    { includeMetadataChanges: true },
+    (snap) => {
+      const list = snap.docs.map(fromDoc);
+      list.sort((a, b) => (a.date === b.date ? b.createdMs - a.createdMs : a.date < b.date ? 1 : -1));
+      onChange(list.map(({ createdMs: _, ...t }) => t));
+    },
+    onError,
+  );
+}
+
+/** Batches hold at most 500 writes. */
+const BATCH_MAX = 500;
+
+/** Moves Transactions into another Category of the same Ledger and kind. */
+export async function moveTransactions(db: Firestore, ids: readonly string[], toCategoryId: string): Promise<void> {
+  // Commits are not awaited one by one: offline they only resolve once back online.
+  const commits: Promise<void>[] = [];
+  for (let i = 0; i < ids.length; i += BATCH_MAX) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(i, i + BATCH_MAX)) {
+      batch.update(doc(db, 'transactions', id), { categoryId: toCategoryId, updatedAt: serverTimestamp() });
+    }
+    commits.push(batch.commit());
+  }
+  await Promise.all(commits);
+}
+
 /**
  * Whether any Transaction uses the Category, asked of the server so the answer
  * isn't limited to what this device has cached. Throws when offline.
  */
 export async function categoryInUse(db: Firestore, who: Person, c: Category): Promise<boolean> {
-  const scope =
-    c.ledger === 'shared'
-      ? [where('shared', '==', true)]
-      : [where('owner', '==', who), where('shared', '==', false)];
   const snap = await getDocsFromServer(
-    query(collection(db, 'transactions'), ...scope, where('categoryId', '==', c.id), limit(1)),
+    query(collection(db, 'transactions'), ...categoryScope(who, c), where('categoryId', '==', c.id), limit(1)),
   );
   return !snap.empty;
 }

@@ -85,3 +85,8 @@ export function nameSuggestions(all: readonly Category[], ledger: LedgerId, kind
 export function nextOrder(siblings: readonly Category[]): number {
   return siblings.filter((c) => !c.isOther).reduce((max, c) => Math.max(max, c.order), 0) + 1;
 }
+
+/** Where a Category's Transactions can be moved: active Categories of the same Ledger and kind. */
+export function moveTargets(all: readonly Category[], from: Category): Category[] {
+  return categoriesOf(all, from.ledger, from.kind).filter((c) => c.id !== from.id && !c.archived);
+}

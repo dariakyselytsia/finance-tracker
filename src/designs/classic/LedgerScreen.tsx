@@ -17,6 +17,7 @@ import type { LedgerId, Person } from '../../data/types';
 import { useMonthTransactions } from '../../hooks/useMonthTransactions';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { PERSON_MARK } from './people';
+import { CategorySheet } from './CategorySheet';
 import { TransactionSheet } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
@@ -38,7 +39,10 @@ export function LedgerScreen({ db, who, categories }: Props) {
   const [hideShared, setHideShared] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openCat, setOpenCat] = useState<{ ledger: LedgerId; id: string } | null>(null);
   const state = useMonthTransactions(db, ledger, month);
+  const openCategory = openCat && categories.find((c) => c.ledger === openCat.ledger && c.id === openCat.id);
+  const closeCategory = useCallback(() => setOpenCat(null), []);
   const isShared = ledger === 'shared';
 
   const nameOf = (l: LedgerId, id: string) =>
@@ -140,17 +144,24 @@ export function LedgerScreen({ db, who, categories }: Props) {
                 <h2 className={app.cardTitle}>Витрати за Категоріями</h2>
                 <ul className={styles.bars}>
                   {breakdown.map((b) => (
-                    <li key={`${b.ledger}/${b.categoryId}`} className={styles.bar}>
-                      <span className={styles.barName}>
-                        {nameOf(b.ledger, b.categoryId)}
-                        {!isShared && b.ledger === 'shared' && <span className={styles.badge}>спільна</span>}
-                      </span>
-                      <span className={styles.barAmount}>
-                        {formatMoney(b.amount)} <span className={styles.barShare}>{Math.round(b.share * 100)}%</span>
-                      </span>
-                      <span className={styles.track} aria-hidden="true">
-                        <span className={styles.fill} style={{ width: `${Math.max(b.share * 100, 2)}%` }} />
-                      </span>
+                    <li key={`${b.ledger}/${b.categoryId}`}>
+                      <button
+                        type="button"
+                        className={styles.bar}
+                        title="Усі Транзакції цієї Категорії"
+                        onClick={() => setOpenCat({ ledger: b.ledger, id: b.categoryId })}
+                      >
+                        <span className={styles.barName}>
+                          {nameOf(b.ledger, b.categoryId)}
+                          {!isShared && b.ledger === 'shared' && <span className={styles.badge}>спільна</span>}
+                        </span>
+                        <span className={styles.barAmount}>
+                          {formatMoney(b.amount)} <span className={styles.barShare}>{Math.round(b.share * 100)}%</span>
+                        </span>
+                        <span className={styles.track} aria-hidden="true">
+                          <span className={styles.fill} style={{ width: `${Math.max(b.share * 100, 2)}%` }} />
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -237,6 +248,17 @@ export function LedgerScreen({ db, who, categories }: Props) {
             setEditing(null);
           }}
           onClose={close}
+        />
+      )}
+
+      {openCategory && (
+        <CategorySheet
+          db={db}
+          who={who}
+          category={openCategory}
+          categories={categories}
+          onClose={closeCategory}
+          onError={setError}
         />
       )}
     </div>

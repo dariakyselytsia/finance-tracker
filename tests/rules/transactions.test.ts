@@ -12,6 +12,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { HER, HIS, STRANGER, as, resetRulesEnv, seed, setupRulesEnv, teardownRulesEnv } from './env';
 
@@ -204,5 +205,23 @@ describe('Shared expenses', () => {
     await assertFails(
       updateDoc(doc(as(HER), 'transactions/hers-shared'), { shared: false, categoryId: 'old', ...bump }),
     );
+  });
+});
+
+describe('moving between Categories', () => {
+  it("moves the owner's and the shared Transactions in one batch", async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'transactions/hers'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
+    batch.update(doc(db, 'transactions/his-shared'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+  });
+
+  it("fails as a whole if it touches the other person's personal Transaction", async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'transactions/hers'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
+    batch.update(doc(db, 'transactions/his'), { categoryId: 'groceries', updatedAt: serverTimestamp() });
+    await assertFails(batch.commit());
   });
 });
