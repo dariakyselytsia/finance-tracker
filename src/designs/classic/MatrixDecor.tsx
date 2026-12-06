@@ -33,6 +33,7 @@ export function MatrixDecor() {
         ))}
       </div>
       <div aria-hidden="true" className={styles.scanlines} />
+      <div aria-hidden="true" className={styles.vignette} />
     </>
   );
 }

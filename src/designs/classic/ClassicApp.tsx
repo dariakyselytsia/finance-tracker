@@ -10,6 +10,7 @@ import './themes/retro.css';
 import './themes/matrix.css';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { MatrixDecor } from './MatrixDecor';
+import { RetroDecor, ThemeContext, ThemeFooter } from './ThemeChrome';
 import { THEME_PAGE_COLOR, THEMES, type ThemeId } from './themes';
 import styles from './App.module.css';
 
@@ -25,25 +26,29 @@ export default function ClassicApp() {
   }, [theme]);
 
   return (
-    <div className={`classic ${styles.page}`} data-theme={theme}>
-      {theme === 'matrix' && <MatrixDecor />}
-      <main className={styles.container}>
-        {/* Signed-in members get the header from MemberApp, with the account button. */}
-        {session.status !== 'member' && <PageHeader />}
+    <ThemeContext.Provider value={theme}>
+      <div className={`classic ${styles.page}`} data-theme={theme}>
+        {theme === 'matrix' && <MatrixDecor />}
+        {theme === 'retro' && <RetroDecor />}
+        <main className={styles.container}>
+          {/* Signed-in members get the header from MemberApp, with the account button. */}
+          {session.status !== 'member' && <PageHeader />}
 
-        {missingConfig.length ? (
-          <Card ledger="her" title="Немає конфігу Firebase">
-            <p className={styles.cardText}>
-              Бракує змінних: <span className={styles.code}>{missingConfig.join(', ')}</span>
-            </p>
-          </Card>
-        ) : splashDone ? (
-          <SessionView session={session} theme={theme} setTheme={setTheme} />
-        ) : (
-          <Loader />
-        )}
-      </main>
-    </div>
+          {missingConfig.length ? (
+            <Card ledger="her" title="Немає конфігу Firebase">
+              <p className={styles.cardText}>
+                Бракує змінних: <span className={styles.code}>{missingConfig.join(', ')}</span>
+              </p>
+            </Card>
+          ) : splashDone ? (
+            <SessionView session={session} theme={theme} setTheme={setTheme} />
+          ) : (
+            <Loader />
+          )}
+          <ThemeFooter />
+        </main>
+      </div>
+    </ThemeContext.Provider>
   );
 }
 

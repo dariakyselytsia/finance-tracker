@@ -94,3 +94,66 @@
 .classic[data-theme='matrix'] input::placeholder {
   color: #4fae35;
 }
+
+/* Frames: "+" on the corners, a prompt before titles, segmented bars. */
+.classic[data-theme='matrix'] [data-ledger] {
+  --card-mark: '+';
+  --card-mark-ink: #e6ffe0;
+  --title-before: '> ';
+  --title-after: none;
+  --bar-fill: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 10px);
+  --bar-radius: 0;
+}
+
+/* The month's totals glow, with the rotating globe at the right. */
+.classic[data-theme='matrix'] [data-decor='screen'] {
+  --ink: var(--accent);
+  --screen-ink: var(--accent);
+  --stat-size: 19px;
+  text-shadow: 0 0 6px var(--glow);
+}
+.classic[data-theme='matrix'] [data-decor='screen']:has([data-decor='art']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+}
+.classic[data-theme='matrix'] [data-decor='screen'] > * {
+  grid-column: 1;
+}
+.classic[data-theme='matrix'] [data-decor='screen'] > [data-decor='art'] {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+/* The title as a prompt with a blinking caret. */
+.classic[data-theme='matrix'] [data-decor='header'] h1::after {
+  content: '_';
+  animation: mx-caret 1s steps(1) infinite;
+}
+
+@keyframes mx-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A CRT's occasional flicker. */
+.classic[data-theme='matrix'] main {
+  animation: mx-flick 6s steps(1) infinite;
+}
+
+@keyframes mx-flick {
+  0%,
+  92%,
+  94%,
+  100% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 0.86;
+  }
+  97% {
+    opacity: 0.93;
+  }
+}

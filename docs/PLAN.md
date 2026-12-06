@@ -153,6 +153,8 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 ### Themes ✓
 - Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).
 - Every colour in the classic CSS is a token in `theme.css` (surfaces, plus and minus, each person's and the shared colour, warnings); cards, card titles and accent fills read element tokens (`--card-bg`, `--title-*`, `--accent-fill`). A theme is a file in `src/designs/classic/themes/` overriding them on `.classic[data-theme='…']`. Matrix adds falling glyphs, a grid and scanlines behind the page.
+- Decoration from pack-list: Retro's page header and cards as windows (title bar with a ♡ box and window buttons), the month's totals and the Debts balance as the player's LCD screen, an LED, twinkling sparkles and a footer line; Matrix's command-line title with a blinking caret, "+" on frame corners, prompts before titles, segmented bars, the rotating ASCII globe in the month's totals, a vignette and flicker. Markup-level decoration lives in `ThemeChrome.tsx` (by theme context); everything else is CSS on `data-decor` hooks (`header`, `screen`, `art`).
+- The account menu has "Тема: …", which opens a sheet with one button per theme, each drawn in its own theme's look.
 - More themes will come from designs made in Claude Design: each is one more CSS file and an entry in `themes.ts`.
 
 ## Later

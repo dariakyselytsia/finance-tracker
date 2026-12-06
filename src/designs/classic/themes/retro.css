@@ -95,3 +95,59 @@
   --title-ink: var(--ink);
   --title-after: '▁ ▢ ×';
 }
+
+/* Each Ledger's LCD colours, for "screen" cards */
+.classic[data-theme='retro'] [data-ledger='her'],
+.classic[data-theme='retro'] [data-ledger='shared'] {
+  --lcd: #f6bdcd;
+  --lcd-dim: #d99aad;
+  --glow: rgba(246, 189, 205, 0.6);
+}
+.classic[data-theme='retro'] [data-ledger='his'] {
+  --lcd: #acd3ff;
+  --lcd-dim: #86b0dd;
+  --glow: rgba(172, 211, 255, 0.6);
+}
+
+/* Window details: a ♡ box at the left of each title bar; glossy bars. */
+.classic[data-theme='retro'] [data-ledger] {
+  --title-before: '♡';
+  --title-before-display: grid;
+  --title-before-size: 16px;
+  --title-before-border: 1px solid var(--edge);
+  --title-before-bg: linear-gradient(180deg, #ffffff 0%, var(--c2) 100%);
+  --title-before-font: 10px;
+  --bar-fill: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%);
+}
+
+/* The month's totals and the Debts balance: the player's dark LCD screen. */
+.classic[data-theme='retro'] [data-decor='screen'] {
+  --card-bg: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px), #1f1a1d;
+  --card-border: 3px solid var(--c3);
+  --card-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6), 0 10px 24px rgba(43, 34, 40, 0.2);
+  --ink: var(--lcd);
+  --muted: var(--lcd-dim);
+  --plus: #b9f5cf;
+  --minus: #ffb3c6;
+  --screen-ink: var(--lcd);
+  --stat-font: 'VT323', monospace;
+  --stat-size: 26px;
+  --stat-label-font: 'Pixelify Sans', monospace;
+  text-shadow: 0 0 6px var(--glow);
+}
+
+/* The page header is a window too. */
+.classic[data-theme='retro'] [data-decor='header'] {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #8f8289;
+  background: linear-gradient(180deg, #f4eef1 0%, #d9ced3 100%);
+  box-shadow:
+    0 14px 34px rgba(43, 34, 40, 0.16),
+    inset 0 1px 0 #ffffff;
+}
+.classic[data-theme='retro'] [data-decor='header'] h1 {
+  font-size: 30px;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}

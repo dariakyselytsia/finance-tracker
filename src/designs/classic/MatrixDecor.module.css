@@ -1,6 +1,7 @@
 .grid,
 .rain,
-.scanlines {
+.scanlines,
+.vignette {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -52,6 +53,12 @@
 .scanlines {
   z-index: 60;
   background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+}
+
+/* Dark edges, like an old monitor. */
+.vignette {
+  z-index: 60;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%);
 }
 
 /* Phones: fewer columns fit, keep it light. */
