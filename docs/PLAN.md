@@ -12,6 +12,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 | `ledgers/{her\|his\|shared}/categories/{id}` | `name, kind: 'expense'\|'income', archived, isOther, order` | both | the Ledger's owner (both for `shared`); Other can't be archived or deleted |
 | `transactions/{id}` | `owner, kind, amount, date, categoryId, shared, note, receiptId?, createdAt, updatedAt` | `owner == me` or `shared == true` | see below |
 | `receipts/{id}` | `owner, store, date, total, hasShared, createdAt` | `owner == me` or `hasShared == true` | `owner` only |
+| `transactions/{id}/lines/{id}` | Products: `nameUk, qty, qtyUnit, packAmount, packUnit, total, comparablePrice, comparableUnit, store, date`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | the Expense's owner, with the Expense; same `shared` and `date` |
 | `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, qtyUnit, packAmount, packUnit, total, deposit, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
 | `deposits/{id}` | `owner, shared, amount, store, date, receiptId, status: 'open'\|'returned', returnedAt, returnedBy, createdAt` | `owner == me` or `shared == true` | created with its Receipt; either person marks a shared one returned |
 | `debts/{id}` | `debtor, creditor, amount, note, date, status: 'open'\|'repaid'\|'written-off', writtenOff, writtenOffAt, createdBy, repaidAt, createdAt`, plus `transactionId` or `receiptId` when linked | both | anyone creates; only `creditor` marks repaid; `createdBy` edits while open and deletes; anyone writes off a linked one |
@@ -136,10 +137,11 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Rules: anyone may write off a linked open Debt, only ever more of it, closing it exactly when all of it is; the creditor's repaid toggle and the recorder's edits no longer apply to written-off amounts. Manual Debts can't be written off.
 - The Overview counts only what was repaid: a written-off part never shows as income or expense.
 
-### 17. Expenses from banking screenshots and PDFs
-- Add an Expense (or several) from a screenshot or a PDF from the banking app (a card payment, a transfer, a statement): Gemini reads amount, date, merchant and suggests a Category; the person reviews before saving, as with Receipts.
-- Products in manual entry too: when adding an Expense by hand or from banking, besides the Category the person can pick a product from the existing ones (Generic names already seen on Receipts) or add a new one, so prices and history work without a Receipt.
-- To settle first: one Expense per screenshot or many from a statement; how to avoid duplicates with a Receipt scanned for the same purchase; what a "product" on a manual Expense stores (Generic name, quantity, Pack size) and whether it becomes a Receipt line.
+### 17. Expenses from banking screenshots and PDFs ✓
+- A 🏦 button next to 📷 opens "З банку": pick screenshots (several at once) or a PDF statement, up to 12 MB together. Gemini returns every payment it finds (date, amount, merchant, a suggested Category); only money going out is kept, income is skipped. Screenshots are shrunk to 2400 px, PDFs sent as they are.
+- Review: each payment ticked or not, with its date, merchant (the Expense's note), Category, amount and "Whose expense"; a Split creates its linked Debt as usual. An amount in another currency is flagged to check. Saved in batches of 200.
+- Duplicates: a payment with the same amount within a day of one of the person's own Receipts (by its total paid) or manual Expenses, or repeated in the same import (overlapping screenshots), is marked "схоже, вже записано: …" and starts unticked. Receipts gain a composite index on `owner` and `date` for this.
+- Products on a manual Expense: picked from every product seen before (with its last unit and Pack size filled in) or new, with quantity, Pack size and price; a single product without a price takes the whole Expense, several can't cost more than it. Stored as `transactions/{id}/lines/{id}` with the Store (defaulting to the note) and date copied in, written in the Expense's batch, deleted with it, shared exactly when it is. Price history reads them with Receipt lines through the same collection group query. They aren't Receipt lines, so the Expense stays editable. Payments from the bank get products by opening the saved Expense.
 
 ### 18. Currencies
 - When adding an Expense by hand or from banking, pick its currency (PLN by default). It is stored in that currency and shown converted to złoty, with the original amount still visible.

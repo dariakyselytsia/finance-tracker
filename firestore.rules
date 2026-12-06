@@ -115,6 +115,45 @@ service cloud.firestore {
                  && request.resource.data.diff(resource.data).affectedKeys()
                       .hasOnly(['note', 'updatedAt'])));
       allow delete: if isMember() && resource.data.owner == me();
+
+      // Products on a manual Expense, for price history: written only by the
+      // Expense's owner, together with it, and shared exactly when it is.
+      match /lines/{lineId} {
+        allow read: if isMember()
+          && (resource.data.owner == me() || resource.data.shared == true);
+        allow create, update: if isMember()
+          && request.resource.data.owner == me()
+          && productFits(getAfter(/databases/$(database)/documents/transactions/$(txId)).data,
+                         request.resource.data)
+          && validProduct(request.resource.data);
+        allow delete: if isMember() && resource.data.owner == me();
+      }
+    }
+
+    // Only an Expense made by hand has products, with its own date.
+    function productFits(tx, d) {
+      return tx.owner == me()
+        && tx.kind == 'expense'
+        && tx.get('receiptId', null) == null
+        && d.shared == tx.shared
+        && d.date == tx.date;
+    }
+
+    function validProduct(d) {
+      return d.keys().hasOnly(['owner', 'shared', 'nameUk', 'qty', 'qtyUnit', 'packAmount', 'packUnit',
+                                'total', 'comparablePrice', 'comparableUnit', 'store', 'date'])
+        && d.keys().hasAll(['owner', 'shared', 'nameUk', 'qty', 'qtyUnit', 'packAmount', 'packUnit',
+                            'total', 'comparablePrice', 'comparableUnit', 'store', 'date'])
+        && d.shared is bool
+        && d.nameUk is string && d.nameUk.size() >= 1 && d.nameUk.size() <= 120
+        && d.qty is number && d.qty > 0
+        && d.qtyUnit in ['pcs', 'kg', 'l']
+        && (d.packAmount == null || (d.packAmount is number && d.packAmount > 0))
+        && (d.packUnit == null || d.packUnit in ['g', 'kg', 'ml', 'l', 'pcs'])
+        && d.total is int && d.total >= 0 && d.total <= 100000000
+        && (d.comparablePrice == null || d.comparablePrice is int)
+        && (d.comparableUnit == null || d.comparableUnit in ['kg', 'l', 'pcs'])
+        && d.store is string && d.store.size() <= 60;
     }
 
     function validTransaction(d) {

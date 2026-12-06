@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -258,11 +259,7 @@ describe('Splits', () => {
 
   it("leave a split Expense's amount, date and Split to the Payer", async () => {
     await seed({
-      'transactions/split': {
-        ...draft({ shared: true, split: 'half' }),
-        createdAt: created,
-        updatedAt: created,
-      },
+      'transactions/split': { ...draft({ shared: true, split: 'half' }), createdAt: created, updatedAt: created },
     });
     const theirs = doc(as(HIS), 'transactions/split');
     await assertFails(updateDoc(theirs, { amount: 1, ...bump }));
@@ -270,5 +267,90 @@ describe('Splits', () => {
     await assertFails(updateDoc(theirs, { split: 'none', ...bump }));
     await assertSucceeds(updateDoc(theirs, { categoryId: 'household', note: 'ок', ...bump }));
     await assertSucceeds(updateDoc(doc(as(HER), 'transactions/split'), { amount: 2000, split: 'all', ...bump }));
+  });
+});
+
+describe('products on a manual Expense', () => {
+  /** A product as the app writes it, for an Expense dated 2026-12-06. */
+  const product = (over: Record<string, unknown> = {}) => ({
+    owner: 'her',
+    shared: false,
+    nameUk: 'молоко',
+    qty: 2,
+    qtyUnit: 'pcs',
+    packAmount: 1,
+    packUnit: 'l',
+    total: 798,
+    comparablePrice: 399,
+    comparableUnit: 'l',
+    store: 'Biedronka',
+    date: '2026-12-06',
+    ...over,
+  });
+
+  it('are written by the owner with a new Expense', async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    const tx = doc(collection(db, 'transactions'));
+    batch.set(tx, draft());
+    batch.set(doc(tx, 'lines', 'p1'), product());
+    await assertSucceeds(batch.commit());
+  });
+
+  it('follow the Expense: same sharing and date, never income or a Receipt', async () => {
+    const db = as(HER);
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ shared: true })));
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ date: '2026-12-01' })));
+    await assertSucceeds(setDoc(doc(db, 'transactions/hers/lines/p1'), product()));
+    await assertSucceeds(setDoc(doc(db, 'transactions/hers-shared/lines/p1'), product({ shared: true })));
+    await seed({
+      'transactions/salary': {
+        ...draft({ kind: 'income', categoryId: 'salary' }),
+        createdAt: created,
+        updatedAt: created,
+      },
+      'transactions/from-receipt': { ...draft({ receiptId: 'r1' }), createdAt: created, updatedAt: created },
+    });
+    await assertFails(setDoc(doc(db, 'transactions/salary/lines/p1'), product()));
+    await assertFails(setDoc(doc(db, 'transactions/from-receipt/lines/p1'), product()));
+  });
+
+  it('are checked like Receipt lines', async () => {
+    const db = as(HER);
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ nameUk: '' })));
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ qty: 0 })));
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ total: 1.5 })));
+    await assertFails(setDoc(doc(db, 'transactions/hers/lines/p1'), product({ extra: 1 })));
+  });
+
+  it("belong to the Expense's owner only", async () => {
+    await assertFails(setDoc(doc(as(HIS), 'transactions/hers-shared/lines/p1'), product({ shared: true })));
+    await assertFails(
+      setDoc(doc(as(HIS), 'transactions/hers-shared/lines/p1'), product({ owner: 'his', shared: true })),
+    );
+  });
+
+  it('are seen by the other person only on a Shared expense', async () => {
+    await seed({
+      'transactions/hers/lines/p1': product(),
+      'transactions/hers-shared/lines/p2': product({ shared: true }),
+    });
+    await assertFails(getDoc(doc(as(HIS), 'transactions/hers/lines/p1')));
+    await assertSucceeds(getDoc(doc(as(HIS), 'transactions/hers-shared/lines/p2')));
+    await assertSucceeds(
+      getDocs(query(collection(as(HIS), 'transactions/hers-shared/lines'), where('shared', '==', true))),
+    );
+    await assertSucceeds(getDocs(query(collectionGroup(as(HIS), 'lines'), where('shared', '==', true))));
+    await assertFails(getDocs(query(collectionGroup(as(HIS), 'lines'), where('owner', '==', 'her'))));
+  });
+
+  it('are deleted by the owner with the Expense', async () => {
+    await seed({ 'transactions/hers/lines/p1': product() });
+    await assertFails(deleteDoc(doc(as(HIS), 'transactions/hers/lines/p1')));
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'transactions/hers/lines/p1'));
+    batch.delete(doc(db, 'transactions/hers'));
+    await assertSucceeds(batch.commit());
   });
 });

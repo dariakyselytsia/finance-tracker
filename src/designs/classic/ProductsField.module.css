@@ -1,0 +1,64 @@
+.hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Quantity × Pack size and price: one row, wrapping on narrow phones. */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.small {
+  width: 56px;
+  min-width: 0;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.unit {
+  width: auto;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.times {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.price {
+  margin-left: auto;
+}
+
+.list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list .money,
+.list li > span:last-child {
+  width: auto;
+  white-space: nowrap;
+}
+
+.muted {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.store {
+  margin-top: 12px;
+}

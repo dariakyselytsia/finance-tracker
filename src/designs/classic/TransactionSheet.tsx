@@ -1,16 +1,23 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Firestore } from 'firebase/firestore';
 import { categoriesOf, type Category, type CategoryKind } from '../../data/categories';
 import { isIsoDate, today } from '../../data/dates';
 import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import { loadPricePoints } from '../../data/priceStore';
+import type { PricePoint } from '../../data/prices';
+import { parseProducts, productInput, type Product, type ProductInput } from '../../data/products';
 import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split';
+import { loadProducts, type ProductsSave } from '../../data/transactionStore';
 import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/transactions';
 import type { LedgerId, Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
 import { PERSON_MARK } from './people';
+import { ProductsField, ProductsList } from './ProductsField';
 import styles from './Sheet.module.css';
 
 interface Props {
+  db: Firestore;
   /** The person using the app. */
   who: Person;
   categories: Category[];
@@ -18,7 +25,8 @@ interface Props {
   transaction: Transaction | null;
   /** A new Transaction starts as a Shared expense (opened from the shared Ledger). */
   startShared: boolean;
-  onSave: (draft: TransactionDraft) => void;
+  /** `products` is null when they weren't loaded or can't be changed here: leave them as they are. */
+  onSave: (draft: TransactionDraft, products: ProductsSave | null) => void;
   onDelete: () => void;
   onClose: () => void;
   /** For an Expense from a Receipt: open that Receipt. */
@@ -37,7 +45,11 @@ export function whoseLabel(w: Whose, payer: Person): string {
   return payer === 'her' ? 'на нього' : 'на неї';
 }
 
+/** An Expense's products: loading, loaded, or none to load (a new Expense, one from a Receipt). */
+type ProductsLoad = { status: 'loading' } | { status: 'ready'; saved: Product[]; store: string } | { status: 'failed' };
+
 export function TransactionSheet({
+  db,
   who,
   categories,
   transaction,
@@ -67,6 +79,44 @@ export function TransactionSheet({
   const [note, setNote] = useState(transaction?.note ?? '');
   const [tried, setTried] = useState(false);
 
+  // Products: a manual Expense's own, loaded when it is edited.
+  const [load, setLoad] = useState<ProductsLoad>(() =>
+    transaction && !fromReceipt ? { status: 'loading' } : { status: 'ready', saved: [], store: '' },
+  );
+  const [products, setProducts] = useState<ProductInput[]>([]);
+  const [store, setStore] = useState('');
+  const [known, setKnown] = useState<PricePoint[] | null>(null);
+  useEffect(() => {
+    if (!transaction || fromReceipt) return;
+    let live = true;
+    loadProducts(db, who, transaction).then(
+      (r) => {
+        if (!live) return;
+        setLoad({ status: 'ready', saved: r.products, store: r.store });
+        setProducts(r.products.map(productInput));
+        setStore(r.store);
+      },
+      () => live && setLoad({ status: 'failed' }),
+    );
+    return () => {
+      live = false;
+    };
+    // Loaded once, for the Expense the sheet was opened with.
+  }, []);
+  // Products bought before, for suggestions: only once someone adds one.
+  const wantsKnown = products.length > 0 && known === null;
+  useEffect(() => {
+    if (!wantsKnown) return;
+    let live = true;
+    loadPricePoints(db, who).then(
+      (points) => live && setKnown(points),
+      () => live && setKnown([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [db, who, wantsKnown]);
+
   const isShared = whose !== 'mine' && kind === 'expense';
   const split = isShared ? fromWhose(whose).split : 'none';
   const ledger: LedgerId = isShared ? 'shared' : who;
@@ -80,12 +130,15 @@ export function TransactionSheet({
   const choices = categoriesOf(categories, ledger, kind).filter((c) => !c.archived || keepsOwn(c));
 
   const parsed = parseAmount(amount);
+  const editsProducts = isOwner && !locked && kind === 'expense' && load.status === 'ready';
+  const checkedProducts = parseProducts(editsProducts ? products : [], parsed);
   const problems = {
     amount: parsed === null ? 'Вкажи суму, наприклад 12,50' : null,
     category: choices.some((c) => c.id === categoryId) ? null : 'Обери Категорію',
     date: isIsoDate(date) ? null : 'Вкажи дату',
+    products: checkedProducts.problem,
   };
-  const valid = !problems.amount && !problems.category && !problems.date;
+  const valid = !problems.amount && !problems.category && !problems.date && !problems.products;
 
   useModal(onClose);
 
@@ -93,7 +146,16 @@ export function TransactionSheet({
     e.preventDefault();
     setTried(true);
     if (!valid || parsed === null) return;
-    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, split, note });
+    // The owner's products are saved as they now are (none for income); otherwise left alone.
+    const productsSave: ProductsSave | null =
+      isOwner && !locked && load.status === 'ready'
+        ? {
+            products: kind === 'expense' ? checkedProducts.products : [],
+            store: store.trim() || note,
+            savedIds: load.saved.flatMap((p) => (p.id ? [p.id] : [])),
+          }
+        : null;
+    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, split, note }, productsSave);
   }
 
   /** Keeps the picked Category when the new set has the same id (the defaults do). */
@@ -273,6 +335,25 @@ export function TransactionSheet({
               />
             </label>
           </div>
+
+          {editsProducts && (
+            <ProductsField
+              products={products}
+              onProducts={setProducts}
+              store={store}
+              onStore={setStore}
+              note={note}
+              amount={parsed}
+              known={known}
+              problem={tried ? problems.products : null}
+            />
+          )}
+          {!editsProducts && load.status === 'ready' && load.saved.length > 0 && (
+            <ProductsList products={load.saved} store={load.store} />
+          )}
+          {isOwner && !locked && kind === 'expense' && load.status === 'loading' && (
+            <p className={styles.toggleHint}>завантаження продуктів…</p>
+          )}
 
           {onAddToShopping && kind === 'expense' && note.trim() && (
             <button
