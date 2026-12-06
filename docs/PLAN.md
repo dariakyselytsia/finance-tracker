@@ -96,13 +96,32 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Shared list: add, mark as bought, "clear bought". Works offline.
 
 ### 10. Wrap-up
-- App Check with reCAPTCHA for Firebase AI Logic and Firestore.
+- App Check (Fraud Defense, already used for Firebase AI Logic since step 6) for Firestore too.
 - Full review of the rules and tests, and a README in the style of pack-list.
+
+### 11. Debts from Shared expenses
+- Work out who owes whom from Shared expenses (each Payer's share), alongside the Debts recorded by hand.
+- To settle first: the split (always 50/50, or per expense), which period counts, and how settling up is recorded (a repaid Debt, or a settlement entry).
+
+### 12. Charts and dashboards
+- Per product: price history by Generic name, using Comparable prices (zł/kg, zł/l, zł/pc), and which Store is cheaper.
+- Per Category: spending over months.
+- Overall dashboards for a Ledger: month against month, income against expenses, personal against shared.
+- To settle first: which views come first, and whether this is a new tab or part of the Ledger.
+
+### 13. Receipt lines inside the Ledger
+- An Expense from a Receipt can be expanded in the Ledger to show its Receipt lines, read-only, without opening the Receipt.
+
+### 14. Shared and personal in one Category bar
+- In the personal Ledger's "Expenses by Category", a Category that has both personal and Shared expenses shows as one bar, split in two colours (personal and shared), instead of two separate bars.
+- To settle first: how a personal Category and a shared one count as "the same" (same name, or same id as the defaults).
+
+### 15. Desktop and mobile polish
+- Go through every screen and sheet on phone, iPad and desktop widths so nothing is cut off, overflows or wraps badly.
 
 ## Later
 - Category limits (budgeting)
-- Price comparison by Generic name and Store
 - Data export and import
 - Adding to the Shopping list from a Ledger
 - Other designs
-- Working out debts from shared purchases
+- Recognise "Zwrot kaucji" on a following Receipt and offer to close open Deposits
