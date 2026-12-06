@@ -10,7 +10,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--surface-soft);
   border: 1px solid var(--page-line);
   align-self: flex-start;
 }
@@ -27,8 +27,8 @@
   cursor: pointer;
 }
 .switchBtn[aria-pressed='true'] {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--accent-fill, var(--accent));
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -131,19 +131,19 @@
   padding: 0 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   /* 16px keeps iOS Safari from zooming in on focus. */
   font-size: 16px;
 }
 .input[aria-invalid='true'] {
-  border-color: #a2324f;
+  border-color: var(--minus);
 }
 
 .problem {
   flex-basis: 100%;
   margin: 0;
-  color: #a2324f;
+  color: var(--minus);
   font-size: 13px;
 }
 
@@ -164,8 +164,8 @@
   gap: 8px;
   padding: 8px 8px 8px 16px;
   border-radius: 14px;
-  background: #fbe3e8;
-  color: #7a1f37;
+  background: var(--minus-soft);
+  color: var(--minus-ink);
   font-size: 14px;
 }
 .error span {

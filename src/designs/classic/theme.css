@@ -1,4 +1,6 @@
-/* Classic design, adapted from pack-list's classic theme.
+/* Classic design, adapted from pack-list's classic theme. This is the
+   Classic theme; others (themes/*.css) override the same tokens on
+   .classic[data-theme='…'], so the layout stays and only the look changes.
    Page tokens live on .classic; per-Ledger tokens on [data-ledger]. */
 .classic {
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -7,8 +9,42 @@
   --page-muted: #6e5468;
   --page-line: rgba(110, 84, 104, 0.2);
   --page-bg: #f6f1f6;
+
+  /* Fields and buttons, and text on an accent fill */
+  --surface: #ffffff;
+  --surface-soft: rgba(255, 255, 255, 0.7);
+  --on-accent: #ffffff;
+  --backdrop: rgba(61, 42, 58, 0.35);
+
+  /* Meaning, the same in every Ledger */
+  --plus: #2f7a55;
+  --plus-soft: #e3f3ea;
+  --minus: #a2324f;
+  --minus-soft: #fbe3e8;
+  --minus-ink: #7a1f37;
+  --warn: #c98a1a;
+  --warn-ink: #8a5a00;
+  --series-income: #3c8d2f;
+
+  /* Each person's and the shared colour, wherever they show outside their own Ledger */
+  --her: #c46a85;
+  --her-soft: #f7e6ec;
+  --her-panel: #efcdd8;
+  --her-line: rgba(196, 106, 133, 0.28);
+  --his: #4f7fb8;
+  --his-soft: #e7eef8;
+  --shared: #6b5a8a;
+  --shared-soft: #e9dfee;
+  --shared-bg: #efe8f4;
+  --shared-line: rgba(107, 90, 138, 0.3);
+
+  --link: #8a3f5a;
+  --link-hover: #5c2238;
+  --focus: #6b5a8a;
+
   font-family: var(--font-body);
   color: var(--page-ink);
+  background: var(--page-bg);
 }
 
 .classic [data-ledger='her'] {
@@ -45,16 +81,16 @@
 }
 
 .classic a {
-  color: #8a3f5a;
+  color: var(--link);
 }
 .classic a:hover {
-  color: #5c2238;
+  color: var(--link-hover);
 }
 
 .classic button:focus-visible,
 .classic a:focus-visible,
 .classic input:focus-visible,
 .classic select:focus-visible {
-  outline: 2px solid #6b5a8a;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

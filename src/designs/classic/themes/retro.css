@@ -1,0 +1,97 @@
+/* Retro: pack-list's retro player look on the same layout. Soft gradient
+   windows with a title bar, pixel type, glossy pill buttons. */
+.classic[data-theme='retro'] {
+  --font-body: 'PT Sans', Tahoma, Verdana, sans-serif;
+  --font-mono: 'Pixelify Sans', ui-monospace, monospace;
+  --h1-font: 'Pixelify Sans', monospace;
+  --h1-spacing: 2px;
+  --kicker-spacing: 2px;
+  --page-ink: #2b2228;
+  --page-muted: #4d3f47;
+  --page-line: rgba(143, 130, 137, 0.45);
+  --page-bg: #e9dde2;
+
+  --surface: #fffafc;
+  --surface-soft: rgba(255, 255, 255, 0.55);
+  --backdrop: rgba(43, 34, 40, 0.4);
+
+  --her: #a24d68;
+  --her-soft: #f4e9ec;
+  --her-panel: #dcc6cd;
+  --her-line: rgba(138, 107, 118, 0.45);
+  --his: #3a679c;
+  --his-soft: #e9eff6;
+  --shared: #62507a;
+  --shared-soft: #e3dce9;
+  --shared-bg: #eee8f1;
+  --shared-line: rgba(98, 80, 122, 0.35);
+  --focus: #2b2228;
+}
+
+.classic[data-theme='retro'] [data-ledger='her'] {
+  --c1: #f4e9ec;
+  --c2: #dcc6cd;
+  --c3: #bfa2ac;
+  --edge: #8a6b76;
+  --bg: #f4e9ec;
+  --panel: #dcc6cd;
+  --accent: #a24d68;
+  --accent-top: #c47790;
+  --ink: #3e2430;
+  --muted: #6e4b58;
+  --line: rgba(138, 107, 118, 0.45);
+  --shadow: rgba(43, 34, 40, 0.16);
+  --track: #dcc6cd;
+}
+
+.classic[data-theme='retro'] [data-ledger='his'] {
+  --c1: #e9eff6;
+  --c2: #c8d5e3;
+  --c3: #9fb2c8;
+  --edge: #667c95;
+  --bg: #e9eff6;
+  --panel: #c8d5e3;
+  --accent: #3a679c;
+  --accent-top: #6a93c4;
+  --ink: #1c2a3c;
+  --muted: #4a5f7a;
+  --line: rgba(102, 124, 149, 0.45);
+  --shadow: rgba(28, 42, 60, 0.16);
+  --track: #c8d5e3;
+}
+
+.classic[data-theme='retro'] [data-ledger='shared'] {
+  --c1: #f4eef1;
+  --c2: #d9ced3;
+  --c3: #c9bcc2;
+  --edge: #8f8289;
+  --bg: #f4eef1;
+  --panel: #d9ced3;
+  --accent: #62507a;
+  --accent-top: #8d7a9e;
+  --ink: #2b2228;
+  --muted: #5d4f57;
+  --line: rgba(143, 130, 137, 0.45);
+  --shadow: rgba(43, 34, 40, 0.16);
+  --track: #d9ced3;
+}
+
+/* Declared on each Ledger's element, so they use that Ledger's colours. */
+.classic[data-theme='retro'] [data-ledger] {
+  --card-bg: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%);
+  --card-border: 1px solid var(--edge);
+  --card-radius: 18px;
+  --card-shadow: 0 14px 34px rgba(43, 34, 40, 0.18), inset 0 1px 0 #ffffff;
+  --accent-fill: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%);
+  /* Card titles become a window's title bar, with its buttons. */
+  --title-display: flex;
+  --title-padding: 5px 10px;
+  --title-border: 1px solid var(--edge);
+  --title-radius: 10px;
+  --title-bg: linear-gradient(180deg, var(--c3) 0%, var(--c2) 100%);
+  --title-font: 'Pixelify Sans', monospace;
+  --title-spacing: 3px;
+  --title-transform: uppercase;
+  --title-ink: var(--ink);
+  --title-after: '▁ ▢ ×';
+}

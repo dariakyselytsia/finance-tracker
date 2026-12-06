@@ -93,7 +93,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--accent);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -117,8 +117,8 @@
   align-self: flex-start;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #e9dfee;
-  color: #6b5a8a;
+  background: var(--shared-soft);
+  color: var(--shared);
   font-family: var(--font-mono);
   font-size: 11px;
 }
