@@ -212,3 +212,52 @@
   background: repeating-linear-gradient(90deg, #8dff5a 0 7px, transparent 7px 10px);
   filter: drop-shadow(0 0 4px rgba(141, 255, 90, 0.6));
 }
+
+/* Floating buttons: terminal keys, square and neon, with [ ] labels. */
+.classic[data-theme='matrix'] [data-decor='fab'] {
+  border-radius: 0;
+  border: 1px solid var(--accent);
+  background: rgba(3, 10, 3, 0.92);
+  color: var(--accent);
+  text-shadow: 0 0 6px var(--glow);
+  box-shadow:
+    0 0 12px var(--shadow),
+    inset 0 0 10px rgba(141, 255, 90, 0.12);
+}
+.classic[data-theme='matrix'] [data-fab='add'] {
+  background: var(--accent);
+  color: #030703;
+  text-shadow: none;
+  box-shadow:
+    0 0 18px var(--glow),
+    0 0 0 3px #030703,
+    0 0 0 4px var(--accent);
+}
+.classic[data-theme='matrix'] [data-decor='fab']:hover {
+  box-shadow: 0 0 20px var(--glow);
+}
+.classic[data-theme='matrix'] [data-decor='fab']:active {
+  transform: translate(1px, 1px);
+}
+
+/* The account button: [♡] in a neon square. */
+.classic[data-theme='matrix'] [data-decor='account'] {
+  width: auto;
+  min-width: 44px;
+  padding: 0 6px;
+  border-radius: 0;
+  border: 1px solid var(--accent);
+  background: rgba(3, 10, 3, 0.92);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 0 6px var(--glow);
+  box-shadow: 0 0 12px var(--shadow);
+}
+.classic[data-theme='matrix'] [data-decor='account']::before {
+  content: '[';
+}
+.classic[data-theme='matrix'] [data-decor='account']::after {
+  content: ']';
+}

@@ -22,6 +22,7 @@ import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
 import ledger from './Ledger.module.css';
 import { PERSON_MARK } from './people';
+import { FabIcon } from './ThemeChrome';
 import sheet from './Sheet.module.css';
 import styles from './Debts.module.css';
 
@@ -159,10 +160,12 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
         <button
           type="button"
           className={ledger.fab}
+          data-decor="fab"
+          data-fab="add"
           aria-label="Записати Борг"
           onClick={() => setEditing({ debt: null })}
         >
-          +
+          <FabIcon kind="add" />
         </button>
       </div>
 

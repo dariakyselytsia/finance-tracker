@@ -238,3 +238,75 @@
     opacity: 0.45;
   }
 }
+
+/* The title in the same script as the closing «з любов'ю». */
+.classic[data-theme='noir'] [data-decor='header'] h1 {
+  font-family: 'Great Vibes', cursive;
+  font-size: 58px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+@media (max-width: 360px) {
+  .classic[data-theme='noir'] [data-decor='header'] h1 {
+    font-size: 48px;
+  }
+}
+
+/* Floating buttons: paper squares in ink with a hard offset shadow; the +
+   in wine with a second outline, like a stamp. */
+.classic[data-theme='noir'] [data-decor='fab'] {
+  border-radius: 0;
+  border: 1px solid #151414;
+  background: #fbfaf8;
+  color: #151414;
+  box-shadow: 3px 3px 0 #151414;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+.classic[data-theme='noir'] [data-fab='add'] {
+  background: var(--accent);
+  color: #fbfaf8;
+  outline: 1px solid #151414;
+  outline-offset: 3px;
+  box-shadow: 6px 6px 0 #151414;
+}
+.classic[data-theme='noir'] [data-decor='fab']:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #151414;
+}
+
+/* The account button: an engraved heart in a paper square, in ink with a
+   second outline and a hard shadow, like the floating buttons. */
+.classic[data-theme='noir'] [data-decor='account'] {
+  position: relative;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
+  border: 1px solid #151414;
+  border-radius: 0;
+  background: #fbfaf8;
+  outline: 1px solid #151414;
+  outline-offset: 3px;
+  box-shadow: 5px 5px 0 #151414;
+}
+.classic[data-theme='noir'] [data-decor='account']:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #151414;
+}
+.classic[data-theme='noir'] [data-decor='account'][aria-expanded='true'] svg,
+.classic[data-theme='noir'] [data-decor='account']:hover svg {
+  animation: noir-beat 0.7s ease-in-out;
+}
+
+@keyframes noir-beat {
+  25% {
+    transform: scale(1.15);
+  }
+  45% {
+    transform: scale(0.95);
+  }
+  65% {
+    transform: scale(1.08);
+  }
+}

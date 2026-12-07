@@ -1,3 +1,9 @@
+/* The page in the + button's gradient, softer: a light glow at the top left
+   deepening to pink at the edges, fixed while the page scrolls. */
+.classic[data-theme='classic'] {
+  --page-bg: radial-gradient(circle at 28% 18%, #fdf7f9 0%, #f8e6ed 45%, #efcfdb 100%) fixed;
+}
+
 /* Classic: the base colours are in theme.css; this adds pack-list classic's
    decoration. A ✧ before card titles with a line under them, the title's
    ":˚✧₊", filled tabs, and the bow on the month's totals (ThemeChrome). */
@@ -19,4 +25,44 @@
   color: var(--on-accent);
   font-weight: 600;
   box-shadow: 0 4px 12px var(--shadow);
+}
+
+/* Floating buttons as stickers: a white rim, the small ones with soft pink icons,
+   the + with a sparkle. */
+.classic[data-theme='classic'] [data-decor='fab'] {
+  border: 3px solid var(--surface);
+  box-shadow:
+    0 0 0 1px var(--her-line),
+    0 8px 18px var(--shadow);
+  transition: transform 0.15s ease;
+}
+.classic[data-theme='classic'] [data-decor='fab']:active {
+  transform: scale(0.94);
+}
+.classic[data-theme='classic'] [data-fab='scan'],
+.classic[data-theme='classic'] [data-fab='bank'] {
+  background: var(--her-soft);
+}
+.classic[data-theme='classic'] [data-fab='add'] {
+  position: relative;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent) 70%);
+}
+.classic[data-theme='classic'] [data-fab='add']::after {
+  content: '✧';
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  font-size: 18px;
+  color: var(--accent);
+  text-shadow: 0 0 4px var(--surface);
+}
+
+/* The account button: a heart in a double pink ring. */
+.classic[data-theme='classic'] [data-decor='account'] {
+  border: 2px solid var(--surface);
+  background: var(--her-soft);
+  box-shadow:
+    0 0 0 1px var(--her-line),
+    0 4px 12px var(--shadow);
+  font-size: 22px;
 }
