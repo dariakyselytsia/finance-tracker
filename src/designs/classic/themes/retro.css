@@ -256,3 +256,9 @@
   text-shadow: 0 0 6px rgba(246, 189, 205, 0.9);
   font-size: 22px;
 }
+
+/* Income rows: a glossy mint strip. */
+.classic[data-theme='retro'] {
+  --income-bg: linear-gradient(180deg, #f1fbf4 0%, #dcf1e3 100%);
+  --income-radius: 10px;
+}

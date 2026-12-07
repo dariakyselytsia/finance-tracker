@@ -261,3 +261,12 @@
 .classic[data-theme='matrix'] [data-decor='account']::after {
   content: ']';
 }
+
+/* Income rows: a faint green glow, square, with a bright edge. */
+.classic[data-theme='matrix'] {
+  --income-bg: linear-gradient(90deg, rgba(141, 255, 90, 0.16), rgba(141, 255, 90, 0.04));
+  --income-radius: 0;
+}
+.classic[data-theme='matrix'] button[data-kind='income'] {
+  box-shadow: inset 2px 0 0 #8dff5a;
+}

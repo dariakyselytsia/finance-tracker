@@ -66,3 +66,9 @@
     0 4px 12px var(--shadow);
   font-size: 22px;
 }
+
+/* Income rows: a pane of white glass on the pink card. */
+.classic[data-theme='classic'] {
+  --income-bg: rgba(255, 255, 255, 0.72);
+  --income-radius: 14px;
+}
