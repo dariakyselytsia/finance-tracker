@@ -334,3 +334,51 @@
   color: var(--plus);
   cursor: default;
 }
+
+/* Currency of an amount: a small switch above it, only when foreign ones are turned on. */
+.currencies {
+  display: inline-flex;
+  margin: 6px 0 2px;
+}
+.currencies .segment {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+}
+
+/* "= 45,12 zł · курс НБП 4,4395 від 4 гру", or złoty typed over it. */
+.rateLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rateEdit {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.plnRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.plnInput {
+  width: 96px;
+  min-width: 0;
+  text-align: right;
+  font-family: var(--font-mono);
+}

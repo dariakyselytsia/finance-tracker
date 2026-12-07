@@ -17,6 +17,7 @@ import { moveTransactions, subscribeCategoryTransactions } from '../../data/tran
 import type { Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
+import { OriginalAmount } from './OriginalAmount';
 import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
@@ -180,7 +181,10 @@ export function CategorySheet({
                           </span>
                         )}
                       </span>
-                      <span className={own.amount}>{formatMoney(t.amount)}</span>
+                      <span className={own.amount}>
+                        {formatMoney(t.amount)}
+                        <OriginalAmount original={t.original} className={own.original} />
+                      </span>
                     </>
                   );
                   const receiptId = t.receiptId;

@@ -14,6 +14,7 @@ let n = 0;
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: String(++n),
   owner: 'her',
+  original: null,
   kind: 'expense',
   amount: 1000,
   date: '2026-12-06',

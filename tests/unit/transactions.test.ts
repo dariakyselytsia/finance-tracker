@@ -13,6 +13,7 @@ function tx(over: Partial<Transaction>): Transaction {
   return {
     id: String(++n),
     owner: 'her',
+    original: null,
     kind: 'expense',
     amount: 1000,
     date: '2026-12-06',

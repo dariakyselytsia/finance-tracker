@@ -10,7 +10,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 |---|---|---|---|
 | `members/{uid}` | `who: 'her' \| 'his'` | the user themselves | only by hand in the console |
 | `ledgers/{her\|his\|shared}/categories/{id}` | `name, kind: 'expense'\|'income', archived, isOther, order` | both | the Ledger's owner (both for `shared`); Other can't be archived or deleted |
-| `transactions/{id}` | `owner, kind, amount, date, categoryId, shared, note, receiptId?, createdAt, updatedAt` | `owner == me` or `shared == true` | see below |
+| `transactions/{id}` | `owner, kind, amount, date, categoryId, shared, note, receiptId?, createdAt, updatedAt`, plus `currency, originalAmount, rate` when entered in another currency (`amount` stays in grosze) | `owner == me` or `shared == true` | see below |
 | `receipts/{id}` | `owner, store, date, total, hasShared, createdAt` | `owner == me` or `hasShared == true` | `owner` only |
 | `transactions/{id}/lines/{id}` | Products: `nameUk, qty, qtyUnit, packAmount, packUnit, total, comparablePrice, comparableUnit, store, date`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | the Expense's owner, with the Expense; same `shared` and `date` |
 | `receipts/{id}/lines/{id}` | `rawName, nameUk, namePl, qty, qtyUnit, packAmount, packUnit, total, deposit, categoryId, comparablePrice, comparableUnit`, plus copies of `owner` and `shared` | `owner == me` or `shared == true` | `owner` only |
@@ -143,14 +143,21 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Duplicates: a payment with the same amount within a day of one of the person's own Receipts (by its total paid) or manual Expenses, or repeated in the same import (overlapping screenshots), is marked "схоже, вже записано: …" and starts unticked. Receipts gain a composite index on `owner` and `date` for this.
 - Products on a manual Expense: picked from every product seen before (with its last unit and Pack size filled in) or new, with quantity, Pack size and price; a single product without a price takes the whole Expense, several can't cost more than it. Stored as `transactions/{id}/lines/{id}` with the Store (defaulting to the note) and date copied in, written in the Expense's batch, deleted with it, shared exactly when it is. Price history reads them with Receipt lines through the same collection group query. They aren't Receipt lines, so the Expense stays editable. Payments from the bank get products by opening the saved Expense.
 
-### 18. Currencies
-- When adding an Expense by hand or from banking, pick its currency (PLN by default). It is stored in that currency and shown converted to złoty, with the original amount still visible.
-- A display currency for the whole app (PLN by default) and an option to show every Transaction in the currency it was recorded in.
-- To settle first: where exchange rates come from (the NBP API of the Polish central bank is free and needs no key); which day's rate (the Transaction date) and whether it is stored with the Transaction so totals never shift; how month totals and statistics add up mixed currencies; whether Receipts, Deposits and Debts can be in another currency too. This changes the glossary rule that all amounts are in PLN.
+### 18. Currencies ✓
+- The account menu has "Валюти: zł …", a sheet like the theme one: złoty is always on, euro, dollar and hryvnia can be turned on, each with today's NBP rate; remembered per device (`finance:currencies`). With none on, nothing changes anywhere.
+- With some on, the Transaction form shows "zł € $ ₴" above the amount. A foreign amount is converted at the NBP average rate (table A) for the Transaction's day, or the last one published before it (weekends, holidays, before noon), fetched from `api.nbp.pl` (free, no key, allows requests from the page) and remembered on the device for past days. "= 113,21 zł · курс НБП 4,4395 від 7 гру"; "інша сума в zł" types what the bank really took instead, and the rate it implies is saved.
+- A Transaction keeps `amount` in grosze, so totals, statistics, Splits and Debts are unchanged, plus `currency`, `originalAmount` (minor units) and `rate`, all three or none; the rate saved is used again until the currency or date changes. Rules check them, keep them off Expenses from a Receipt, and let the other person change them on a Shared expense that isn't split.
+- The Ledger and the Category sheet show the original under the złoty amount ("10 €") for currencies turned on, and always for others (from the bank).
+- Bank import: a payment shown only in another currency (any NBP code) is converted the same way on reading, with "10 € за курсом НБП 4,44: перевір, скільки списав банк"; its złoty can be corrected in review.
+- Receipts, Deposits and Debts stay in złoty.
 
 ### 19. Overview review
 - Step 13's Overview and price history work but don't look or read well yet: go through every chart and table on a phone with real data, and rework what is unclear, crowded or not useful.
 - To settle first: what exactly doesn't work for each chart (layout, what is shown, how a month or product is picked), and which views are missing or can go.
+
+### 20. Currency converter
+- A separate tool for converting amounts between currencies, apart from Transactions.
+- To settle first: where it lives (a tab, a sheet from the menu, a card), which currencies, whose rates (NBP's or the bank's), and whether it remembers anything.
 
 ### Themes ✓
 - Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).

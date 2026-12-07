@@ -1,8 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useState, type FormEvent } from 'react';
 import type { Firestore } from 'firebase/firestore';
 import { categoriesOf, type Category, type CategoryKind } from '../../data/categories';
-import { isIsoDate, today } from '../../data/dates';
-import { amountInputValue, formatMoney, parseAmount } from '../../data/money';
+import {
+  CURRENCY_SIGN,
+  formatRate,
+  impliedRate,
+  nbpRate,
+  ORIGINAL_MAX,
+  toPln,
+  type Original,
+} from '../../data/currency';
+import { dateShort, isIsoDate, today } from '../../data/dates';
+import { AMOUNT_MAX, amountInputValue, formatMoney, parseAmount, type Grosze } from '../../data/money';
 import { loadPricePoints } from '../../data/priceStore';
 import type { PricePoint } from '../../data/prices';
 import { parseProducts, productInput, type Product, type ProductInput } from '../../data/products';
@@ -12,6 +21,7 @@ import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/tr
 import type { LedgerId, Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
+import { CurrenciesContext } from './currencies';
 import { PERSON_MARK } from './people';
 import { ProductsField, ProductsList } from './ProductsField';
 import styles from './Sheet.module.css';
@@ -36,6 +46,14 @@ interface Props {
 }
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Витрата', income: 'Дохід' };
+
+/** The rate a foreign amount is converted at: NBP's, being fetched, or the one saved with it. */
+type RateState =
+  | { status: 'none' }
+  | { status: 'loading' }
+  | { status: 'ready'; rate: number; date: string }
+  | { status: 'kept'; rate: number }
+  | { status: 'failed' };
 
 /** "Whose expense" labels, from the point of view of the person paying. */
 export function whoseLabel(w: Whose, payer: Person): string {
@@ -73,11 +91,44 @@ export function TransactionSheet({
   const [whose, setWhose] = useState<Whose>(
     transaction ? whoseOf(transaction.shared, transaction.split) : startShared ? 'shared' : 'mine',
   );
-  const [amount, setAmount] = useState(transaction ? amountInputValue(transaction.amount) : '');
+  // Amounts can be entered in a currency the person turned on; totals stay in złoty.
+  const enabled = useContext(CurrenciesContext);
+  const savedOriginal = transaction?.original ?? null;
+  const currencies = ['PLN', ...enabled];
+  if (savedOriginal && !currencies.includes(savedOriginal.currency)) currencies.push(savedOriginal.currency);
+  const [currency, setCurrency] = useState(savedOriginal?.currency ?? 'PLN');
+  const [amount, setAmount] = useState(
+    transaction ? amountInputValue(savedOriginal ? savedOriginal.amount : transaction.amount) : '',
+  );
+  const [rate, setRate] = useState<RateState>(
+    savedOriginal ? { status: 'kept', rate: savedOriginal.rate } : { status: 'none' },
+  );
+  // Złoty typed over the rate (what the bank really took); null follows the rate.
+  const [plnText, setPlnText] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   const [date, setDate] = useState(transaction?.date ?? today());
   const [note, setNote] = useState(transaction?.note ?? '');
   const [tried, setTried] = useState(false);
+
+  // NBP's rate for the day, fetched when the currency or date changes; the
+  // rate saved with the Transaction stays while neither does.
+  useEffect(() => {
+    if (currency === 'PLN' || !isIsoDate(date)) return;
+    if (savedOriginal && currency === savedOriginal.currency && date === transaction?.date) {
+      setRate({ status: 'kept', rate: savedOriginal.rate });
+      return;
+    }
+    let live = true;
+    setRate({ status: 'loading' });
+    nbpRate(currency, date, today()).then(
+      (r) => live && setRate({ status: 'ready', ...r }),
+      () => live && setRate({ status: 'failed' }),
+    );
+    return () => {
+      live = false;
+    };
+    // savedOriginal and transaction are fixed for the sheet's life.
+  }, [currency, date]);
 
   // Products: a manual Expense's own, loaded when it is edited.
   const [load, setLoad] = useState<ProductsLoad>(() =>
@@ -129,11 +180,37 @@ export function TransactionSheet({
     isShared === transaction.shared;
   const choices = categoriesOf(categories, ledger, kind).filter((c) => !c.archived || keepsOwn(c));
 
-  const parsed = parseAmount(amount);
+  const foreign = currency !== 'PLN';
+  const originalMinor = foreign ? parseAmount(amount, ORIGINAL_MAX) : null;
+  const rateValue = rate.status === 'ready' || rate.status === 'kept' ? rate.rate : null;
+  const inZloty = (g: Grosze | null) => (g !== null && g > 0 && g <= AMOUNT_MAX ? g : null);
+  // Always in złoty: what is saved as the amount and what totals add up.
+  const parsed: Grosze | null = !foreign
+    ? parseAmount(amount)
+    : plnText !== null
+      ? parseAmount(plnText)
+      : originalMinor !== null && rateValue !== null
+        ? inZloty(toPln(originalMinor, rateValue))
+        : null;
+  const original: Original | null =
+    foreign && originalMinor !== null && parsed !== null
+      ? {
+          currency,
+          amount: originalMinor,
+          rate: plnText === null && rateValue !== null ? rateValue : impliedRate(parsed, originalMinor),
+        }
+      : null;
   const editsProducts = isOwner && !locked && kind === 'expense' && load.status === 'ready';
   const checkedProducts = parseProducts(editsProducts ? products : [], parsed);
   const problems = {
-    amount: parsed === null ? 'Вкажи суму, наприклад 12,50' : null,
+    amount:
+      foreign && originalMinor !== null && parsed === null
+        ? rate.status === 'loading'
+          ? 'Чекаю курс НБП…'
+          : 'Впиши, скільки це в злотих'
+        : parsed === null
+          ? 'Вкажи суму, наприклад 12,50'
+          : null,
     category: choices.some((c) => c.id === categoryId) ? null : 'Обери Категорію',
     date: isIsoDate(date) ? null : 'Вкажи дату',
     products: checkedProducts.problem,
@@ -155,7 +232,7 @@ export function TransactionSheet({
             savedIds: load.saved.flatMap((p) => (p.id ? [p.id] : [])),
           }
         : null;
-    onSave({ kind, amount: parsed, date, categoryId, shared: isShared, split, note }, productsSave);
+    onSave({ kind, amount: parsed, original, date, categoryId, shared: isShared, split, note }, productsSave);
   }
 
   /** Keeps the picked Category when the new set has the same id (the defaults do). */
@@ -273,8 +350,30 @@ export function TransactionSheet({
             </p>
           )}
 
-          <label className={styles.amountField}>
+          <div className={styles.amountField}>
             <span className={styles.label}>Сума</span>
+            {currencies.length > 1 && (
+              <span className={`${styles.segmented} ${styles.currencies}`} role="radiogroup" aria-label="Валюта">
+                {currencies.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={currency === c}
+                    aria-label={c}
+                    className={styles.segment}
+                    disabled={amountLocked && currency !== c}
+                    onClick={() => {
+                      setCurrency(c);
+                      setPlnText(null);
+                      if (c === 'PLN') setRate({ status: 'none' });
+                    }}
+                  >
+                    {CURRENCY_SIGN[c] ?? c}
+                  </button>
+                ))}
+              </span>
+            )}
             <span className={styles.amountRow}>
               <input
                 className={styles.amount}
@@ -282,15 +381,65 @@ export function TransactionSheet({
                 inputMode="decimal"
                 autoComplete="off"
                 placeholder="0"
+                aria-label="Сума"
                 autoFocus={!transaction}
                 readOnly={amountLocked}
                 aria-invalid={tried && Boolean(problems.amount)}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setPlnText(null);
+                }}
               />
-              <span className={styles.currency}>zł</span>
+              <span className={styles.currency}>{CURRENCY_SIGN[currency] ?? currency}</span>
             </span>
+            {foreign && (
+              <span className={styles.rateLine}>
+                {rate.status === 'loading' && 'курс НБП…'}
+                {rate.status === 'failed' &&
+                  plnText === null &&
+                  'Курсу НБП немає (без інтернету?): впиши суму в злотих.'}
+                {plnText === null && parsed !== null && (
+                  <>
+                    = {formatMoney(parsed)}
+                    {rate.status === 'ready' && ` · курс НБП ${formatRate(rate.rate)} від ${dateShort(rate.date)}`}
+                    {rate.status === 'kept' && ` · курс ${formatRate(rate.rate)}`}
+                  </>
+                )}
+                {!amountLocked && plnText === null && rate.status !== 'loading' && (
+                  <button
+                    type="button"
+                    className={styles.rateEdit}
+                    onClick={() => setPlnText(parsed !== null ? amountInputValue(parsed) : '')}
+                  >
+                    {rate.status === 'failed' ? 'вписати' : 'інша сума в zł'}
+                  </button>
+                )}
+                {plnText !== null && (
+                  <span className={styles.plnRow}>
+                    =
+                    <input
+                      className={`${styles.input} ${styles.plnInput}`}
+                      value={plnText}
+                      inputMode="decimal"
+                      aria-label="Сума в злотих"
+                      readOnly={amountLocked}
+                      onChange={(e) => setPlnText(e.target.value)}
+                    />
+                    zł
+                    {originalMinor !== null && parsed !== null && (
+                      <span>· курс {formatRate(impliedRate(parsed, originalMinor))}</span>
+                    )}
+                    {!amountLocked && (
+                      <button type="button" className={styles.rateEdit} onClick={() => setPlnText(null)}>
+                        за курсом НБП
+                      </button>
+                    )}
+                  </span>
+                )}
+              </span>
+            )}
             {tried && problems.amount && <span className={styles.problem}>{problems.amount}</span>}
-          </label>
+          </div>
 
           <fieldset className={styles.fieldset}>
             <legend className={styles.label}>Категорія{isShared ? ' (спільна)' : ''}</legend>

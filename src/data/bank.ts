@@ -1,4 +1,5 @@
 import { categoriesOf, OTHER_ID, type Category } from './categories';
+import { toPln, type Original } from './currency';
 import { isIsoDate, today, type IsoDate } from './dates';
 import { AMOUNT_MAX, type Grosze } from './money';
 import type { Split } from './split';
@@ -20,8 +21,13 @@ export interface BankRow {
   /** Only on the shared Ledger. */
   split: Split;
   categoryId: string;
-  /** What the bank showed the amount in, when it wasn't złoty: the amount then needs a look. */
+  /**
+   * What the bank showed the amount in, when it wasn't złoty. Until a rate
+   * converts it (`original`), `amount` is still in that currency.
+   */
   foreignCurrency: string | null;
+  /** The amount as the bank showed it, once converted at a rate. */
+  original: Original | null;
 }
 
 /** What the model is asked to return (amounts as printed). */
@@ -68,7 +74,8 @@ export function rowsFromModel(raw: unknown, ledger: LedgerId, categories: readon
         ledger,
         split: 'none',
         categoryId: typeof p.categoryId === 'string' && allowed.has(p.categoryId) ? p.categoryId : OTHER_ID.expense,
-        foreignCurrency: currency && currency !== 'PLN' && currency !== 'ZŁ' && currency !== 'ZL' ? currency : null,
+        foreignCurrency: /^[A-Z]{3}$/.test(currency) && currency !== 'PLN' ? currency : null,
+        original: null,
       };
     })
     .filter((r) => r.amount > 0);
@@ -133,4 +140,14 @@ export function duplicateRange(rows: readonly BankRow[]): [from: IsoDate, to: Is
     new Date(Date.parse(`${d}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
   // `to` is exclusive.
   return [shift(dates[0], -DAYS_APART), shift(dates[dates.length - 1], DAYS_APART + 1)];
+}
+
+/** A payment in another currency converted to złoty at `rate`, keeping what the bank showed. */
+export function withRate(row: BankRow, rate: number): BankRow {
+  if (!row.foreignCurrency || row.original) return row;
+  return {
+    ...row,
+    amount: toPln(row.amount, rate),
+    original: { currency: row.foreignCurrency, amount: row.amount, rate },
+  };
 }

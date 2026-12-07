@@ -354,3 +354,52 @@ describe('products on a manual Expense', () => {
     await assertSucceeds(batch.commit());
   });
 });
+
+describe('amounts in another currency', () => {
+  const eur = { currency: 'EUR', originalAmount: 1000, rate: 4.4395 };
+
+  it('keep the code, the amount as entered and the rate together', async () => {
+    const db = as(HER);
+    await assertSucceeds(setDoc(doc(db, 'transactions/eur'), draft({ amount: 4440, ...eur })));
+    await assertSucceeds(
+      setDoc(
+        doc(db, 'transactions/uah'),
+        draft({
+          kind: 'income',
+          categoryId: 'salary',
+          currency: 'UAH',
+          originalAmount: 300000,
+          rate: 0.0973,
+          amount: 29190,
+        }),
+      ),
+    );
+    await assertFails(setDoc(doc(db, 'transactions/x1'), draft({ currency: 'EUR', originalAmount: 1000 })));
+    await assertFails(setDoc(doc(db, 'transactions/x2'), draft({ originalAmount: 1000, rate: 4.4 })));
+    await assertFails(setDoc(doc(db, 'transactions/x3'), draft({ ...eur, currency: 'PLN' })));
+    await assertFails(setDoc(doc(db, 'transactions/x4'), draft({ ...eur, currency: 'euro' })));
+    await assertFails(setDoc(doc(db, 'transactions/x5'), draft({ ...eur, originalAmount: 10.5 })));
+    await assertFails(setDoc(doc(db, 'transactions/x6'), draft({ ...eur, rate: 0 })));
+  });
+
+  it('are never on an Expense from a Receipt', async () => {
+    const db = as(HER);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'receipts/r9'), {
+      owner: 'her',
+      store: 'Lidl',
+      date: '2026-12-06',
+      total: 4440,
+      hasShared: false,
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'transactions/from-r9'), draft({ receiptId: 'r9', ...eur }));
+    await assertFails(batch.commit());
+  });
+
+  it("can be changed by the other person on a Shared expense that isn't split", async () => {
+    await assertSucceeds(
+      updateDoc(doc(as(HIS), 'transactions/hers-shared'), { amount: 4440, ...eur, updatedAt: serverTimestamp() }),
+    );
+  });
+});

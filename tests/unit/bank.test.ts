@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateRange, findDuplicates, moveRow, rowsFromModel, type BankRow } from '../../src/data/bank';
+import { duplicateRange, findDuplicates, moveRow, rowsFromModel, withRate, type BankRow } from '../../src/data/bank';
 import type { Category } from '../../src/data/categories';
 
 const cat = (ledger: Category['ledger'], id: string, over: Partial<Category> = {}): Category => ({
@@ -32,6 +32,7 @@ const row = (over: Partial<BankRow>): BankRow => ({
   split: 'none',
   categoryId: 'groceries',
   foreignCurrency: null,
+  original: null,
   ...over,
 });
 
@@ -125,5 +126,15 @@ describe('duplicateRange', () => {
       '2026-12-08',
     ]);
     expect(duplicateRange([])).toBeNull();
+  });
+});
+
+describe('withRate', () => {
+  it('converts a payment in another currency to złoty, keeping what the bank showed', () => {
+    const r = withRate(row({ amount: 1000, foreignCurrency: 'EUR' }), 4.4395);
+    expect(r.amount).toBe(4440);
+    expect(r.original).toEqual({ currency: 'EUR', amount: 1000, rate: 4.4395 });
+    expect(withRate(r, 5).amount).toBe(4440);
+    expect(withRate(row({}), 5).amount).toBe(4599);
   });
 });

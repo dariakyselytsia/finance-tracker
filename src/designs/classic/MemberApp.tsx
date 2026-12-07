@@ -5,6 +5,10 @@ import type { User } from 'firebase/auth';
 import { signOutUser } from '../../auth/useSession';
 import { useCategories } from '../../hooks/useCategories';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
+import { useStoredList } from '../../hooks/useStoredList';
+import { CURRENCIES, CURRENCY_SIGN } from '../../data/currency';
+import { CurrenciesContext } from './currencies';
+import { CurrencySheet } from './CurrencySheet';
 import type { Person } from '../../data/types';
 import { Card } from './Card';
 import { CategoriesScreen } from './CategoriesScreen';
@@ -48,9 +52,12 @@ export function MemberApp({
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickingTheme, setPickingTheme] = useState(false);
   const closeThemes = useCallback(() => setPickingTheme(false), []);
+  const [currencies, setCurrencies] = useStoredList('finance:currencies', CURRENCIES);
+  const [pickingCurrencies, setPickingCurrencies] = useState(false);
+  const closeCurrencies = useCallback(() => setPickingCurrencies(false), []);
 
   return (
-    <>
+    <CurrenciesContext.Provider value={currencies}>
       <PageHeader
         actions={
           <div className={styles.accountWrap} data-ledger={who}>
@@ -77,6 +84,16 @@ export function MemberApp({
                   }}
                 >
                   Тема: {THEME_LABELS[theme]} →
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setPickingCurrencies(true);
+                  }}
+                >
+                  Валюти: {['PLN', ...currencies].map((c) => CURRENCY_SIGN[c]).join(' ')} →
                 </button>
                 <button type="button" className={styles.button} onClick={() => void signOutUser()}>
                   Вийти
@@ -119,6 +136,7 @@ export function MemberApp({
       ) : (
         <LedgerScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
       )}
+      {pickingCurrencies && <CurrencySheet enabled={currencies} onChange={setCurrencies} onClose={closeCurrencies} />}
       {pickingTheme && (
         <ThemeSheet
           theme={theme}
@@ -129,6 +147,6 @@ export function MemberApp({
           onClose={closeThemes}
         />
       )}
-    </>
+    </CurrenciesContext.Provider>
   );
 }

@@ -25,6 +25,7 @@ import { PERSON_MARK } from './people';
 import { CategorySheet } from './CategorySheet';
 import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
+import { OriginalAmount } from './OriginalAmount';
 import { OverviewCard } from './OverviewCard';
 import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
@@ -373,6 +374,9 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
                             <span className={styles.txAmount} data-kind={t.kind}>
                               {t.kind === 'expense' ? '−' : '+'}
                               {formatMoney(amount)}
+                              {row.txs.length === 1 && (
+                                <OriginalAmount original={t.original} className={styles.txOriginal} />
+                              )}
                             </span>
                             {row.txs.some((x) => x.pending) && (
                               <span className={styles.pending} title="Ще не синхронізовано">
