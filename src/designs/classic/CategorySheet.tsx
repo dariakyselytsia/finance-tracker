@@ -22,6 +22,7 @@ import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import { Backdrop } from './Backdrop';
+import { ExpenseLines } from './ExpenseLines';
 
 interface Props {
   db: Firestore;
@@ -55,6 +56,8 @@ export function CategorySheet({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choosing, setChoosing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  // Expenses from a Receipt opened to their lines, as in the Ledger.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   useModal(onClose);
 
   useEffect(
@@ -202,16 +205,38 @@ export function CategorySheet({
                           {text}
                         </label>
                       ) : (
-                        // Its Category changes in the Receipt, line by line: no checkbox here.
-                        <div className={own.row}>
-                          {movable.length > 0 && <span className={own.checkSpace} aria-hidden="true" />}
-                          {text}
-                          {onOpenReceipt && (
-                            <button type="button" className={own.linkBtn} onClick={() => onOpenReceipt(receiptId)}>
-                              Чек →
-                            </button>
+                        // Its Category changes in the Receipt, line by line: no checkbox here, but
+                        // it opens to its lines and the Receipt, as in the Ledger.
+                        <>
+                          <button
+                            type="button"
+                            className={`${own.row} ${own.rowButton}`}
+                            aria-expanded={expanded.has(t.id)}
+                            onClick={() =>
+                              setExpanded((s) => {
+                                const next = new Set(s);
+                                if (!next.delete(t.id)) next.add(t.id);
+                                return next;
+                              })
+                            }
+                          >
+                            <span className={own.checkSpace} aria-hidden="true">
+                              <svg className={own.chevron} viewBox="0 0 16 16">
+                                <path d="M6 3.5 10.5 8 6 12.5" />
+                              </svg>
+                            </span>
+                            {text}
+                          </button>
+                          {expanded.has(t.id) && (
+                            <ExpenseLines
+                              db={db}
+                              who={who}
+                              txs={[{ ...t, receiptId }]}
+                              onOpenReceipt={onOpenReceipt && (() => onOpenReceipt(receiptId))}
+                              onError={onError}
+                            />
                           )}
-                        </div>
+                        </>
                       )}
                     </li>
                   );
@@ -220,7 +245,7 @@ export function CategorySheet({
 
               {movable.length < txs.length && (
                 <p className={own.subtitle}>
-                  Витрати з Чека переносять у самому Чеку: відкрий його й зміни Категорію позицій.
+                  Витрати з Чека переносять у самому Чеку: розгорни витрату, відкрий Чек і зміни Категорію позицій.
                 </p>
               )}
 

@@ -31,7 +31,8 @@ export function ExpenseLines({
   db: Firestore;
   who: Person;
   txs: (Transaction & { receiptId: string })[];
-  onOpenReceipt: () => void;
+  /** Absent where the Receipt can't be opened from. */
+  onOpenReceipt?: () => void;
   /** Only when the row is a single Expense, whose note can be edited. */
   onEditNote?: () => void;
   onError: (message: string) => void;
@@ -96,9 +97,11 @@ export function ExpenseLines({
         </ul>
       )}
       <div className={styles.actions}>
-        <button type="button" className={styles.link} onClick={onOpenReceipt}>
-          Відкрити Чек
-        </button>
+        {onOpenReceipt && (
+          <button type="button" className={styles.link} onClick={onOpenReceipt}>
+            Відкрити Чек
+          </button>
+        )}
         {onEditNote && (
           <button type="button" className={styles.link} onClick={onEditNote}>
             Опис…

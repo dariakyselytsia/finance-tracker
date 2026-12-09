@@ -114,7 +114,32 @@
 /* Keeps rows without a checkbox in line with those that have one. */
 .checkSpace {
   flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
   width: 22px;
+}
+
+/* An Expense from a Receipt: a row that opens to its lines. */
+.rowButton {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.rowButton[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
 }
 
 /* The amount as entered in another currency, under its złoty value. */

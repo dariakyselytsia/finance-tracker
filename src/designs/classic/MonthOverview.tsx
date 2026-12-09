@@ -11,6 +11,7 @@ import {
   type MonthPart,
   type MonthSummary,
 } from '../../data/overview';
+import { categoryLedger } from '../../data/transactions';
 import type { LedgerId } from '../../data/types';
 import { useOverview } from '../../hooks/useOverview';
 import { Ring, SERIES, type Slice } from './charts';
@@ -28,6 +29,9 @@ const OTHERS = 'others';
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
+/** A Category to open: one, or a personal and a shared one of the same name. */
+export type CategoryRef = { ledger: LedgerId; id: string };
+
 /** One month of a Ledger: its totals, where the money went, and how that compares with the usual. */
 export function MonthOverview({
   db,
@@ -35,12 +39,15 @@ export function MonthOverview({
   start,
   hideShared,
   categories,
+  onOpenCategory,
 }: {
   db: Firestore;
   ledger: LedgerId;
   start: Month;
   hideShared: boolean;
   categories: Category[];
+  /** Opens the picked row's Category sheet, the same as from the Ledger's bars. */
+  onOpenCategory?: (refs: CategoryRef[]) => void;
 }) {
   const [month, setMonth] = useState(start);
   const [picked, setPicked] = useState<string | null>(null);
@@ -122,7 +129,18 @@ export function MonthOverview({
       color: SERIES.others,
     });
   const total = spent.reduce((a, c) => a + c.amount, 0);
-  const chosenRow = picked ? own.find((c) => c.key === picked) : null;
+  const chosenRow = picked ? spent.find((c) => c.key === picked) : null;
+  const refsOf = (c: MonthCategory): CategoryRef[] =>
+    c.parts.flatMap((p) => (p.ledger && p.categoryId ? [{ ledger: p.ledger, id: p.categoryId }] : []));
+  const countOf = (c: MonthCategory) => {
+    const refs = refsOf(c);
+    return state.txs.filter(
+      (t) =>
+        t.kind === 'expense' &&
+        monthOf(t.date) === month &&
+        refs.some((r) => r.ledger === categoryLedger(t) && r.id === t.categoryId),
+    ).length;
+  };
   const chosen = chosenRow
     ? { label: nameOf(chosenRow), value: chosenRow.amount }
     : picked
@@ -140,30 +158,42 @@ export function MonthOverview({
         <section className={ov.section} aria-label="Куди пішли гроші">
           <h3 className={ov.heading}>Куди пішли гроші</h3>
           <div className={ov.ringLayout}>
-            <Ring
-              slices={slices}
-              selected={picked}
-              onSelect={(key) => {
-                setPicked(key);
-                setRestOpen(key === OTHERS);
-              }}
-            >
-              {chosen ? (
-                <>
-                  <span className={ov.ringLabel}>{chosen.label}</span>
-                  <span className={ov.ringValue}>{formatMoney(chosen.value)}</span>
-                  <span className={ov.ringLabel}>{share(chosen.value, total)}%</span>
-                </>
-              ) : (
-                <>
-                  <span className={ov.ringLabel}>витрачено</span>
-                  <span className={ov.ringValue}>{formatMoney(total)}</span>
-                  <span className={ov.ringLabel}>
-                    {spent.length} {spent.length === 1 ? 'категорія' : spent.length < 5 ? 'категорії' : 'категорій'}
-                  </span>
-                </>
+            <div className={ov.ringSide}>
+              <Ring
+                slices={slices}
+                selected={picked}
+                onSelect={(key) => {
+                  setPicked(key);
+                  setRestOpen(key === OTHERS);
+                }}
+              >
+                {chosen ? (
+                  <>
+                    <span className={ov.ringLabel}>{chosen.label}</span>
+                    <span className={ov.ringValue}>{formatMoney(chosen.value)}</span>
+                    <span className={ov.ringLabel}>{share(chosen.value, total)}%</span>
+                  </>
+                ) : (
+                  <>
+                    <span className={ov.ringLabel}>витрачено</span>
+                    <span className={ov.ringValue}>{formatMoney(total)}</span>
+                    <span className={ov.ringLabel}>
+                      {spent.length} {spent.length === 1 ? 'категорія' : spent.length < 5 ? 'категорії' : 'категорій'}
+                    </span>
+                  </>
+                )}
+              </Ring>
+              {chosenRow && onOpenCategory && refsOf(chosenRow).length > 0 && (
+                <ChosenCard
+                  name={nameOf(chosenRow)}
+                  amount={chosenRow.amount}
+                  pct={share(chosenRow.amount, total)}
+                  parts={split(chosenRow) ? chosenRow.parts : null}
+                  count={countOf(chosenRow)}
+                  onOpen={() => onOpenCategory(refsOf(chosenRow))}
+                />
               )}
-            </Ring>
+            </div>
             <ul className={ov.shares}>
               {own.map((c) => (
                 <ShareRow
@@ -213,6 +243,8 @@ export function MonthOverview({
                     shared={!isShared && c.parts.length === 1 && c.parts[0].ledger === 'shared'}
                     amount={c.amount}
                     pct={share(c.amount, total)}
+                    pressed={picked === c.key}
+                    onClick={() => setPicked(picked === c.key ? OTHERS : c.key)}
                   />
                 ))}
             </ul>
@@ -222,6 +254,46 @@ export function MonthOverview({
 
       {i > 0 && rows.length > 0 && <Usual rows={rows} months={Math.min(USUAL_MONTHS, i)} nameOf={nameOf} />}
     </>
+  );
+}
+
+/** The picked Category under the ring: its sum, its parts, and the way to its Expenses. */
+function ChosenCard({
+  name,
+  amount,
+  pct,
+  parts,
+  count,
+  onOpen,
+}: {
+  name: string;
+  amount: number;
+  pct: number;
+  /** Personal and shared, when both are there. */
+  parts: MonthPart[] | null;
+  count: number;
+  onOpen: () => void;
+}) {
+  return (
+    <div className={`${ov.readout} ${ov.chosen}`} aria-live="polite">
+      <div className={ov.readoutHead}>
+        <span>
+          {name} · {pct}%
+        </span>
+        <span>{formatMoney(amount)}</span>
+      </div>
+      <span className={ov.chosenMeta}>
+        {parts &&
+          parts
+            .filter((p) => p.amount > 0)
+            .map((p) => `${p.ledger === 'shared' ? 'спільне' : 'особисте'} ${formatMoney(p.amount)}`)
+            .join(' · ') + ' · '}
+        {count} {count === 1 ? 'витрата' : count >= 2 && count <= 4 ? 'витрати' : 'витрат'}
+      </span>
+      <button type="button" className={`${app.buttonPrimary} ${ov.chosenOpen}`} onClick={onOpen}>
+        Витрати категорії ›
+      </button>
+    </div>
   );
 }
 

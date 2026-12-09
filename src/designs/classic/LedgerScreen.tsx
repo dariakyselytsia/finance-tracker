@@ -536,6 +536,10 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
           end={month}
           hideShared={!isShared && hideShared}
           categories={categories}
+          // Opens over the Overview, which stays underneath.
+          onOpenCategory={(refs) =>
+            setOpenCat({ ledger: refs[0].ledger, id: refs[0].id, pair: refs.length > 1 ? refs : [] })
+          }
           onClose={closeOverview}
         />
       )}
