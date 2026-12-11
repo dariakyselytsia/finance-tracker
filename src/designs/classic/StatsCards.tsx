@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Category } from '../../data/categories';
 import { addMonths, dateLabel, dateShort, monthLabel, monthOf, monthShort, today, type Month } from '../../data/dates';
 import { debtTotals, type Debt } from '../../data/debts';
-import { formatMoney } from '../../data/money';
+import { formatMoney, formatMoneyWhole } from '../../data/money';
 import { percentChange, type TrendGroup } from '../../data/overview';
 import type { PricePoint } from '../../data/prices';
 import type { ComparableUnit } from '../../data/receipts';
@@ -20,15 +20,15 @@ import {
 } from '../../data/stats';
 import type { Transaction } from '../../data/transactions';
 import { groupColor, namer, OWN_COLORS, shade } from './categoryNames';
-import { Legend, Lines, Ring, SERIES, type Slice } from './charts';
+import { axisMoney, Legend, Lines, Ring, SERIES, type Slice } from './charts';
 import { ShareRow } from './MonthOverview';
 import { PERSON_MARK } from './people';
 import app from './App.module.css';
 import ov from './Overview.module.css';
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
-/** Whole złoty, for short lists. */
-const rounded = (g: number) => formatMoney(Math.round(g / 100) * 100);
+/** Whole units, for short lists. */
+const rounded = formatMoneyWhole;
 const PER: Record<ComparableUnit, string> = { kg: 'кг', l: 'л', pcs: 'шт' };
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'];
 const WEEKDAYS_LONG = ['понеділок', 'вівторок', 'середа', 'четвер', "п'ятниця", 'субота', 'неділя'];
@@ -514,9 +514,7 @@ export function DebtsTimelineCard({
         labels={monthLabels(months)}
         selected={selected}
         onSelect={onPick}
-        tick={(v) =>
-          v === 0 ? '0' : `${v > 0 ? PERSON_MARK.his : PERSON_MARK.her} ${rounded(Math.abs(v)).replace(' zł', '')}`
-        }
+        tick={(v) => (v === 0 ? '0' : `${v > 0 ? PERSON_MARK.his : PERSON_MARK.her} ${axisMoney(Math.abs(v))}`)}
         describe={(i) => `${monthShort(months[i])}: ${net[i] === 0 ? 'ніхто нікому' : formatMoney(Math.abs(net[i]))}`}
       />
       <div className={ov.readout} aria-live="polite">
@@ -618,6 +616,7 @@ export function InflationCard({ points }: { points: PricePoint[] }) {
             selected={i}
             onSelect={setPicked}
             tick={percent}
+            money={false}
             describe={(m) =>
               `${monthShort(months[m])}: ${index[m] === null ? 'немає з чим порівняти' : percent(index[m]!)}`
             }

@@ -7,7 +7,9 @@ import { useCategories } from '../../hooks/useCategories';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { useStoredList } from '../../hooks/useStoredList';
 import { CURRENCIES, CURRENCY_SIGN } from '../../data/currency';
-import { CurrenciesContext } from './currencies';
+import { setDisplayCurrency } from '../../data/money';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
+import { CurrenciesContext, DisplayContext } from './currencies';
 import { CurrencySheet } from './CurrencySheet';
 import type { Person } from '../../data/types';
 import { Card } from './Card';
@@ -54,124 +56,144 @@ export function MemberApp({
   const [pickingTheme, setPickingTheme] = useState(false);
   const closeThemes = useCallback(() => setPickingTheme(false), []);
   const [currencies, setCurrencies] = useStoredList('finance:currencies', CURRENCIES);
+  const [shownIn, shownRate, setShownIn] = useDisplayCurrency();
+  // Before anything below renders an amount. Only how amounts look; with no
+  // rate yet (offline, first time) they stay in złoty.
+  setDisplayCurrency(
+    shownIn !== 'PLN' && shownRate.status === 'ready' ? { currency: shownIn, ...shownRate.rate } : null,
+  );
+  // The Display currency can always be typed in, too.
+  const forEntry = shownIn === 'PLN' || currencies.includes(shownIn) ? currencies : [...currencies, shownIn];
   const [pickingCurrencies, setPickingCurrencies] = useState(false);
   const closeCurrencies = useCallback(() => setPickingCurrencies(false), []);
   const [editingCategories, setEditingCategories] = useState(false);
   const closeCategories = useCallback(() => setEditingCategories(false), []);
 
   return (
-    <CurrenciesContext.Provider value={currencies}>
-      <PageHeader
-        actions={
-          <div className={styles.accountWrap} data-ledger={who}>
-            <button
-              type="button"
-              className={styles.account}
-              data-decor="account"
-              aria-expanded={menuOpen}
-              aria-label="Акаунт"
-              onClick={() => setMenuOpen((o) => !o)}
-              title={user.email ?? undefined}
-            >
-              <AccountMark mark={PERSON_MARK[who]} />
-            </button>
-            {menuOpen && (
-              <div className={styles.menu}>
-                <span className={styles.menuEmail}>{user.email}</span>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setPickingTheme(true);
-                  }}
-                >
-                  Тема: {THEME_LABELS[theme]} →
-                </button>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setPickingCurrencies(true);
-                  }}
-                >
-                  Валюти: {['PLN', ...currencies].map((c) => CURRENCY_SIGN[c]).join(' ')} →
-                </button>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setEditingCategories(true);
-                  }}
-                >
-                  Категорії →
-                </button>
-                <button type="button" className={styles.button} onClick={() => void signOutUser()}>
-                  Вийти
-                </button>
-              </div>
-            )}
+    <CurrenciesContext.Provider value={forEntry}>
+      <DisplayContext.Provider value={shownIn}>
+        <PageHeader
+          actions={
+            <div className={styles.accountWrap} data-ledger={who}>
+              <button
+                type="button"
+                className={styles.account}
+                data-decor="account"
+                aria-expanded={menuOpen}
+                aria-label="Акаунт"
+                onClick={() => setMenuOpen((o) => !o)}
+                title={user.email ?? undefined}
+              >
+                <AccountMark mark={PERSON_MARK[who]} />
+              </button>
+              {menuOpen && (
+                <div className={styles.menu}>
+                  <span className={styles.menuEmail}>{user.email}</span>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setPickingTheme(true);
+                    }}
+                  >
+                    Тема: {THEME_LABELS[theme]} →
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setPickingCurrencies(true);
+                    }}
+                  >
+                    Валюти: {['PLN', ...forEntry].map((c) => CURRENCY_SIGN[c]).join(' ')}
+                    {shownIn !== 'PLN' && ` · показ у ${CURRENCY_SIGN[shownIn]}`} →
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setEditingCategories(true);
+                    }}
+                  >
+                    Категорії →
+                  </button>
+                  <button type="button" className={styles.button} onClick={() => void signOutUser()}>
+                    Вийти
+                  </button>
+                </div>
+              )}
+            </div>
+          }
+        />
+
+        <nav className={styles.nav} aria-label="Розділи" data-ledger={who} data-decor="tabs">
+          <div className={styles.tabs} role="tablist">
+            {SCREENS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                aria-selected={screen === s}
+                className={styles.tab}
+                onClick={() => setScreen(s)}
+              >
+                {SCREEN_LABELS[s]}
+              </button>
+            ))}
           </div>
-        }
-      />
+        </nav>
 
-      <nav className={styles.nav} aria-label="Розділи" data-ledger={who} data-decor="tabs">
-        <div className={styles.tabs} role="tablist">
-          {SCREENS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={screen === s}
-              className={styles.tab}
-              onClick={() => setScreen(s)}
-            >
-              {SCREEN_LABELS[s]}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      {categories.status === 'error' ? (
-        <Card ledger={who} title="Не вдалося завантажити Категорії">
-          <p className={styles.cardText}>{categories.message}</p>
-        </Card>
-      ) : categories.status === 'loading' ? (
-        <Loader />
-      ) : screen === 'shopping' ? (
-        <ShoppingScreen db={db} />
-      ) : screen === 'debts' ? (
-        <DebtsScreen db={db} who={who} />
-      ) : screen === 'stats' ? (
-        <StatsScreen db={db} who={who} categories={categories.categories} />
-      ) : (
-        <LedgerScreen
-          firebaseApp={firebaseApp}
-          db={db}
-          who={who}
-          categories={categories.categories}
-          onStats={() => {
-            setScreen('stats');
-            window.scrollTo({ top: 0 });
-          }}
-        />
-      )}
-      {editingCategories && categories.status === 'ready' && (
-        <CategoriesSheet db={db} who={who} categories={categories.categories} onClose={closeCategories} />
-      )}
-      {pickingCurrencies && <CurrencySheet enabled={currencies} onChange={setCurrencies} onClose={closeCurrencies} />}
-      {pickingTheme && (
-        <ThemeSheet
-          theme={theme}
-          onPick={(t) => {
-            setTheme(t);
-            setPickingTheme(false);
-          }}
-          onClose={closeThemes}
-        />
-      )}
+        {categories.status === 'error' ? (
+          <Card ledger={who} title="Не вдалося завантажити Категорії">
+            <p className={styles.cardText}>{categories.message}</p>
+          </Card>
+        ) : categories.status === 'loading' ? (
+          <Loader />
+        ) : screen === 'shopping' ? (
+          <ShoppingScreen db={db} />
+        ) : screen === 'debts' ? (
+          <DebtsScreen db={db} who={who} />
+        ) : screen === 'stats' ? (
+          <StatsScreen db={db} who={who} categories={categories.categories} />
+        ) : (
+          <LedgerScreen
+            firebaseApp={firebaseApp}
+            db={db}
+            who={who}
+            categories={categories.categories}
+            onStats={() => {
+              setScreen('stats');
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
+        {editingCategories && categories.status === 'ready' && (
+          <CategoriesSheet db={db} who={who} categories={categories.categories} onClose={closeCategories} />
+        )}
+        {pickingCurrencies && (
+          <CurrencySheet
+            enabled={currencies}
+            onChange={setCurrencies}
+            shownIn={shownIn}
+            shownRate={shownRate}
+            onShownIn={setShownIn}
+            onClose={closeCurrencies}
+          />
+        )}
+        {pickingTheme && (
+          <ThemeSheet
+            theme={theme}
+            onPick={(t) => {
+              setTheme(t);
+              setPickingTheme(false);
+            }}
+            onClose={closeThemes}
+          />
+        )}
+      </DisplayContext.Provider>
     </CurrenciesContext.Provider>
   );
 }

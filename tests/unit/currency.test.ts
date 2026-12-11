@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, formatRate, impliedRate, latestRate, toPln } from '../../src/data/currency';
+import { formatCurrency, formatRate, impliedRate, latestRate, rateLabel, toPln } from '../../src/data/currency';
 
 describe('converting', () => {
   it('turns minor units into grosze at a rate, rounding to the grosz', () => {
@@ -45,5 +45,10 @@ describe('formatting', () => {
   it('writes rates as NBP prints them', () => {
     expect(formatRate(4.4395)).toBe('4,4395');
     expect(formatRate(4.5)).toBe('4,50');
+  });
+
+  it('labels a rate per whichever unit is worth more', () => {
+    expect(rateLabel('EUR', 4.2365)).toBe('1 € = 4,2365 zł');
+    expect(rateLabel('UAH', 0.0912)).toBe('1 zł = 10,9649 ₴');
   });
 });

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { formatMoney, type Grosze } from '../../data/money';
+import { formatMoney, formatPln, type Grosze } from '../../data/money';
 import { parseQty } from '../../data/products';
 import { comparablePrice, PACK_UNITS, QTY_UNITS, type Measure, type PackUnit, type QtyUnit } from '../../data/receipts';
 import styles from './Sheet.module.css';
@@ -25,9 +25,12 @@ export function measureText(m: Measure): string {
 export function MeasureField({
   line,
   onChange,
+  inPln = false,
 }: {
   line: Measure & { total: Grosze };
   onChange: (m: Measure) => void;
+  /** Beside a total typed in złoty: its price per unit in złoty too, whatever the Display currency. */
+  inPln?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState('');
@@ -111,7 +114,9 @@ export function MeasureField({
       ) : (
         <span className={own.text}>
           {measureText(line)}
-          {cmp && (cmp.unit !== 'pcs' || line.qty !== 1) && ` · ${formatMoney(cmp.price)}/${UNIT[cmp.unit]}`}
+          {cmp &&
+            (cmp.unit !== 'pcs' || line.qty !== 1) &&
+            ` · ${(inPln ? formatPln : formatMoney)(cmp.price)}/${UNIT[cmp.unit]}`}
         </span>
       )}
       <button

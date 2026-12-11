@@ -1,6 +1,6 @@
 # Finance tracker
 
-Money tracking for two people: each has a personal Ledger, and there is a shared one. Every total is in Polish złoty (PLN); an Expense or Income can be entered in another currency and is kept in złoty too.
+Money tracking for two people: each has a personal Ledger, and there is a shared one. Every amount is kept and added up in Polish złoty (PLN); an Expense or Income can be entered in another currency and is kept in złoty too, and everything can be shown in another one.
 
 The UI is in Ukrainian, so each term also gives its UI label in parentheses.
 
@@ -48,7 +48,9 @@ _Avoid_: budget (use only for the set of all limits)
 
 **Currency** (Валюта):
 What an amount was entered in, when not złoty: euro, dollar or hryvnia, turned on per device in "Валюти", or any NBP currency read from the bank. It is converted at the NBP average rate for the Transaction's day (or the last one before it), which can be corrected to what the bank really took; that rate is stored, so totals never shift. Receipts, Deposits and Debts are always in złoty.
-_Avoid_: display currency (totals are always in złoty)
+
+**Display currency** (Показувати суми в):
+What every amount on screen is shown in, picked per device in "Валюти": złoty (as kept), or euro, dollar or hryvnia, all at one rate, today's NBP average (the last one known when offline). Only how amounts look: nothing is stored or added up in it, so past months shift a little with the rate. Fields typed in złoty (a Receipt's lines, a Debt, bank rows) keep złoty beside them. A new Expense or Income starts in it.
 
 ## Receipts
 

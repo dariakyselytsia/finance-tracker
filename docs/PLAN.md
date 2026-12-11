@@ -175,9 +175,12 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - After the step: anything bought in pieces also has a price per piece (3 × 105 g for 8,10 zł is 2,70 zł/шт), so "за шт" shows packs too, not only purchases without a Pack size. The price chart labels days ("4 гру") when its purchases span about two months or less, joins each Store's purchases with a line (several on one day branch out from the day before and narrow back into the day after), and colours Stores from the theme's palette, like the ring. A Receipt line's quantity and Pack size can be fixed («змінити» under the line), by its owner and, on a shared line, by the other person too (the rules let them change only the name, quantity, Pack size and Comparable price; a deposit line only its name).
 - Also fixed: Escape closes only the top sheet when one opens over another; small phones' smaller tab type now applies (it was overridden); Retro's window buttons stay on one line under a long card title.
 
-### 20. Currency converter
-- A separate tool for converting amounts between currencies, apart from Transactions.
-- To settle first: where it lives (a tab, a sheet from the menu, a card), which currencies, whose rates (NBP's or the bank's), and whether it remembers anything.
+### 20. Display currency ✓
+- Not a separate converter: "Показувати суми в zł · € · $ · ₴" at the top of the "Валюти" sheet picks the Display currency, per device (`finance:display`). Every amount is shown in it (the Ledger, Categories, Receipts, Deposits, Debts, statistics, prices), all at today's NBP rate; the last rate known is kept on the device (`finance:display-rate:…`) for offline and first paint. Nothing stored changes.
+- `formatMoney` converts; `formatMoneyWhole` rounds after converting; `formatPln` stays in złoty beside fields typed in złoty (Receipt review, products on an Expense, bank rows, the złoty an entered currency comes to). Charts scale in the Display currency's units, so their axes get round numbers in it.
+- Under the totals of the Ledger, Debts and Statistics: "1 € = 4,24 zł · курс НБП від 11 гру" ("1 zł = 10,96 ₴" for a currency worth less than a złoty).
+- The Display currency can always be typed in, and a new Expense or Income starts in it.
+- Settled: one rate for everything (today's), not each Transaction's own day's, so months compare by spending, not by the rate.
 
 ### Themes ✓
 - Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).

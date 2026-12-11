@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { monthShort, type IsoDate, type Month } from '../../data/dates';
-import type { Grosze } from '../../data/money';
+import { toDisplay, type Grosze } from '../../data/money';
 import { branches } from './branches';
 import styles from './Charts.module.css';
 
@@ -51,10 +51,13 @@ export function niceTicks(max: number, count = 3, min = 0): number[] {
 
 const whole = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
 
-/** Axis label for an amount in grosze: "500", "1 000", "12 тис". */
-export function axisMoney(grosze: Grosze): string {
-  const zl = grosze / 100;
-  return zl >= 10_000 ? `${whole.format(zl / 1000)} тис` : whole.format(zl);
+/**
+ * Axis label for an amount already in the Display currency's minor units:
+ * "500", "1 000", "12 тис". Charts scale in those units, so ticks stay round.
+ */
+export function axisMoney(minor: number): string {
+  const units = minor / 100;
+  return Math.abs(units) >= 10_000 ? `${whole.format(units / 1000)} тис` : whole.format(units);
 }
 
 /** A column, square at the baseline and rounded at its data end. */
@@ -122,15 +125,18 @@ const GAP = 2;
 /** Columns per month; a month is picked by tapping anywhere in its slot. */
 export function MonthColumns({
   months,
-  series,
+  series: inGrosze,
   stacked = false,
   selected,
   onSelect,
   describe,
-  average,
+  average: averageGrosze,
   plotHeight = PLOT_H,
 }: ColumnsProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  // Scaled in the Display currency, so the axis gets round numbers in it.
+  const series = inGrosze.map((s) => ({ ...s, values: s.values.map(toDisplay) }));
+  const average = averageGrosze === undefined ? undefined : toDisplay(averageGrosze);
   const n = months.length;
   const totals = months.map((_, i) => series.reduce((sum, s) => sum + s.values[i], 0));
   const max = Math.max(1, ...(stacked ? totals : series.flatMap((s) => s.values)));
@@ -305,7 +311,7 @@ const priceTick = (g: number, step: number) =>
  * from zero: dots, not bars.
  */
 export function PriceDots({
-  dots,
+  dots: given,
   selected,
   onSelect,
 }: {
@@ -314,6 +320,8 @@ export function PriceDots({
   onSelect: (key: string) => void;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  // Scaled in the Display currency, so the axis gets round numbers in it.
+  const dots = given.map((d) => ({ ...d, value: toDisplay(d.value) }));
   const lo = Math.min(...dots.map((d) => d.value));
   const hi = Math.max(...dots.map((d) => d.value));
   const pad = Math.max((hi - lo) * 0.15, hi * 0.05, 1);
@@ -545,12 +553,13 @@ export interface Line {
  * any value is negative, with zero marked.
  */
 export function Lines({
-  lines,
+  lines: given,
   labels,
   selected,
   onSelect,
   describe,
   tick = axisMoney,
+  money = true,
   height = 130,
 }: {
   lines: Line[];
@@ -559,12 +568,17 @@ export function Lines({
   selected: number;
   onSelect: (i: number) => void;
   describe: (i: number) => string;
-  /** An axis label from a value. */
+  /** An axis label from a value (for money, in the Display currency's minor units). */
   tick?: (v: number) => string;
+  /** Values are grosze, scaled in the Display currency; else plain numbers (percent). */
+  money?: boolean;
   height?: number;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const n = labels.length;
+  const lines = money
+    ? given.map((l) => ({ ...l, values: l.values.map((v) => (v === null ? null : toDisplay(v))) }))
+    : given;
   const values = lines.flatMap((l) => l.values.filter((v): v is number => v !== null));
   const ticks = niceTicks(Math.max(1, ...values), 3, Math.min(0, ...values));
   const low = ticks[0];

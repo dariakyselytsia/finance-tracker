@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { monthLabel, type Month } from '../../data/dates';
-import { formatMoney } from '../../data/money';
+import { formatMoney, formatMoneyWhole } from '../../data/money';
 import { monthCategories } from '../../data/overview';
 import type { LedgerId } from '../../data/types';
 import { useOverview } from '../../hooks/useOverview';
@@ -80,8 +80,8 @@ export function OverviewCards({
     stats = (
       <>
         <span className={ov.cardMeta}>
-          {expenses.length === 1 ? 'за місяць' : `${expenses.length} міс.`} · у середньому{' '}
-          {formatMoney(Math.round(average / 100) * 100)}/міс.
+          {expenses.length === 1 ? 'за місяць' : `${expenses.length} міс.`} · у середньому {formatMoneyWhole(average)}
+          /міс.
         </span>
         <MiniColumns values={expenses} highlight={expenses.length - 1} height={44} />
       </>

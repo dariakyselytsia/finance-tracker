@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { monthLabel, monthOf, monthShort, monthSpan, today, type Month } from '../../data/dates';
-import { formatMoney } from '../../data/money';
+import { formatMoney, formatMoneyWhole } from '../../data/money';
 import {
   groupTrends,
   nextWindowEnd,
@@ -31,6 +31,7 @@ import {
 } from './StatsCards';
 import { usePricePoints } from '../../hooks/usePricePoints';
 import app from './App.module.css';
+import { DisplayRateNote } from './DisplayRateNote';
 import ledgerStyles from './Ledger.module.css';
 import ov from './Overview.module.css';
 
@@ -39,8 +40,8 @@ const VIEWS: readonly View[] = ['months', 'prices'];
 const VIEW_LABELS: Record<View, string> = { months: 'Місяці', prices: 'Ціни' };
 
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
-/** Whole złoty, where every column has to fit a phone. */
-const rounded = (g: number) => formatMoney(Math.round(g / 100) * 100);
+/** Whole units, where every column has to fit a phone. */
+const rounded = formatMoneyWhole;
 const signedRounded = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${rounded(Math.abs(g))}`;
 
 /** «Статистика»: a Ledger across months, and what products cost over time. */
@@ -73,6 +74,7 @@ export function StatsScreen({ db, who, categories }: { db: Firestore; who: Perso
     return (
       <div className={`${ledgerStyles.screen} ${ov.stats}`} data-ledger={who}>
         {views}
+        <DisplayRateNote />
         <Prices db={db} who={who} />
       </div>
     );
@@ -107,6 +109,7 @@ export function StatsScreen({ db, who, categories }: { db: Firestore; who: Perso
           </button>
         )}
       </div>
+      <DisplayRateNote />
 
       <Months key={ledger} db={db} ledger={ledger} hideShared={!isShared && hideShared} categories={categories} />
     </div>
