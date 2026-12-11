@@ -208,3 +208,19 @@ describe('price history', () => {
     await assertFails(getDocs(query(lines(as(STRANGER)), where('shared', '==', true))));
   });
 });
+
+describe('renaming products', () => {
+  it("lets the other person rename a shared line of the owner's Receipt, and nothing else", async () => {
+    const theirs = doc(as(HIS), 'receipts/saved/lines/shared');
+    await assertSucceeds(updateDoc(theirs, { nameUk: 'молоко 3,2%' }));
+    await assertFails(updateDoc(theirs, { nameUk: '' }));
+    await assertFails(updateDoc(theirs, { nameUk: 'сир', total: 1 }));
+    await assertFails(updateDoc(theirs, { categoryId: 'other-expense' }));
+    await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/personal'), { nameUk: 'сир' }));
+    await assertFails(updateDoc(doc(as(STRANGER), 'receipts/saved/lines/shared'), { nameUk: 'сир' }));
+  });
+
+  it('lets the owner rename any line', async () => {
+    await assertSucceeds(updateDoc(doc(as(HER), 'receipts/saved/lines/personal'), { nameUk: 'кефір' }));
+  });
+});

@@ -236,6 +236,12 @@ service cloud.firestore {
           && (!request.resource.data.shared
               || getAfter(/databases/$(database)/documents/receipts/$(receiptId)).data.hasShared == true)
           && validLine(request.resource.data);
+        // The other person may rename a shared line, and change nothing else.
+        allow update: if isMember()
+          && resource.data.shared == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nameUk'])
+          && request.resource.data.nameUk is string
+          && request.resource.data.nameUk.size() >= 1 && request.resource.data.nameUk.size() <= 120;
         allow delete: if isMember() && resource.data.owner == me();
       }
     }

@@ -3,8 +3,8 @@ import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { dateLabel } from '../../data/dates';
 import { formatMoney } from '../../data/money';
-import { deleteReceipt, loadReceipt, saveReceipt, type LoadedReceipt } from '../../data/receiptStore';
-import type { ReceiptDraft } from '../../data/receipts';
+import { deleteReceipt, loadReceipt, renameLines, saveReceipt, type LoadedReceipt } from '../../data/receiptStore';
+import { LINE_NAME_MAX, type ReceiptDraft } from '../../data/receipts';
 import type { Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
@@ -96,7 +96,14 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
                 onDelete={() => remove(load.receipt)}
               />
             ) : (
-              <SharedView receipt={load.receipt} categories={categories} />
+              <SharedView
+                receipt={load.receipt}
+                categories={categories}
+                onRename={(names) => {
+                  renameLines(db, receiptId, names).catch(fail('Не вдалося перейменувати'));
+                  onClose();
+                }}
+              />
             ))}
         </div>
       </div>
@@ -104,9 +111,26 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
   );
 }
 
-function SharedView({ receipt, categories }: { receipt: LoadedReceipt; categories: Category[] }) {
+/** The other person's view: the shared lines, whose names they may change, and nothing else. */
+function SharedView({
+  receipt,
+  categories,
+  onRename,
+}: {
+  receipt: LoadedReceipt;
+  categories: Category[];
+  onRename: (names: { id: string; nameUk: string }[]) => void;
+}) {
   const { draft } = receipt;
   const nameOf = (id: string) => categories.find((c) => c.ledger === 'shared' && c.id === id)?.name ?? 'Без категорії';
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(draft.lines.map((l) => [l.key, l.nameUk || l.rawName])),
+  );
+  const changed = draft.lines.flatMap((l) => {
+    const name = names[l.key].replace(/\s+/g, ' ').trim();
+    return l.id && !l.deposit && name !== (l.nameUk || l.rawName) ? [{ id: l.id, nameUk: name }] : [];
+  });
+  const valid = changed.every((c) => c.nameUk.length > 0);
   return (
     <>
       <div className={own.summary}>
@@ -119,7 +143,21 @@ function SharedView({ receipt, categories }: { receipt: LoadedReceipt; categorie
         {draft.lines.map((l) => (
           <li key={l.key} className={own.row}>
             <span className={own.main}>
-              <span>{l.nameUk || l.rawName}</span>
+              {l.deposit ? (
+                <span>{l.nameUk || l.rawName}</span>
+              ) : (
+                <input
+                  className={`${styles.input} ${own.rename}`}
+                  value={names[l.key]}
+                  maxLength={LINE_NAME_MAX}
+                  aria-label="Назва продукту"
+                  aria-invalid={!names[l.key].trim()}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setNames((all) => ({ ...all, [l.key]: v }));
+                  }}
+                />
+              )}
               <span className={own.note}>
                 {l.deposit ? 'кауція' : nameOf(l.categoryId)}
                 {l.split !== 'none' && ` · ${whoseLabel(l.split, receipt.owner)}`}
@@ -129,7 +167,19 @@ function SharedView({ receipt, categories }: { receipt: LoadedReceipt; categorie
           </li>
         ))}
       </ul>
-      <p className={own.subtitle}>Змінити Чек може лише той, хто його сканував.</p>
+      <p className={own.subtitle}>Назви продуктів можна виправити; решту Чека змінює той, хто його сканував.</p>
+      {changed.length > 0 && (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={`${app.buttonPrimary} ${styles.save}`}
+            disabled={!valid}
+            onClick={() => onRename(changed)}
+          >
+            Зберегти назви
+          </button>
+        </div>
+      )}
     </>
   );
 }
