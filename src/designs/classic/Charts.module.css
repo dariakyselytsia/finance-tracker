@@ -54,6 +54,13 @@
   stroke-width: 2;
 }
 
+.priceLine {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .dot {
   stroke: var(--bg);
   stroke-width: 2;

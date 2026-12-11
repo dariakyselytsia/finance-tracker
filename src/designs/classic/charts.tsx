@@ -8,9 +8,9 @@ export const SERIES = {
   income: 'var(--series-income)',
   her: 'var(--her)',
   his: 'var(--his)',
-  /** Stores in a price chart, most visited first; the rest share the neutral. */
-  stores: ['#257de0', '#f47230', '#00b894'],
-  rest: '#9a8f99',
+  /** Stores in a price chart, most visited first, in the theme's colours; the rest share its grey. */
+  stores: ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)'],
+  rest: 'var(--cat-rest)',
   /** Categories in a ring, in the window's order; each theme sets its own (checked with the palette validator). */
   categories: ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)'],
   /** The ring's "ще …" slice. */
@@ -281,10 +281,28 @@ const dayNumber = (d: IsoDate) => {
 
 export interface Dot {
   key: string;
+  /** Dots of one series (a Store) are joined by a line. */
+  series: string;
   date: IsoDate;
   value: Grosze;
   color: string;
   label: string;
+}
+
+/**
+ * Which prices of one day join which of the next, both sorted: one price
+ * fans out to all of the other day's; several to several pair up in order,
+ * every price joined at least once and no two lines crossing.
+ */
+export function branches(from: readonly number[], to: readonly number[]): [number, number][] {
+  const n = from.length;
+  const m = to.length;
+  if (n === 0 || m === 0) return [];
+  const at = (i: number, len: number, other: number) => (len === 1 ? 0 : Math.round((i * (other - 1)) / (len - 1)));
+  const pairs = new Set<string>();
+  for (let i = 0; i < n; i++) pairs.add(`${i},${m === 1 ? 0 : at(i, n, m)}`);
+  for (let j = 0; j < m; j++) pairs.add(`${n === 1 ? 0 : at(j, m, n)},${j}`);
+  return [...pairs].map((p) => p.split(',').map(Number)).map(([i, j]) => [from[i], to[j]]);
 }
 
 /** Spans up to this many days get day ticks on the price chart. */
@@ -295,7 +313,12 @@ const TICK_GAP = 64;
 const priceTick = (g: number, step: number) =>
   (g / 100).toLocaleString('uk-UA', { minimumFractionDigits: step < 100 ? 2 : 0, maximumFractionDigits: 2 });
 
-/** Prices over time, one dot per purchase. The y axis spans the prices, not from zero: dots, not bars. */
+/**
+ * Prices over time, one dot per purchase, each Store's joined by a line
+ * from one day to the next: several purchases on one day branch out from the
+ * day before and narrow back into the day after. The y axis spans the prices, not
+ * from zero: dots, not bars.
+ */
 export function PriceDots({
   dots,
   selected,
@@ -331,6 +354,25 @@ export function PriceDots({
   const showLast =
     dateTick(last.date) !== dateTick(first.date) && x(dayNumber(last.date)) - x(dayNumber(first.date)) >= TICK_GAP;
 
+  const series = new Map<string, { color: string; byDay: Map<number, number[]> }>();
+  dots.forEach((d, i) => {
+    const s = series.get(d.series) ?? { color: d.color, byDay: new Map<number, number[]>() };
+    s.byDay.set(days[i], [...(s.byDay.get(days[i]) ?? []), d.value]);
+    series.set(d.series, s);
+  });
+  const paths = [...series].flatMap(([key, s]) => {
+    const daysOf = [...s.byDay]
+      .sort((a, b) => a[0] - b[0])
+      .map(([day, vs]) => ({ day, vs: [...vs].sort((a, b) => a - b) }));
+    const d = daysOf
+      .slice(1)
+      .flatMap((b, i) =>
+        branches(daysOf[i].vs, b.vs).map(([u, v]) => `M${x(daysOf[i].day)},${y(u)}L${x(b.day)},${y(v)}`),
+      )
+      .join('');
+    return d ? [{ key, color: s.color, d }] : [];
+  });
+
   return (
     <div ref={ref} className={styles.chart}>
       {width > 0 && dots.length > 0 && (
@@ -356,6 +398,9 @@ export function PriceDots({
               {dateTick(last.date)}
             </text>
           )}
+          {paths.map((p) => (
+            <path key={p.key} className={styles.priceLine} d={p.d} style={{ stroke: p.color }} />
+          ))}
           {dots.map((d, i) => (
             <g key={d.key}>
               <circle
@@ -364,7 +409,7 @@ export function PriceDots({
                 cx={x(days[i])}
                 cy={y(d.value)}
                 r={d.key === selected ? R + 2 : R}
-                fill={d.color}
+                style={{ fill: d.color }}
               />
               <circle
                 className={styles.hit}
