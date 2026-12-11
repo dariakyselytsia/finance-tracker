@@ -377,6 +377,29 @@
     flex: 1 1 auto;
   }
 }
+/* The ring with the picked Category's card under it. */
+.ringSide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .ringSide {
+    flex: 0 0 260px;
+  }
+}
+.chosen {
+  gap: 8px;
+}
+.chosenMeta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.chosenOpen {
+  width: 100%;
+}
+
 .ringLabel {
   max-width: 100%;
   font-family: var(--font-mono);

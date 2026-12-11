@@ -3,7 +3,7 @@ import type { Category } from '../../data/categories';
 import type { Month } from '../../data/dates';
 import type { LedgerId } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
-import { MonthOverview } from './MonthOverview';
+import { MonthOverview, type CategoryRef } from './MonthOverview';
 import app from './App.module.css';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
@@ -17,11 +17,12 @@ interface Props {
   end: Month;
   hideShared: boolean;
   categories: Category[];
+  onOpenCategory: (refs: CategoryRef[]) => void;
   onClose: () => void;
 }
 
 /** Огляд: one month of a Ledger. Across months is the «Статистика» tab. */
-export function OverviewSheet({ db, ledger, end, hideShared, categories, onClose }: Props) {
+export function OverviewSheet({ db, ledger, end, hideShared, categories, onOpenCategory, onClose }: Props) {
   useModal(onClose);
   const isShared = ledger === 'shared';
 
@@ -49,7 +50,14 @@ export function OverviewSheet({ db, ledger, end, hideShared, categories, onClose
             </button>
           </div>
 
-          <MonthOverview db={db} ledger={ledger} start={end} hideShared={hideShared} categories={categories} />
+          <MonthOverview
+            db={db}
+            ledger={ledger}
+            start={end}
+            hideShared={hideShared}
+            categories={categories}
+            onOpenCategory={onOpenCategory}
+          />
         </div>
       </div>
     </Backdrop>
