@@ -182,6 +182,55 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - The Display currency can always be typed in, and a new Expense or Income starts in it.
 - Settled: one rate for everything (today's), not each Transaction's own day's, so months compare by spending, not by the rate.
 
+Steps 21–31 came out of a brainstorm on 2026-12-11. The order is the user's: the small ones first, then export and import, shortcuts, the year in money and quick entry, then the rest.
+
+### 21. Month forecast
+- The pace already computed for «Темп витрат» projects the month's end: "таким темпом до кінця грудня ≈ 6 100 zł", against the usual month.
+- To settle first: where it shows (the Ledger's totals, the Overview, the pace card or all three), and from which day of the month it is worth showing.
+
+### 22. «Усе 50/50» on a Receipt
+- One button in Receipt review that sets every non-deposit line to the same "Whose" (50/50, or shared, mine…), instead of line by line.
+- To settle first: which choices it offers, and whether it touches lines already changed by hand.
+
+### 23. Search
+- Search across all Transactions by note, Store, product (Receipt lines and products on Expenses) and amount, both Ledgers the person can see.
+- To settle first: where the search lives (the Ledger, a tab, the menu), and whether results can be acted on (open, move to a Category).
+
+### 24. Export and import
+- Export to CSV and Excel: Transactions, Receipt lines, Debts and Deposits, by date range; also a full backup.
+- Import: Transactions from a CSV or Excel file (from another app, or a backup), with a review like the bank import's, duplicates flagged.
+- To settle first: which columns, whether a backup can be restored as a whole, and whose data an export holds (only what the person can see).
+
+### 25. Shortcuts and automations
+- Home-screen shortcuts on the app's icon (web app manifest `shortcuts`): «+ Витрата», «Скан Чека», «З банку».
+- Automations: a link that opens the Expense form already filled in (amount, note, Category, shared), so an iOS Shortcut or an Android automation can add an Expense, e.g. one that runs after a card payment and passes its amount and merchant.
+- To settle first: which automations are worth it on your phones, and whether such a link saves at once or only fills the form.
+
+### 26. Year in money
+- "Рік у грошах", like a year-end recap: the biggest Categories, the most expensive day and month, the favourite Store, who paid more for the shared, what got dearer the most, Recurring payments over the year, a few playful facts. As cards to swipe through, in the person's theme.
+- To settle first: which facts, personal and shared or both, and whether it can be shared as a picture.
+
+### 27. Quick entry: text and voice
+- Type or say "кава 12 злотих", "продукти 84 Biedronka навпіл" and get the Expense form filled in: amount, Category, note, Whose, Currency. Gemini (free tier, as for Receipts) reads the text; the browser's own speech recognition turns speech into text, free and with no key.
+- To settle first: where the entry lives (a field above the Ledger, a button by +), and whether several Expenses can be said at once.
+
+### 28. Category limits
+- A monthly limit per Category ("Кафе 400 zł"), shown in the Ledger's bars and the Overview: how much is left, amber from 80%, red past it; with the month forecast (step 21), whether it will be passed at this pace.
+- To settle first: limits per person and for the shared Ledger, whether they carry over, and whether there is a limit for the month as a whole.
+
+### 29. Recurring payments and reminders
+- The Recurring payments found in statistics get their own list: each one's yearly cost ("Spotify 360 zł/рік"), when the next is due, and whether this month's has come; one can be confirmed or dismissed.
+- Reminders: "завтра Оренда", "3 Кауції чекають повернення", "ти ще не вносила витрати 3 дні". Push notifications through Firebase Cloud Messaging (free); with no Cloud Functions on the Spark plan, a scheduled GitHub Actions workflow can send them. On iPhone this works only for the app added to the home screen.
+- To settle first: which reminders, at what time, and whether in-app reminders (a card in the Ledger) are enough to start with.
+
+### 30. Savings goals
+- A goal ("Відпустка: 8 000 zł до червня"), personal or shared: money put towards it, who put how much, and when it will be reached at this pace.
+- To settle first: whether money put aside is a Transaction (and leaves the month's balance) or only a mark, and whether a goal can be spent from.
+
+### 31. Deposit returns on a later Receipt
+- When a scanned Receipt has "Zwrot kaucji", offer to mark open Deposits as returned for that amount, instead of by hand.
+- To settle first: how to match the amount to Deposits (oldest first, or picked), and what to do when it doesn't add up.
+
 ### Themes ✓
 - Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).
 - Every colour in the classic CSS is a token in `theme.css` (surfaces, plus and minus, each person's and the shared colour, warnings); cards, card titles and accent fills read element tokens (`--card-bg`, `--title-*`, `--accent-fill`). A theme is a file in `src/designs/classic/themes/` overriding them on `.classic[data-theme='…']`. Matrix adds falling glyphs, a grid and scanlines behind the page.
@@ -196,7 +245,4 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - More themes will come from designs made in Claude Design: each is one more CSS file and an entry in `themes.ts`.
 
 ## Later
-- Category limits (budgeting)
-- Data export and import
 - Other designs
-- Recognise "Zwrot kaucji" on a following Receipt and offer to close open Deposits
