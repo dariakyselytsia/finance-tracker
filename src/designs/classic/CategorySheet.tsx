@@ -21,6 +21,7 @@ import { OriginalAmount } from './OriginalAmount';
 import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   db: Firestore;
@@ -101,7 +102,7 @@ export function CategorySheet({
   const kindLabel = category.kind === 'expense' ? 'витрати' : 'доходи';
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet}`}
         data-ledger={category.ledger}
@@ -260,7 +261,7 @@ export function CategorySheet({
           )}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
 

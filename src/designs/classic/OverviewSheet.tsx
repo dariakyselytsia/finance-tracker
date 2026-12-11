@@ -8,6 +8,7 @@ import app from './App.module.css';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import ov from './Overview.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   db: Firestore;
@@ -25,7 +26,7 @@ export function OverviewSheet({ db, ledger, end, hideShared, categories, onClose
   const isShared = ledger === 'shared';
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet} ${ov.sheet}`}
         data-ledger={ledger}
@@ -51,6 +52,6 @@ export function OverviewSheet({ db, ledger, end, hideShared, categories, onClose
           <MonthOverview db={db} ledger={ledger} start={end} hideShared={hideShared} categories={categories} />
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

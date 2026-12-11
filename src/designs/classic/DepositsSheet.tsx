@@ -9,6 +9,7 @@ import app from './App.module.css';
 import { PERSON_MARK } from './people';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   db: Firestore;
@@ -44,7 +45,7 @@ export function DepositsSheet({ db, who, ledger, deposits, onClose, onError }: P
   const label = (d: Deposit) => `${d.shared ? `${PERSON_MARK[d.owner]} ` : ''}${d.store || 'Чек'}`;
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet}`}
         data-ledger={ledger}
@@ -137,6 +138,6 @@ export function DepositsSheet({ db, who, ledger, deposits, onClose, onError }: P
           )}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

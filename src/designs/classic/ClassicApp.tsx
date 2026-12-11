@@ -11,10 +11,12 @@ import './themes/retro.css';
 import './themes/matrix.css';
 import './themes/noir.css';
 import './themes/plum.css';
+import './themes/sand.css';
 import { NoirDecor } from './NoirDecor';
+import { SHEET_LAYER } from './Backdrop';
 import { useStoredChoice } from '../../hooks/useStoredChoice';
 import { MatrixDecor } from './MatrixDecor';
-import { RetroDecor, ThemeContext, ThemeFooter } from './ThemeChrome';
+import { RetroDecor, SandDecor, ThemeContext, ThemeFooter } from './ThemeChrome';
 import { THEME_PAGE_COLOR, THEMES, type ThemeId } from './themes';
 import styles from './App.module.css';
 
@@ -35,6 +37,7 @@ export default function ClassicApp() {
         {theme === 'matrix' && <MatrixDecor />}
         {theme === 'retro' && <RetroDecor />}
         {theme === 'noir' && <NoirDecor />}
+        {theme === 'sand' && <SandDecor />}
         <main className={styles.container}>
           {/* Signed-in members get the header from MemberApp, with the account button. */}
           {session.status !== 'member' && <PageHeader />}
@@ -52,6 +55,8 @@ export default function ClassicApp() {
           )}
           <ThemeFooter />
         </main>
+        {/* Sheets open here, inside the theme but outside the page and each other. */}
+        <div id={SHEET_LAYER} />
       </div>
     </ThemeContext.Provider>
   );

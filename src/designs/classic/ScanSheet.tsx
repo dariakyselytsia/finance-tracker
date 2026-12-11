@@ -28,6 +28,7 @@ import { useOnline } from '../../hooks/useOnline';
 import app from './App.module.css';
 import styles from './Sheet.module.css';
 import own from './ScanSheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   firebaseApp: FirebaseApp;
@@ -107,7 +108,7 @@ export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSav
   }
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet} ${own.sheet}`}
         data-ledger={ledger}
@@ -209,7 +210,7 @@ export function ScanSheet({ firebaseApp, db, who, categories, startLedger, onSav
           )}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
 

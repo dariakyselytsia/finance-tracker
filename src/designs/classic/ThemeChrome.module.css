@@ -209,3 +209,53 @@
     animation: none !important;
   }
 }
+
+/* Sand & Dusk: the photo fixed behind the page, a light veil for the dark text on it, and warm glows. */
+.sand {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sandPhoto {
+  position: absolute;
+  inset: 0;
+  background-position: 56% 40%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.sandPhoto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 238, 230, 0.5) 0%,
+    rgba(240, 232, 236, 0.46) 55%,
+    rgba(236, 230, 238, 0.62) 100%
+  );
+}
+.sandGlow {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(42% 26% at 88% 8%, rgba(198, 140, 146, 0.45), transparent 70%),
+    radial-gradient(46% 30% at 6% 44%, rgba(150, 118, 96, 0.3), transparent 72%),
+    radial-gradient(44% 24% at 82% 90%, rgba(160, 176, 132, 0.32), transparent 70%);
+  opacity: 0.55;
+  animation: sandBreathe 28s ease-in-out infinite alternate;
+}
+@keyframes sandBreathe {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2%, 1.5%, 0) scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sandGlow {
+    animation: none;
+  }
+}

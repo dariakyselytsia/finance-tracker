@@ -25,6 +25,7 @@ import { CurrenciesContext } from './currencies';
 import { PERSON_MARK } from './people';
 import { ProductsField, ProductsList } from './ProductsField';
 import styles from './Sheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   db: Firestore;
@@ -257,7 +258,7 @@ export function TransactionSheet({
   const title = transaction ? 'Редагувати Транзакцію' : 'Нова Транзакція';
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet}`}
         data-ledger={ledger}
@@ -535,6 +536,6 @@ export function TransactionSheet({
           </div>
         </form>
       </div>
-    </div>
+    </Backdrop>
   );
 }

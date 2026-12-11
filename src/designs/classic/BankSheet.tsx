@@ -20,6 +20,7 @@ import app from './App.module.css';
 import styles from './Sheet.module.css';
 import scan from './ScanSheet.module.css';
 import own from './BankSheet.module.css';
+import { Backdrop } from './Backdrop';
 
 interface Props {
   firebaseApp: FirebaseApp;
@@ -138,7 +139,7 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
   }
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${styles.sheet} ${scan.sheet}`}
         data-ledger={ledger}
@@ -250,7 +251,7 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
           )}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
 

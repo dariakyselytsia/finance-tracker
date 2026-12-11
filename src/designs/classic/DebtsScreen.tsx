@@ -26,6 +26,7 @@ import { PERSON_MARK } from './people';
 import { FabIcon } from './ThemeChrome';
 import sheet from './Sheet.module.css';
 import styles from './Debts.module.css';
+import { Backdrop } from './Backdrop';
 
 const PEOPLE = ['his', 'her'] as const;
 
@@ -303,7 +304,7 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
   }
 
   return (
-    <div className={sheet.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${sheet.sheet}`}
         data-ledger="shared"
@@ -410,6 +411,6 @@ function DebtSheet({ who, debt, onSave, onDelete, onClose }: SheetProps) {
           </div>
         </form>
       </div>
-    </div>
+    </Backdrop>
   );
 }

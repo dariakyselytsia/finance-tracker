@@ -6,6 +6,7 @@ import app from './App.module.css';
 import sheet from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import styles from './CurrencySheet.module.css';
+import { Backdrop } from './Backdrop';
 
 /**
  * Turns foreign currencies on or off for entering amounts, on this device.
@@ -37,7 +38,7 @@ export function CurrencySheet({
   const toggle = (c: Currency) => onChange(enabled.includes(c) ? enabled.filter((x) => x !== c) : [...enabled, c]);
 
   return (
-    <div className={sheet.backdrop} onClick={onClose}>
+    <Backdrop onClose={onClose}>
       <div
         className={`${app.card} ${sheet.sheet}`}
         data-ledger="shared"
@@ -93,6 +94,6 @@ export function CurrencySheet({
           </ul>
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }
