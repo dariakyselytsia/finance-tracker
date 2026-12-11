@@ -21,6 +21,12 @@
   animation: rise 0.2s ease-out;
 }
 
+/* A card's corner marks sit outside it; a sheet scrolls and clips them. */
+:global(.classic) .sheet::before,
+:global(.classic) .sheet::after {
+  content: none;
+}
+
 @keyframes rise {
   from {
     transform: translateY(24px);

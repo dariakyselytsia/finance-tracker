@@ -78,7 +78,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--box-radius, 14px);
   border: 1px solid var(--line);
   background: var(--surface-soft);
 }

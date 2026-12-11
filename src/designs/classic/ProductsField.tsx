@@ -149,7 +149,7 @@ export function ProductsField({ products, onProducts, store, onStore, note, amou
                     aria-label="Ціна"
                     onChange={(e) => set(p.key, { total: e.target.value })}
                   />
-                  zł
+                  <span className={own.currency}>zł</span>
                 </span>
               </div>
               {cmp && cmp.unit !== 'pcs' && (
@@ -167,6 +167,12 @@ export function ProductsField({ products, onProducts, store, onStore, note, amou
         })}
       </div>
 
+      {products.length < PRODUCTS_MAX && (
+        <button type="button" className={scan.addLine} onClick={() => onProducts((list) => [...list, emptyProduct()])}>
+          + продукт
+        </button>
+      )}
+
       {products.length > 0 && (
         <label className={`${styles.field} ${own.store}`}>
           <span className={styles.label}>Магазин</span>
@@ -178,12 +184,6 @@ export function ProductsField({ products, onProducts, store, onStore, note, amou
             onChange={(e) => onStore(e.target.value)}
           />
         </label>
-      )}
-
-      {products.length < PRODUCTS_MAX && (
-        <button type="button" className={scan.addLine} onClick={() => onProducts((list) => [...list, emptyProduct()])}>
-          + продукт
-        </button>
       )}
       {problem && <span className={styles.problem}>{problem}</span>}
     </fieldset>

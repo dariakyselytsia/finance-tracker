@@ -10,6 +10,8 @@
   --h1-spacing: -0.035em;
   --h1-glow: 0 0 36px rgba(243, 154, 198, 0.38);
   --kicker-spacing: 0.02em;
+  --footer-font: var(--font-mono);
+  --footer-size: 12px;
   --page-ink: #f4eef6;
   --page-muted: #a398ab;
   --page-line: rgba(255, 255, 255, 0.08);
