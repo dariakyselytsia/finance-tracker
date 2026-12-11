@@ -18,7 +18,9 @@ export function Kicker({ className }: { className: string }) {
           ? 'our cozy space / money tracker :˚✧₊'
           : theme === 'noir'
             ? 'vol. 1 — щоденник на двох — ♡ ✧'
-            : 'her ✧ his ✧ ours'}
+            : theme === 'plum'
+              ? 'наш простір · ♡ ✧ · гроші на двох'
+              : 'her ✧ his ✧ ours'}
     </div>
   );
 }
@@ -84,6 +86,8 @@ export function RetroDecor() {
 export function ScreenArt({ ticker }: { ticker: string }) {
   const theme = useContext(ThemeContext);
   if (theme === 'matrix') return <Globe />;
+  // Plum Glass draws its glow and arc in CSS.
+  if (theme === 'plum') return null;
   if (theme === 'noir')
     return <img src={noirCherries} alt="" className={styles.cherries} data-decor="art" aria-hidden="true" />;
   if (theme === 'retro')

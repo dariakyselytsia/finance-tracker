@@ -281,13 +281,22 @@
   /* 16px keeps iOS Safari from zooming in on focus. */
   font-size: 16px;
 }
-/* iOS Safari draws a date input at its own width, wider than a phone's half row. */
+/* iOS Safari draws a date input at its own width, wider than a phone's half row,
+   and without its own look puts the date at the top: a fixed height and line
+   height keep it in the middle like any other field. */
 .input[type='date'] {
   display: block;
+  height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 42px;
   -webkit-appearance: none;
   appearance: none;
 }
 .input[type='date']::-webkit-date-and-time-value {
+  min-height: 0;
+  margin: 0;
+  line-height: 42px;
   text-align: left;
 }
 

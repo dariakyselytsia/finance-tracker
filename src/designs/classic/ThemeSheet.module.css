@@ -59,7 +59,9 @@
   border-radius: 18px;
   border: 1px solid #8a6b76;
   background: linear-gradient(180deg, #f4e9ec 0%, #dcc6cd 100%);
-  box-shadow: 0 10px 24px rgba(43, 34, 40, 0.18), inset 0 1px 0 #ffffff;
+  box-shadow:
+    0 10px 24px rgba(43, 34, 40, 0.18),
+    inset 0 1px 0 #ffffff;
   color: #3e2430;
   font-family: 'PT Sans', sans-serif;
 }
@@ -111,13 +113,17 @@
   border-radius: 0;
   border: 1px solid #8dff5a;
   background: #030703 repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px);
-  box-shadow: 0 0 18px rgba(141, 255, 90, 0.25), inset 0 0 24px rgba(141, 255, 90, 0.08);
+  box-shadow:
+    0 0 18px rgba(141, 255, 90, 0.25),
+    inset 0 0 24px rgba(141, 255, 90, 0.08);
   color: #8dff5a;
   font-family: 'JetBrains Mono', monospace;
 }
 .option[data-look='matrix'] .name {
   font-family: 'Pixelify Sans', monospace;
-  text-shadow: 0 0 6px rgba(141, 255, 90, 0.9), 0 0 18px rgba(141, 255, 90, 0.5);
+  text-shadow:
+    0 0 6px rgba(141, 255, 90, 0.9),
+    0 0 18px rgba(141, 255, 90, 0.5);
 }
 .option[data-look='matrix'] .tagline {
   color: #4fae35;
@@ -170,4 +176,32 @@
 .option:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* Plum Glass: dark frosted glass lit pink and violet */
+.option[data-look='plum'] {
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(160px 120px at 0% 0%, rgba(243, 154, 198, 0.32), transparent 70%),
+    radial-gradient(180px 140px at 100% 100%, rgba(167, 154, 255, 0.28), transparent 70%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 50%), #17121c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 40px -20px rgba(243, 154, 198, 0.45);
+  color: #f4eef6;
+}
+.option[data-look='plum'] .name {
+  font-family: 'Onest', sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 18px rgba(243, 154, 198, 0.6);
+}
+.option[data-look='plum'] .tagline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #a398ab;
+  opacity: 1;
+}
+.option[data-look='plum'] .check {
+  color: #f39ac6;
 }

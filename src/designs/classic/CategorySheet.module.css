@@ -118,8 +118,20 @@
 }
 
 /* A product name the other person can fix in a shared Receipt. */
-.rename {
+/* Written in place, like the text around it: no box, no inner margin, only a
+   dashed line to show it can be changed. Above any theme's field style. */
+:global(.classic)[data-theme] input.rename:not([type='checkbox']) {
   min-width: 0;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 34px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--muted);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+:global(.classic)[data-theme] input.rename:not([type='checkbox']):focus {
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
 }
