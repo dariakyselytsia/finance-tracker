@@ -48,6 +48,9 @@ export interface ReceiptLineDraft {
   categoryId: string;
 }
 
+/** How much of a product a line is: quantity and Pack size. */
+export type Measure = Pick<ReceiptLineDraft, 'qty' | 'qtyUnit' | 'packAmount' | 'packUnit'>;
+
 export interface ReceiptDraft {
   store: string;
   date: IsoDate;

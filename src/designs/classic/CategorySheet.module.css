@@ -57,6 +57,16 @@
   cursor: pointer;
 }
 
+/* A row with a full-width part under it: a Receipt line's quantity. */
+.wrap {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.measure {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .check {
   flex: 0 0 auto;
   width: 22px;

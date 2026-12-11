@@ -287,6 +287,11 @@ export interface Dot {
   label: string;
 }
 
+/** Spans up to this many days get day ticks on the price chart. */
+const DAY_TICKS_SPAN = 62;
+/** The least room between the first and last date tick, so they don't overlap. */
+const TICK_GAP = 64;
+
 const priceTick = (g: number, step: number) =>
   (g / 100).toLocaleString('uk-UA', { minimumFractionDigits: step < 100 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -319,7 +324,12 @@ export function PriceDots({
   const y = (v: number) => base - ((v - yMin) / (yMax - yMin || 1)) * PLOT_H;
   const first = dots[0];
   const last = dots[dots.length - 1];
-  const dateTick = (d: IsoDate) => `${monthShort(d.slice(0, 7))} ${d.slice(2, 4)}`;
+  // Within about two months days say more than months: "4 гру", else "гру 26".
+  const byDay = dMax - dMin <= DAY_TICKS_SPAN;
+  const dateTick = (d: IsoDate) =>
+    byDay ? `${Number(d.slice(8, 10))} ${monthShort(d.slice(0, 7))}` : `${monthShort(d.slice(0, 7))} ${d.slice(2, 4)}`;
+  const showLast =
+    dateTick(last.date) !== dateTick(first.date) && x(dayNumber(last.date)) - x(dayNumber(first.date)) >= TICK_GAP;
 
   return (
     <div ref={ref} className={styles.chart}>
@@ -333,10 +343,15 @@ export function PriceDots({
               </text>
             </g>
           ))}
-          <text className={styles.tick} x={x(dayNumber(first.date))} y={base + 16} textAnchor="start">
+          <text
+            className={styles.tick}
+            x={x(dayNumber(first.date))}
+            y={base + 16}
+            textAnchor={dMax === dMin ? 'middle' : 'start'}
+          >
             {dateTick(first.date)}
           </text>
-          {last.date.slice(0, 7) !== first.date.slice(0, 7) && (
+          {showLast && (
             <text className={styles.tick} x={x(dayNumber(last.date))} y={base + 16} textAnchor="end">
               {dateTick(last.date)}
             </text>

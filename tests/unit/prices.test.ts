@@ -63,9 +63,27 @@ describe('priceHistory', () => {
     const points = [point({}), point({}), point({ unit: 'pcs', price: 250, store: 'Lidl' })];
     const h = priceHistory(points, 'молоко', 'pcs');
     expect(h?.unit).toBe('pcs');
-    expect(h?.points.map((p) => p.price)).toEqual([250]);
-    expect(h?.stores.map((s) => s.store)).toEqual(['Lidl']);
+    // 1 × 1 l for 4 zł is also 4 zł a piece.
+    expect(h?.points.map((p) => p.price)).toEqual([400, 400, 250]);
+    expect(h?.stores.map((s) => s.store)).toEqual(['Lidl', 'Biedronka']);
     expect(priceHistory(points, 'молоко', 'kg')?.unit).toBe('l');
+  });
+
+  it('compares anything bought in pieces per piece too', () => {
+    const points = [
+      point({ unit: 'kg', price: 2571, qty: 3, packAmount: 105, packUnit: 'g', total: 810, date: '2026-12-06' }),
+      point({ unit: 'pcs', price: 209, qty: 4, packAmount: null, packUnit: null, total: 836, store: 'Lidl' }),
+      point({ unit: 'kg', price: 1500, qty: 0.4, qtyUnit: 'kg', packAmount: null, packUnit: null, total: 600 }),
+    ];
+    const h = priceHistory(points, 'молоко', 'pcs');
+    expect(h?.units).toEqual(['kg', 'pcs']);
+    // The weighed one has no pieces.
+    expect(h?.points.map((p) => [p.price, p.unit])).toEqual([
+      [209, 'pcs'],
+      [270, 'pcs'],
+    ]);
+    expect(h?.all.map((p) => p.unit)).toEqual(['pcs', 'kg', 'kg']);
+    expect(priceHistory(points, 'молоко')?.unit).toBe('kg');
   });
 
   it('is null for a product never bought', () => {

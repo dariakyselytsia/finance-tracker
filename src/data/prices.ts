@@ -75,7 +75,7 @@ export interface PriceHistory {
   unit: ComparableUnit;
   /** Every unit the product was priced in, the most common first. */
   units: ComparableUnit[];
-  /** Priced in `unit`, oldest first, with Store names unified. */
+  /** Priced in `unit` (price and unit as compared), oldest first, with Store names unified. */
   points: PricePoint[];
   /** Every purchase whatever its unit, oldest first, with Store names unified. */
   all: PricePoint[];
@@ -84,10 +84,21 @@ export interface PriceHistory {
 }
 
 /**
+ * A purchase's price per `unit`: its Comparable price, or per piece for
+ * anything bought in pieces (3 × 105 g for 8,10 zł is 2,70 zł/pcs). Null when
+ * it can't be: weighed goods have no pieces.
+ */
+export function priceIn(p: PricePoint, unit: ComparableUnit): Grosze | null {
+  if (p.unit === unit) return p.price;
+  if (unit === 'pcs' && p.qtyUnit === 'pcs' && p.qty > 0) return Math.round(p.total / p.qty);
+  return null;
+}
+
+/**
  * Price history of one product, compared in one unit: a product priced per
  * different units (some per kg, some per piece, when the Pack size wasn't
  * known) can't be compared across them. `unit` picks one; else the most
- * common one.
+ * common one. Anything bought in pieces can also be compared per piece.
  */
 export function priceHistory(points: readonly PricePoint[], key: string, unit?: ComparableUnit): PriceHistory | null {
   const mine = points.filter((p) => nameKey(p.name) === key);
@@ -95,13 +106,17 @@ export function priceHistory(points: readonly PricePoint[], key: string, unit?: 
   const counts = new Map<ComparableUnit, number>();
   for (const p of mine) counts.set(p.unit, (counts.get(p.unit) ?? 0) + 1);
   const units = [...counts].sort((a, b) => b[1] - a[1]).map(([u]) => u);
+  if (!units.includes('pcs') && mine.some((p) => priceIn(p, 'pcs') !== null)) units.push('pcs');
   const chosen = unit && units.includes(unit) ? unit : units[0];
 
   const stores = spellings(mine.map((p) => p.store || STORE_NONE));
   const all = mine
     .map((p) => ({ ...p, store: stores.get(nameKey(p.store || STORE_NONE)) ?? p.store }))
     .sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1));
-  const kept = all.filter((p) => p.unit === chosen);
+  const kept = all.flatMap((p) => {
+    const price = priceIn(p, chosen);
+    return price === null ? [] : [{ ...p, price, unit: chosen }];
+  });
 
   const byStore = new Map<string, StorePrice>();
   for (const p of kept) {

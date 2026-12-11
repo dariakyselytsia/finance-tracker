@@ -1,0 +1,37 @@
+/* Quantity and Pack size under a Receipt line, with «змінити» beside them. */
+.measure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.editor {
+  justify-content: flex-end;
+}
+
+.toggle {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--pill, 999px);
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.toggle[aria-expanded='true'] {
+  border-style: solid;
+  color: var(--ink);
+}

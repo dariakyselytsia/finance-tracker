@@ -153,8 +153,8 @@ export function PricesView({ load }: { load: PricePointsState }) {
             )}
             {history.units.length > 1 && (
               <p className={ov.hint}>
-                Ціну за {history.units.map((u) => PER[u]).join(' і за ')} не порівняти між собою. Покупка без фасовки
-                рахується за штуку.
+                Ціну за {history.units.map((u) => PER[u]).join(' і за ')} не порівняти між собою. За штуку рахується
+                все, що куплено поштучно, з фасовкою чи без.
               </p>
             )}
           </section>
