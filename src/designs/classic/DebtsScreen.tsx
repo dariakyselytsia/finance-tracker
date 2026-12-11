@@ -4,6 +4,7 @@ import { dateLabel, isIsoDate, today } from '../../data/dates';
 import {
   createDebt,
   debtBalance,
+  debtTotals,
   deleteDebt,
   other,
   owed,
@@ -26,9 +27,12 @@ import { FabIcon } from './ThemeChrome';
 import sheet from './Sheet.module.css';
 import styles from './Debts.module.css';
 
+const PEOPLE = ['his', 'her'] as const;
+
+const verb = (debtor: Person) => (debtor === 'her' ? 'винна' : 'винен');
+
 /** "✧ винен ♡" / "♡ винна ✧" */
-const owes = (debtor: Person, creditor: Person) =>
-  `${PERSON_MARK[debtor]} ${debtor === 'her' ? 'винна' : 'винен'} ${PERSON_MARK[creditor]}`;
+const owes = (debtor: Person, creditor: Person) => `${PERSON_MARK[debtor]} ${verb(debtor)} ${PERSON_MARK[creditor]}`;
 
 type Load = { status: 'loading' } | { status: 'ready'; debts: Debt[] } | { status: 'error'; message: string };
 
@@ -56,11 +60,21 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
   const open = debts.filter((d) => d.status === 'open');
   const closed = debts.filter((d) => d.status !== 'open');
   const balance = debtBalance(debts);
+  const totals = debtTotals(debts);
   const writeOff = planWriteOff(debts);
+  const afterWriteOff = PEOPLE.map((p) => ({ person: p, left: totals[p] - writeOff.amount }));
+  const leftText = afterWriteOff
+    .map(({ person, left }) =>
+      left > 0
+        ? `${owes(person, other(person))} ${formatMoney(left)}`
+        : `${PERSON_MARK[person]} нічого не ${verb(person)}`,
+    )
+    .join(' · ');
 
   function confirmWriteOff() {
     const sum = formatMoney(writeOff.amount);
-    if (!confirm(`Списати по ${sum} з обох боків? Витрати не зміняться. Скасувати це не можна.`)) return;
+    const question = `Списати по ${sum} з обох боків? Залишиться: ${leftText}. Витрати не зміняться. Скасувати це не можна.`;
+    if (!confirm(question)) return;
     write(writeOffDebts(db, writeOff.changes));
   }
 
@@ -94,6 +108,17 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
               <>
                 <span className={styles.balanceLabel}>{owes(balance.debtor, balance.creditor)}</span>
                 <span className={styles.balanceValue}>{formatMoney(balance.amount)}</span>
+                {totals.her > 0 && totals.his > 0 && (
+                  <span className={styles.balanceParts}>
+                    <span>
+                      {PERSON_MARK.his} {verb('his')} {formatMoney(totals.his)}
+                    </span>{' '}
+                    −{' '}
+                    <span>
+                      {PERSON_MARK.her} {verb('her')} {formatMoney(totals.her)}
+                    </span>
+                  </span>
+                )}
               </>
             ) : (
               <span className={styles.balanceLabel}>Ми квити ✓</span>
@@ -108,7 +133,21 @@ export function DebtsScreen({ db, who }: { db: Firestore; who: Person }) {
             >
               <p className={app.cardText}>
                 Ви обоє винні одне одному за поділені витрати. Можна списати по {formatMoney(writeOff.amount)} з кожного
-                боку: Витрати не зміняться.
+                боку. Витрати не зміняться.
+              </p>
+              <p className={styles.writeOffLeft}>
+                Залишиться:
+                {afterWriteOff.map(({ person, left }) => (
+                  <span key={person}>
+                    {left > 0 ? (
+                      <>
+                        {owes(person, other(person))} <b>{formatMoney(left)}</b>
+                      </>
+                    ) : (
+                      `${PERSON_MARK[person]} нічого не ${verb(person)}`
+                    )}
+                  </span>
+                ))}
               </p>
               <button type="button" className={app.buttonPrimary} onClick={confirmWriteOff}>
                 Списати взаємні борги
