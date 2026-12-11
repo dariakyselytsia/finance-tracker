@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branches } from '../../src/designs/classic/charts';
+import { branches } from '../../src/designs/classic/branches';
 
 describe('branches', () => {
   it('fans one price out to every price of the next day, and back in', () => {
