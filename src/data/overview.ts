@@ -135,3 +135,93 @@ export function percentChange(from: Grosze, to: Grosze): number | null {
   if (from === 0) return null;
   return Math.round(((to - from) / from) * 100);
 }
+
+/** How many months before make "the usual" a month is compared with. */
+export const USUAL_MONTHS = 3;
+
+/** One Category's share of a month: its own Ledger's Category, or the shared one of the same name. */
+export interface MonthPart {
+  key: string;
+  ledger: LedgerId | null;
+  categoryId: string | null;
+  /** Spent in the month. */
+  amount: Grosze;
+  /** Average of up to USUAL_MONTHS months before; null when there are none. */
+  usual: Grosze | null;
+}
+
+/** A row of the month: Categories that read as one (a personal and a shared "Продукти") together. */
+export interface MonthCategory {
+  key: string;
+  /** Personal first, then shared. */
+  parts: MonthPart[];
+  amount: Grosze;
+  usual: Grosze | null;
+  /** Place in the window's order (largest twelve-month total first): picks a steady colour. */
+  order: number;
+}
+
+/**
+ * Each Category's expenses in month `i` of the window, beside its usual
+ * month: the average of the months before it (up to USUAL_MONTHS, fewer at
+ * the start of the history). Trends with the same `groupOf` make one row.
+ * Categories with nothing in the month or the months before are left out.
+ * Largest this month first.
+ */
+export function monthCategories(
+  trends: readonly CategoryTrend[],
+  i: number,
+  groupOf: (t: CategoryTrend) => string = (t) => t.key,
+): MonthCategory[] {
+  const before = Math.min(USUAL_MONTHS, i);
+  const groups = new Map<string, { total: Grosze; parts: MonthPart[] }>();
+  for (const t of trends) {
+    const key = groupOf(t);
+    const group = groups.get(key) ?? { total: 0, parts: [] };
+    groups.set(key, group);
+    group.total += t.total;
+    const past = t.perMonth.slice(i - before, i);
+    const usual = before > 0 ? Math.round(past.reduce((a, b) => a + b, 0) / before) : null;
+    const part = { key: t.key, ledger: t.ledger, categoryId: t.categoryId, amount: t.perMonth[i] ?? 0, usual };
+    if (part.amount > 0 || (usual ?? 0) > 0) group.parts.push(part);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([key, g], order) => ({
+      key,
+      parts: g.parts.sort((a, b) => Number(a.ledger === 'shared') - Number(b.ledger === 'shared')),
+      amount: g.parts.reduce((a, p) => a + p.amount, 0),
+      usual: before > 0 ? g.parts.reduce((a, p) => a + (p.usual ?? 0), 0) : null,
+      order,
+    }))
+    .filter((c) => c.parts.length > 0)
+    .sort((a, b) => b.amount - a.amount || (b.usual ?? 0) - (a.usual ?? 0));
+}
+
+/** A row of Categories by month: trends that read as one (a personal and a shared "Продукти") together. */
+export interface TrendGroup {
+  key: string;
+  /** Personal first, then shared. */
+  parts: CategoryTrend[];
+  total: Grosze;
+  perMonth: Grosze[];
+}
+
+/** Trends with the same `groupOf` summed into one row, largest total first. */
+export function groupTrends(
+  trends: readonly CategoryTrend[],
+  groupOf: (t: CategoryTrend) => string = (t) => t.key,
+): TrendGroup[] {
+  const groups = new Map<string, TrendGroup>();
+  for (const t of trends) {
+    const key = groupOf(t);
+    const g = groups.get(key) ?? { key, parts: [], total: 0, perMonth: t.perMonth.map(() => 0) };
+    groups.set(key, g);
+    g.parts.push(t);
+    g.total += t.total;
+    t.perMonth.forEach((v, i) => (g.perMonth[i] += v));
+  }
+  for (const g of groups.values())
+    g.parts.sort((a, b) => Number(a.ledger === 'shared') - Number(b.ledger === 'shared'));
+  return [...groups.values()].sort((a, b) => b.total - a.total);
+}

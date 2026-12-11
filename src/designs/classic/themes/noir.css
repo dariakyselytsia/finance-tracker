@@ -29,6 +29,15 @@
   --warn-ink: #6e3a0c;
   --series-income: #3f7d50;
 
+  /* Categories in a ring: ink on paper. Wine, navy, forest, sepia, violet ink, charcoal. */
+  --cat-1: #8c1a3c;
+  --cat-2: #2b4a74;
+  --cat-3: #3d6b50;
+  --cat-4: #8b5e3c;
+  --cat-5: #5e4a8a;
+  --cat-6: #3a3836;
+  --cat-rest: #dcd9d4;
+
   --her: #8c1a3c;
   --her-soft: #f1dde3;
   --her-panel: #e8cdd6;
@@ -174,6 +183,13 @@
   color: #151414;
   font-family: 'PT Serif', Georgia, serif;
   font-size: 14px;
+}
+/* A small phone: each tab as wide as its word. */
+@media (max-width: 360px) {
+  .classic[data-theme='noir'] [data-decor='tabs'] [role='tab'] {
+    flex: 1 1 auto;
+    font-size: 12px;
+  }
 }
 .classic[data-theme='noir'] [data-decor='tabs'] [role='tab']:first-child,
 .classic[data-theme='noir'] [data-decor='switch'] button:first-child {

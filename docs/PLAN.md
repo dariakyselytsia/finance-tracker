@@ -151,16 +151,28 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - Bank import: a payment shown only in another currency (any NBP code) is converted the same way on reading, with "10 € за курсом НБП 4,44: перевір, скільки списав банк"; its złoty can be corrected in review.
 - Receipts, Deposits and Debts stay in złoty.
 
-### 19. Overview review
-- Step 13's Overview reads as statistics across months; it should be about the month that is open. So it splits in two, with nothing new recorded: every chart comes from Transactions, Receipts and Debts as they are. No budgets and no savings.
-- **Огляд: the open month.** The "Огляд" card in the Ledger opens it for the month shown above it:
-  - Totals at the top: income, spent, what is left, and a bar "витрачено N% доходу".
-  - The month's expenses by Category as a ring, the total in its middle: the six or seven biggest Categories on their own, the rest as one "ще …" slice; beside it every Category with its sum and share. Tapping a slice or a row opens that Category. The shared Ledger also gets a ring of who paid.
-  - This month against the usual one: for each Category, this month's expenses beside the average of the three months before.
-- **«Статистика»: across months.** A section tab of its own beside Журнал, Покупки, Борги and Категорії; a card in the Ledger leads there too. It holds the twelve-month columns, month to month, Categories by month, and Prices, which leave the Overview.
-- Month to month and Categories by month are reworked, not just moved: gone through on a phone with real data, and made readable. Screenshots of the new look are shown before building it, the ring's included.
-- Settled: the tab is «Статистика»; Prices go there; "the usual" is the average of the three months before.
+### 19. Overview review ✓
+- Step 13's Overview read as statistics across months; it is now about the month that is open, and across months moved to a tab of its own. Nothing new is recorded: every chart comes from Transactions, Receipts and Debts as they are. No budgets and no savings.
+- **Огляд: the open month.** The Ledger's "Огляд" card shows the month's ring small with what was spent; it opens the sheet for the month shown above it, which can be paged with ← →:
+  - Tiles: income, spent, what is left, and a bar "витрачено N% доходу" (red past 100%). The shared Ledger: shared expenses, what each paid, and a bar of their shares.
+  - "Куди пішли гроші": the month's expenses by Category as a ring, the total in its middle. The six biggest Categories of the twelve months have colours of their own, the rest share one grey "ще N" slice, which opens below the list. Tapping a slice or a row picks it: the middle shows its name, sum and share.
+  - "Порівняно зі звичним": each Category's month beside the usual one (the average of the three months before) as two bars, with "↑ 31%", "як звичайно" or "нове"; eight first, then "усі".
+- **One Category, one colour.** A personal and a shared Category of the same name (both "Продукти") are one row everywhere in step 19, their parts in one colour: the shared part a lighter shade (`color-mix` with the card, `--cat-shade`), with no gap between them in the ring; "особисте · спільне" under the row. A Category's colour comes from its place by twelve-month total, so it doesn't change from month to month. Each theme has its own six colours and grey (`--cat-1…6`, `--cat-rest`), picked to suit it, not for colour blindness.
+- **«Статистика»: across months.** The section tabs are Журнал, Покупки, Борги, Статистика; Категорії moved to the account menu, beside Тема and Валюти, as a sheet. The Ledger's "Статистика" card (twelve small columns) leads to the tab. It has two views, «Місяці» and «Ціни» (remembered per device, `finance:stats`); «Місяці» has the Мій / Спільний switch and "без спільних", and one picked month shared by its charts:
+  - Expenses and income per month (who paid, for the shared Ledger), as before.
+  - Categories by month: each Category its own columns on its own scale, split only into personal and shared, with its average dashed and the picked month's sum against it; six first, then "усі".
+  - Pace: the picked month's running total day by day against the usual month's (dashed); tapping a day gives both.
+  - A calendar of the picked month, deeper colour for the days more was spent; the biggest day and the average per day.
+  - Month to month: what was left of income each month as a bar either side of zero (the shared Ledger: each person's share of the shared expenses).
+  - The year's ring: the window's expenses by Category, like the month's.
+  - Weekdays: the average spent on each weekday over the window.
+  - Recurring payments: found, not marked. One Category and note, in at least three months of the window and one of the last two, about once a month, mostly within 20% of their median (5% without a note); Receipts never count. Their sum is "разом щомісяця".
+  - Shared Ledger only: each person's Contribution month by month (Shared expenses paid, plus linked Debts repaid or written off by them, minus those repaid to them), and Debts over time: who owed whom at the end of each month after netting, as a line around zero. Debts now read `writtenOffAt` as `writtenOffOn` for this.
+  - «Ціни»: price history as before, Personal inflation (for each month, what products bought again cost against their first purchase, weighted by what goes on them, with the biggest rises and falls) and the top products of the last twelve months. Price points load only when this view opens.
+- Settled: the tab is «Статистика»; Prices go there; "the usual" is the average of the three months before; no sub-tabs beyond «Місяці | Ціни».
+- Left for later: tapping a slice or row in the Overview only picks it; opening its Category from there.
 - Done ahead of the step: a product priced per different units (per kg with a Pack size, per piece without one) gets an "Ціна за кг | шт" switch, and "Усі покупки" lists every purchase in its own unit. Before, only the most common unit showed, so a purchase without a Pack size seemed missing.
+- Also fixed: Escape closes only the top sheet when one opens over another; small phones' smaller tab type now applies (it was overridden); Retro's window buttons stay on one line under a long card title.
 
 ### 20. Currency converter
 - A separate tool for converting amounts between currencies, apart from Transactions.

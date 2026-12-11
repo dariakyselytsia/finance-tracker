@@ -17,6 +17,10 @@ export type OverviewState =
       first: Month | null;
       summaries: MonthSummary[];
       trends: CategoryTrend[];
+      /** The window's Transactions, without Shared expenses when they are hidden. */
+      txs: Transaction[];
+      /** Every Debt, both people's. */
+      debts: Debt[];
     };
 
 type Range = { key: string; txs: Transaction[] } | { key: string; error: string };
@@ -69,6 +73,7 @@ export function useOverview(db: Firestore, ledger: LedgerId, end: Month, hideSha
     const months = windowMonths(end, first.month);
     const txs = hideShared && ledger !== 'shared' ? range.txs.filter((t) => !t.shared) : range.txs;
     const summaries = monthSummaries(months, txs, debts, ledger);
-    return { status: 'ready', months, first: first.month, summaries, trends: categoryTrends(months, txs, summaries) };
+    const trends = categoryTrends(months, txs, summaries);
+    return { status: 'ready', months, first: first.month, summaries, trends, txs, debts };
   }, [error, range, key, first, ledger, debts, end, hideShared]);
 }

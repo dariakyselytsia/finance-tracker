@@ -12,6 +12,7 @@ const debt = (over: Partial<Debt>): Debt => ({
   status: 'open',
   writtenOff: 0,
   repaidOn: null,
+  writtenOffOn: null,
   createdBy: 'her',
   linked: false,
   pending: false,

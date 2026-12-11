@@ -27,6 +27,16 @@
   --warn-ink: #ffd84d;
   --series-income: #ffd84d;
 
+  /* Categories in a ring: phosphor greens and cyans, bright and deep in turn. */
+  --cat-1: #8dff5a;
+  --cat-2: #1f9d6b;
+  --cat-3: #5cf2d6;
+  --cat-4: #4e8a22;
+  --cat-5: #e6ffe0;
+  --cat-6: #2bb7b0;
+  --cat-rest: #2a4a2a;
+  --cat-shade: 62%;
+
   --her: #8dff5a;
   --her-soft: rgba(141, 255, 90, 0.1);
   --her-panel: rgba(141, 255, 90, 0.25);

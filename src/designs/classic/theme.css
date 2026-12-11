@@ -26,6 +26,15 @@
   --warn-ink: #8a5a00;
   --series-income: #3c8d2f;
 
+  /* Categories in a ring, in a fixed order; the rest one neutral slice. Soft sweets: rose, periwinkle, peach, lavender, mint, butter. */
+  --cat-1: #e0789a;
+  --cat-2: #7b9fe0;
+  --cat-3: #f2a96b;
+  --cat-4: #9b84d4;
+  --cat-5: #6cbfa4;
+  --cat-6: #e8c260;
+  --cat-rest: #d9cfd6;
+
   /* Each person's and the shared colour, wherever they show outside their own Ledger */
   --her: #c46a85;
   --her-soft: #f7e6ec;

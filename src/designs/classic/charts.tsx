@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { monthShort, type IsoDate, type Month } from '../../data/dates';
 import type { Grosze } from '../../data/money';
 import styles from './Charts.module.css';
@@ -11,6 +11,10 @@ export const SERIES = {
   /** Stores in a price chart, most visited first; the rest share the neutral. */
   stores: ['#257de0', '#f47230', '#00b894'],
   rest: '#9a8f99',
+  /** Categories in a ring, in the window's order; each theme sets its own (checked with the palette validator). */
+  categories: ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)'],
+  /** The ring's "ще …" slice. */
+  others: 'var(--cat-rest)',
 } as const;
 
 /** The width an element gets from the layout, kept up to date. */
@@ -102,6 +106,10 @@ interface ColumnsProps {
   onSelect: (i: number) => void;
   /** Accessible name of one month's group, e.g. "грудень: витрати 1 200 zł". */
   describe: (i: number) => string;
+  /** A dashed line across at this value, labelled "сер.". */
+  average?: Grosze;
+  /** The plot's height without the month names; smaller for a chart in a list. */
+  plotHeight?: number;
 }
 
 const PLOT_H = 150;
@@ -111,7 +119,16 @@ const LABELS_H = 30;
 const GAP = 2;
 
 /** Columns per month; a month is picked by tapping anywhere in its slot. */
-export function MonthColumns({ months, series, stacked = false, selected, onSelect, describe }: ColumnsProps) {
+export function MonthColumns({
+  months,
+  series,
+  stacked = false,
+  selected,
+  onSelect,
+  describe,
+  average,
+  plotHeight = PLOT_H,
+}: ColumnsProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const n = months.length;
   const totals = months.map((_, i) => series.reduce((sum, s) => sum + s.values[i], 0));
@@ -120,8 +137,8 @@ export function MonthColumns({ months, series, stacked = false, selected, onSele
   const top = ticks[ticks.length - 1] || 1;
   const plotW = Math.max(0, width - AXIS_W);
   const slot = n ? plotW / n : 0;
-  const base = TOP + PLOT_H;
-  const y = (v: number) => base - (v / top) * PLOT_H;
+  const base = TOP + plotHeight;
+  const y = (v: number) => base - (v / top) * plotHeight;
   const k = series.length;
   // Too narrow for every month's name: every other one, counted from the last, and the picked one.
   const showLabel = (i: number) => slot >= 30 || (n - 1 - i) % 2 === 0 || i === selected;
@@ -150,7 +167,14 @@ export function MonthColumns({ months, series, stacked = false, selected, onSele
             return (
               <g key={m}>
                 {i === selected && (
-                  <rect className={styles.band} x={x0 + 1} y={TOP - 4} width={slot - 2} height={PLOT_H + 4} rx={6} />
+                  <rect
+                    className={styles.band}
+                    x={x0 + 1}
+                    y={TOP - 4}
+                    width={slot - 2}
+                    height={plotHeight + 4}
+                    rx={6}
+                  />
                 )}
                 {series.map((s, j) => {
                   const v = s.values[i];
@@ -201,6 +225,14 @@ export function MonthColumns({ months, series, stacked = false, selected, onSele
             );
           })}
           <line className={styles.baseline} x1={AXIS_W} x2={width} y1={base} y2={base} />
+          {average !== undefined && average > 0 && (
+            <g className={styles.average}>
+              <line x1={AXIS_W} x2={width} y1={y(average)} y2={y(average)} />
+              <text x={width - 2} y={y(average) - 4} textAnchor="end">
+                сер. {axisMoney(average)}
+              </text>
+            </g>
+          )}
         </svg>
       )}
     </div>
@@ -332,6 +364,240 @@ export function PriceDots({
                 onKeyDown={pressKeys(() => onSelect(d.key))}
               />
             </g>
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
+
+export interface Slice {
+  key: string;
+  /** Slices of one group are picked together; a slice is its own group when left out. */
+  group?: string;
+  label: string;
+  value: Grosze;
+  color: string;
+}
+
+const RING = 184;
+const RING_W = 26;
+
+/** A point on a circle, clockwise from twelve o'clock. */
+function polar(r: number, turn: number, size = RING): [number, number] {
+  const a = turn * 2 * Math.PI - Math.PI / 2;
+  return [size / 2 + r * Math.cos(a), size / 2 + r * Math.sin(a)];
+}
+
+/** One slice of a ring `size` across and `width` thick, from `from` to `to` turns. */
+function arcPath(from: number, to: number, size = RING, width = RING_W): string {
+  const outer = size / 2 - 1;
+  const inner = outer - width;
+  if (to - from >= 0.9999) to = from + 0.9999;
+  const large = to - from > 0.5 ? 1 : 0;
+  const [x1, y1] = polar(outer, from, size);
+  const [x2, y2] = polar(outer, to, size);
+  const [x3, y3] = polar(inner, to, size);
+  const [x4, y4] = polar(inner, from, size);
+  return `M${x1},${y1}A${outer},${outer} 0 ${large} 1 ${x2},${y2}L${x3},${y3}A${inner},${inner} 0 ${large} 0 ${x4},${y4}Z`;
+}
+
+/** A small ring to look at, not to touch: a card's preview of the month's shares. */
+export function MiniRing({ slices, size = 64 }: { slices: Pick<Slice, 'key' | 'value' | 'color'>[]; size?: number }) {
+  const total = slices.reduce((a, s) => a + s.value, 0);
+  let at = 0;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className={styles.miniRing}>
+      {total > 0 ? (
+        slices.map((s) => {
+          const from = at / total;
+          at += s.value;
+          return <path key={s.key} d={arcPath(from, at / total, size, size * 0.16)} style={{ fill: s.color }} />;
+        })
+      ) : (
+        <path d={arcPath(0, 1, size, size * 0.16)} style={{ fill: 'var(--track, var(--line))' }} />
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Shares of a whole as a ring, largest first from twelve o'clock, with the
+ * total (or anything else) in the middle. Slices are split by a thin gap in
+ * the card's colour; tapping one picks it.
+ */
+export function Ring({
+  slices,
+  selected,
+  onSelect,
+  children,
+}: {
+  slices: Slice[];
+  selected: string | null;
+  onSelect: (key: string | null) => void;
+  children: ReactNode;
+}) {
+  const total = slices.reduce((a, s) => a + s.value, 0);
+  const groupOf = (s: Slice) => s.group ?? s.key;
+  // Where each slice starts, in turns; a gap is drawn only where one group meets another.
+  const starts: number[] = [];
+  slices.reduce((at, s) => (starts.push(at / total), at + s.value), 0);
+  const gaps = slices.length > 1 ? starts.filter((_, i) => groupOf(slices[i]) !== groupOf(slices.at(i - 1)!)) : [];
+  return (
+    <div className={styles.ring}>
+      <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} role="group" aria-label="Частки">
+        {total > 0 &&
+          [...new Set(slices.map(groupOf))].map((group) => (
+            // Dimmed as one, so the hair where its shades overlap doesn't show.
+            <g key={group} className={styles.sliceGroup} data-dim={selected !== null && selected !== group}>
+              {slices.map((s, i) => {
+                if (groupOf(s) !== group) return null;
+                const end = starts[i] + s.value / total;
+                // Within a group, a slice runs a hair under the next one, so no seam shows between the shades.
+                const joined = i + 1 < slices.length && groupOf(slices[i + 1]) === group;
+                const d = arcPath(starts[i], joined ? end + 0.004 : end);
+                return (
+                  <path
+                    key={s.key}
+                    d={d}
+                    className={styles.slice}
+                    style={{ fill: s.color }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${s.label}: ${Math.round((s.value / total) * 100)}%`}
+                    aria-pressed={selected === group}
+                    onClick={() => onSelect(selected === group ? null : group)}
+                    onKeyDown={pressKeys(() => onSelect(selected === group ? null : group))}
+                  />
+                );
+              })}
+            </g>
+          ))}
+        {gaps.map((t) => {
+          const [x1, y1] = polar(RING / 2 - RING_W - 3, t);
+          const [x2, y2] = polar(RING / 2 + 1, t);
+          return <line key={t} x1={x1} y1={y1} x2={x2} y2={y2} className={styles.gap} />;
+        })}
+      </svg>
+      <div className={styles.ringMiddle}>{children}</div>
+    </div>
+  );
+}
+
+export interface Line {
+  key: string;
+  label: string;
+  color: string;
+  /** One value per point; null leaves a gap (e.g. days still to come). */
+  values: (number | null)[];
+  /** Drawn dashed and thinner: a reference, like the usual month. */
+  dashed?: boolean;
+}
+
+/**
+ * Lines over evenly spaced points (days or months), with a light axis; a
+ * point is picked by tapping anywhere in its slot. Below zero is drawn when
+ * any value is negative, with zero marked.
+ */
+export function Lines({
+  lines,
+  labels,
+  selected,
+  onSelect,
+  describe,
+  tick = axisMoney,
+  height = 130,
+}: {
+  lines: Line[];
+  /** Under each point; null for no label there. */
+  labels: (string | null)[];
+  selected: number;
+  onSelect: (i: number) => void;
+  describe: (i: number) => string;
+  /** An axis label from a value. */
+  tick?: (v: number) => string;
+  height?: number;
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const n = labels.length;
+  const values = lines.flatMap((l) => l.values.filter((v): v is number => v !== null));
+  const ticks = niceTicks(Math.max(1, ...values), 3, Math.min(0, ...values));
+  const low = ticks[0];
+  const high = ticks[ticks.length - 1] || 1;
+  const plotW = Math.max(0, width - AXIS_W);
+  const slot = n ? plotW / n : 0;
+  const base = TOP + height;
+  const x = (i: number) => AXIS_W + slot * (i + 0.5);
+  const y = (v: number) => base - ((v - low) / (high - low || 1)) * height;
+  const path = (vs: (number | null)[]) =>
+    vs.reduce<string>(
+      (d, v, i) => (v === null ? d : `${d}${i > 0 && vs[i - 1] !== null ? 'L' : 'M'}${x(i)},${y(v)}`),
+      '',
+    );
+
+  return (
+    <div ref={ref} className={styles.chart}>
+      {width > 0 && (
+        <svg width={width} height={base + 20} role="group" aria-label="Лінії">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line
+                className={t === 0 && low < 0 ? styles.baseline : styles.grid}
+                x1={AXIS_W}
+                x2={width}
+                y1={y(t)}
+                y2={y(t)}
+              />
+              <text className={styles.tick} x={AXIS_W - 6} y={y(t)} dy="0.32em" textAnchor="end">
+                {tick(t)}
+              </text>
+            </g>
+          ))}
+          <line className={styles.cursor} x1={x(selected)} x2={x(selected)} y1={TOP - 4} y2={base} />
+          {lines.map((l) => (
+            <path
+              key={l.key}
+              d={path(l.values)}
+              className={styles.line}
+              data-dashed={l.dashed ?? false}
+              style={{ stroke: l.color }}
+            />
+          ))}
+          {lines.map((l) => {
+            const v = l.values[selected];
+            return v === null || v === undefined ? null : (
+              <circle key={l.key} className={styles.point} cx={x(selected)} cy={y(v)} r={4} style={{ fill: l.color }} />
+            );
+          })}
+          {labels.map((label, i) =>
+            label === null ? null : (
+              <text
+                key={i}
+                className={styles.tick}
+                data-selected={i === selected}
+                x={x(i)}
+                y={base + 15}
+                textAnchor="middle"
+              >
+                {label}
+              </text>
+            ),
+          )}
+          {labels.map((_, i) => (
+            <rect
+              key={i}
+              className={styles.hit}
+              x={AXIS_W + i * slot}
+              y={0}
+              width={slot}
+              height={base + 20}
+              tabIndex={0}
+              role="button"
+              aria-pressed={i === selected}
+              aria-label={describe(i)}
+              onClick={() => onSelect(i)}
+              onKeyDown={pressKeys(() => onSelect(i))}
+            />
           ))}
         </svg>
       )}

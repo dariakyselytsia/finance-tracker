@@ -26,7 +26,7 @@ import { CategorySheet } from './CategorySheet';
 import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
 import { OriginalAmount } from './OriginalAmount';
-import { OverviewCard } from './OverviewCard';
+import { OverviewCards } from './OverviewCard';
 import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
@@ -41,6 +41,8 @@ interface Props {
   db: Firestore;
   who: Person;
   categories: Category[];
+  /** Leads to the «Статистика» tab. */
+  onStats: () => void;
 }
 
 type Editing = { tx: Transaction | null } | null;
@@ -49,7 +51,7 @@ type CategoryRef = { ledger: LedgerId; id: string };
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
 
 /** One Ledger, one month at a time: your own or the shared one. */
-export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
+export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Props) {
   const [ledger, setLedger] = useStoredChoice<LedgerId>('finance:ledger', [who, 'shared'], who);
   const [month, setMonth] = useState<Month>(() => monthOf(today()));
   const [hideShared, setHideShared] = useState(false);
@@ -300,12 +302,14 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
               </section>
             )}
 
-            <OverviewCard
+            <OverviewCards
               db={db}
               ledger={ledger}
               end={month}
               hideShared={!isShared && hideShared}
+              categories={categories}
               onOpen={() => setShowOverview(true)}
+              onStats={onStats}
             />
           </div>
 
@@ -525,7 +529,6 @@ export function LedgerScreen({ firebaseApp, db, who, categories }: Props) {
       {showOverview && (
         <OverviewSheet
           db={db}
-          who={who}
           ledger={ledger}
           end={month}
           hideShared={!isShared && hideShared}
