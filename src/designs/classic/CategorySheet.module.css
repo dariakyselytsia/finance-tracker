@@ -170,3 +170,30 @@
   border-bottom-style: solid;
   border-bottom-color: var(--accent);
 }
+
+/* A shared line's Category on the other person's Receipt, with whose it is:
+   picked in place, like the name above it. */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+:global(.classic)[data-theme] select.category {
+  width: auto;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--muted);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+:global(.classic)[data-theme] select.category:focus {
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}

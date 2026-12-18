@@ -14,6 +14,7 @@ import {
   comparablePrice,
   type Measure,
   planReceiptSave,
+  planSharedRegroup,
   QTY_UNITS,
   PACK_UNITS,
   type PackUnit,
@@ -240,25 +241,74 @@ export interface SharedLineEdit {
   id: string;
   nameUk: string;
   measure: Measure;
+  categoryId: string;
   /** The line's total, unchanged, for its Comparable price. */
   total: number;
 }
 
 /**
- * Renames shared lines of the other person's Receipt and fixes their quantity
- * and Pack size: the only changes they may make to its lines. Both steer price
- * history, so getting them right helps both; the money stays as it is.
+ * Renames shared lines of the other person's Receipt, fixes their quantity
+ * and Pack size and moves them to another shared Category: the only changes
+ * they may make to its lines. A Category move regroups the Receipt's Shared
+ * expenses in the same batch, so they still add up to its shared lines; the
+ * money and any Debt stay as they are. Returns the Receipt as it is after the
+ * edits, for the next ones, and the write, which waits for the server.
  */
-export function editSharedLines(db: Firestore, receiptId: string, edits: readonly SharedLineEdit[]): Promise<void> {
+export function editSharedLines(
+  db: Firestore,
+  receipt: LoadedReceipt,
+  edits: readonly SharedLineEdit[],
+): { next: LoadedReceipt; saved: Promise<void> } {
   const batch = writeBatch(db);
+  const { id, store } = receipt.saved;
   for (const e of edits) {
     const cmp = comparablePrice({ ...e.measure, total: e.total });
-    batch.update(doc(db, 'receipts', receiptId, 'lines', e.id), {
+    batch.update(doc(db, 'receipts', id, 'lines', e.id), {
       nameUk: e.nameUk,
       ...e.measure,
+      categoryId: e.categoryId,
       comparablePrice: cmp?.price ?? null,
       comparableUnit: cmp?.unit ?? null,
     });
   }
-  return batch.commit();
+
+  const before = receipt.draft.lines;
+  const after = before.map((l) => {
+    const e = edits.find((x) => x.id === l.id);
+    return e ? { ...l, nameUk: e.nameUk, ...e.measure, categoryId: e.categoryId } : l;
+  });
+  const plan = planSharedRegroup(before, after, receipt.saved.transactions);
+  const changed = new Map(plan.update.map((u) => [u.id, u.categoryId]));
+  const removed = new Set(plan.remove);
+  const transactions = receipt.saved.transactions
+    .filter((t) => !removed.has(t.id))
+    .map((t) => ({ ...t, categoryId: changed.get(t.id) ?? t.categoryId }));
+  for (const u of plan.update) {
+    batch.update(doc(db, 'transactions', u.id), {
+      categoryId: u.categoryId,
+      amount: u.amount,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  for (const c of plan.create) {
+    const ref = doc(collection(db, 'transactions'));
+    transactions.push({ id: ref.id, ledger: 'shared', categoryId: c.categoryId, note: store });
+    batch.set(ref, {
+      owner: receipt.owner,
+      kind: 'expense',
+      amount: c.amount,
+      date: receipt.draft.date,
+      categoryId: c.categoryId,
+      shared: true,
+      note: store,
+      receiptId: id,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  for (const t of plan.remove) batch.delete(doc(db, 'transactions', t));
+  return {
+    next: { ...receipt, draft: { ...receipt.draft, lines: after }, saved: { ...receipt.saved, transactions } },
+    saved: batch.commit(),
+  };
 }

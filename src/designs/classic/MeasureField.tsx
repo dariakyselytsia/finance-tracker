@@ -17,36 +17,26 @@ export function measureText(m: Measure): string {
   return `${num(m.qty)} ${UNIT.pcs}${pack}`;
 }
 
-/**
- * A Receipt line's quantity and Pack size with its Comparable price; «змінити»
- * opens them, so a Pack size the scan missed can be added. Only a valid
- * quantity is passed on; an empty or unreadable Pack size means none.
- */
-export function MeasureField({
-  line,
-  onChange,
-  inPln = false,
-}: {
-  line: Measure & { total: Grosze };
-  onChange: (m: Measure) => void;
-  /** Beside a total typed in złoty: its price per unit in złoty too, whatever the Display currency. */
-  inPln?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [qty, setQty] = useState('');
-  const [qtyUnit, setQtyUnit] = useState<QtyUnit>('pcs');
-  const [pack, setPack] = useState('');
-  const [packUnit, setPackUnit] = useState<PackUnit>('g');
-  const editorId = useId();
+/** "3 шт × 105 г · 25,71 zł/кг": the measure with its Comparable price, when it says more than the total. */
+export function measureSummary(line: Measure & { total: Grosze }, inPln = false): string {
   const cmp = comparablePrice(line);
+  const per =
+    cmp && (cmp.unit !== 'pcs' || line.qty !== 1)
+      ? ` · ${(inPln ? formatPln : formatMoney)(cmp.price)}/${UNIT[cmp.unit]}`
+      : '';
+  return measureText(line) + per;
+}
 
-  function start() {
-    setQty(typed(line.qty));
-    setQtyUnit(line.qtyUnit);
-    setPack(line.packAmount === null ? '' : typed(line.packAmount));
-    setPackUnit(line.packUnit ?? 'g');
-    setOpen(true);
-  }
+/**
+ * The inputs for a line's quantity and Pack size, filled from the line when
+ * they appear. Only a valid quantity is passed on; an empty or unreadable
+ * Pack size means none.
+ */
+export function MeasureInputs({ id, line, onChange }: { id?: string; line: Measure; onChange: (m: Measure) => void }) {
+  const [qty, setQty] = useState(() => typed(line.qty));
+  const [qtyUnit, setQtyUnit] = useState<QtyUnit>(line.qtyUnit);
+  const [pack, setPack] = useState(() => (line.packAmount === null ? '' : typed(line.packAmount)));
+  const [packUnit, setPackUnit] = useState<PackUnit>(line.packUnit ?? 'g');
 
   function change(next: Partial<{ qty: string; qtyUnit: QtyUnit; pack: string; packUnit: PackUnit }>) {
     const v = { qty, qtyUnit, pack, packUnit, ...next };
@@ -61,70 +51,87 @@ export function MeasureField({
   }
 
   return (
-    <div className={own.measure}>
-      {open ? (
-        <div id={editorId} className={`${products.numbers} ${own.editor}`}>
+    <div id={id} className={`${products.numbers} ${own.editor}`}>
+      <input
+        className={`${styles.input} ${products.small}`}
+        value={qty}
+        inputMode="decimal"
+        aria-label="Кількість"
+        aria-invalid={parseQty(qty) === null}
+        onChange={(e) => change({ qty: e.target.value })}
+      />
+      <select
+        className={`${styles.input} ${products.unit}`}
+        value={qtyUnit}
+        aria-label="Одиниця"
+        onChange={(e) => change({ qtyUnit: e.target.value as QtyUnit })}
+      >
+        {QTY_UNITS.map((u) => (
+          <option key={u} value={u}>
+            {UNIT[u]}
+          </option>
+        ))}
+      </select>
+      {qtyUnit === 'pcs' && (
+        <>
+          <span className={products.times}>×</span>
           <input
             className={`${styles.input} ${products.small}`}
-            value={qty}
+            value={pack}
             inputMode="decimal"
-            aria-label="Кількість"
-            aria-invalid={parseQty(qty) === null}
-            onChange={(e) => change({ qty: e.target.value })}
+            placeholder="фас."
+            aria-label="Фасовка"
+            aria-invalid={pack.trim() !== '' && parseQty(pack) === null}
+            onChange={(e) => change({ pack: e.target.value })}
           />
           <select
             className={`${styles.input} ${products.unit}`}
-            value={qtyUnit}
-            aria-label="Одиниця"
-            onChange={(e) => change({ qtyUnit: e.target.value as QtyUnit })}
+            value={packUnit}
+            aria-label="Одиниця фасовки"
+            onChange={(e) => change({ packUnit: e.target.value as PackUnit })}
           >
-            {QTY_UNITS.map((u) => (
+            {PACK_UNITS.map((u) => (
               <option key={u} value={u}>
                 {UNIT[u]}
               </option>
             ))}
           </select>
-          {qtyUnit === 'pcs' && (
-            <>
-              <span className={products.times}>×</span>
-              <input
-                className={`${styles.input} ${products.small}`}
-                value={pack}
-                inputMode="decimal"
-                placeholder="фас."
-                aria-label="Фасовка"
-                aria-invalid={pack.trim() !== '' && parseQty(pack) === null}
-                onChange={(e) => change({ pack: e.target.value })}
-              />
-              <select
-                className={`${styles.input} ${products.unit}`}
-                value={packUnit}
-                aria-label="Одиниця фасовки"
-                onChange={(e) => change({ packUnit: e.target.value as PackUnit })}
-              >
-                {PACK_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {UNIT[u]}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-        </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A Receipt line's quantity and Pack size with its Comparable price; «змінити»
+ * opens them, so a Pack size the scan missed can be added.
+ */
+export function MeasureField({
+  line,
+  onChange,
+  inPln = false,
+}: {
+  line: Measure & { total: Grosze };
+  onChange: (m: Measure) => void;
+  /** Beside a total typed in złoty: its price per unit in złoty too, whatever the Display currency. */
+  inPln?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const editorId = useId();
+
+  return (
+    <div className={own.measure}>
+      {open ? (
+        <MeasureInputs id={editorId} line={line} onChange={onChange} />
       ) : (
-        <span className={own.text}>
-          {measureText(line)}
-          {cmp &&
-            (cmp.unit !== 'pcs' || line.qty !== 1) &&
-            ` · ${(inPln ? formatPln : formatMoney)(cmp.price)}/${UNIT[cmp.unit]}`}
-        </span>
+        <span className={own.text}>{measureSummary(line, inPln)}</span>
       )}
       <button
         type="button"
         className={own.toggle}
         aria-expanded={open}
         aria-controls={open ? editorId : undefined}
-        onClick={() => (open ? setOpen(false) : start())}
+        onClick={() => setOpen(!open)}
       >
         {open ? 'готово' : 'змінити'}
       </button>

@@ -208,6 +208,49 @@ export function receiptExpenses(lines: readonly ReceiptLineDraft[]): ReceiptExpe
   return [...out.values()].filter((e) => e.amount > 0);
 }
 
+/** How a Receipt's Shared expenses change when its shared lines change Category. */
+export interface SharedRegroup {
+  update: { id: string; categoryId: string; amount: Grosze }[];
+  create: { categoryId: string; amount: Grosze }[];
+  remove: string[];
+}
+
+/**
+ * Keeps a Receipt's Shared expenses one per Category of its shared lines after
+ * the other person moves lines between Categories. Expenses are kept where
+ * they can be, so their notes stay: one whose Category still has lines gets
+ * the new amount, one whose Category emptied takes over a new Category, and
+ * only what is left over is created or removed.
+ */
+export function planSharedRegroup(
+  before: readonly ReceiptLineDraft[],
+  after: readonly ReceiptLineDraft[],
+  expenses: readonly { id: string; ledger: LedgerId; categoryId: string }[],
+): SharedRegroup {
+  const shared = (lines: readonly ReceiptLineDraft[]) => receiptExpenses(lines.filter((l) => l.ledger === 'shared'));
+  const was = new Map(shared(before).map((e) => [e.categoryId, e.amount]));
+  const out: SharedRegroup = { update: [], create: [], remove: [] };
+  const free = expenses.filter((t) => t.ledger === 'shared');
+  const waiting: ReceiptExpense[] = [];
+  for (const e of shared(after)) {
+    const i = free.findIndex((t) => t.categoryId === e.categoryId);
+    if (i < 0) {
+      waiting.push(e);
+      continue;
+    }
+    if (was.get(e.categoryId) !== e.amount)
+      out.update.push({ id: free[i].id, categoryId: e.categoryId, amount: e.amount });
+    free.splice(i, 1);
+  }
+  for (const e of waiting) {
+    const t = free.shift();
+    if (t) out.update.push({ id: t.id, categoryId: e.categoryId, amount: e.amount });
+    else out.create.push({ categoryId: e.categoryId, amount: e.amount });
+  }
+  out.remove = free.map((t) => t.id);
+  return out;
+}
+
 export interface ReceiptDeposit {
   ledger: LedgerId;
   amount: Grosze;

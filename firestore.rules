@@ -83,15 +83,18 @@ service cloud.firestore {
     // amount, date, Category and note, but not delete it, un-share it or
     // change its Split; once it is split, only its Category and note.
     // An Expense made from a Receipt (receiptId) changes only through its
-    // Receipt; directly, anyone who sees it may edit just the note.
+    // Receipt; directly, anyone who sees it may edit just the note. A Shared
+    // one also changes amount and Category, or is made or removed, when the
+    // other person moves the Receipt's shared lines between Categories.
     match /transactions/{txId} {
       allow read: if isMember()
         && (resource.data.owner == me() || resource.data.shared == true);
       allow create: if isMember()
-        && request.resource.data.owner == me()
         && validTransaction(request.resource.data)
         && categoryFits(request.resource.data, false)
-        && fromOwnReceipt(request.resource.data)
+        && (request.resource.data.owner == me()
+              ? fromOwnReceipt(request.resource.data)
+              : sharedOnTheirReceipt(request.resource.data))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isMember()
@@ -114,8 +117,12 @@ service cloud.firestore {
                                      : ['categoryId', 'note', 'updatedAt'])))
               : ((resource.data.owner == me() || resource.data.shared == true)
                  && request.resource.data.diff(resource.data).affectedKeys()
-                      .hasOnly(['note', 'updatedAt'])));
-      allow delete: if isMember() && resource.data.owner == me();
+                      .hasOnly(resource.data.shared == true
+                                 ? ['amount', 'categoryId', 'note', 'updatedAt']
+                                 : ['note', 'updatedAt'])));
+      allow delete: if isMember()
+        && (resource.data.owner == me()
+            || (resource.data.shared == true && resource.data.get('receiptId', null) != null));
 
       // Products on a manual Expense, for price history: written only by the
       // Expense's owner, together with it, and shared exactly when it is.
@@ -129,6 +136,15 @@ service cloud.firestore {
           && validProduct(request.resource.data);
         allow delete: if isMember() && resource.data.owner == me();
       }
+    }
+
+    // A Shared expense the other person adds to a Receipt, in the name of
+    // whoever scanned it.
+    function sharedOnTheirReceipt(d) {
+      return d.get('receiptId', null) != null
+        && d.shared == true
+        && get(/databases/$(database)/documents/receipts/$(d.receiptId)).data.owner == d.owner
+        && get(/databases/$(database)/documents/receipts/$(d.receiptId)).data.hasShared == true;
     }
 
     // Only an Expense made by hand has products, with its own date.
@@ -236,15 +252,18 @@ service cloud.firestore {
           && (!request.resource.data.shared
               || getAfter(/databases/$(database)/documents/receipts/$(receiptId)).data.hasShared == true)
           && validLine(request.resource.data);
-        // The other person may rename a shared line and fix its quantity and
-        // Pack size (a deposit line only its name), and change nothing else:
-        // not whose it is, not its money.
+        // The other person may rename a shared line and fix its quantity,
+        // Pack size and Category (a deposit line only its name), and change
+        // nothing else: not whose it is, not its money.
         allow update: if isMember()
           && resource.data.shared == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                resource.data.get('deposit', false) == true
                  ? ['nameUk']
-                 : ['nameUk', 'qty', 'qtyUnit', 'packAmount', 'packUnit', 'comparablePrice', 'comparableUnit'])
+                 : ['nameUk', 'qty', 'qtyUnit', 'packAmount', 'packUnit', 'categoryId',
+                    'comparablePrice', 'comparableUnit'])
+          && (request.resource.data.categoryId == resource.data.categoryId
+              || activeSharedExpenseCategory(request.resource.data.categoryId))
           && request.resource.data.nameUk is string
           && request.resource.data.nameUk.size() >= 1 && request.resource.data.nameUk.size() <= 120
           && validLine(request.resource.data);
@@ -257,6 +276,11 @@ service cloud.firestore {
     match /{path=**}/lines/{lineId} {
       allow list: if isMember()
         && (resource.data.owner == me() || resource.data.shared == true);
+    }
+
+    function activeSharedExpenseCategory(id) {
+      let path = /databases/$(database)/documents/ledgers/shared/categories/$(id);
+      return exists(path) && get(path).data.kind == 'expense' && !get(path).data.archived;
     }
 
     function validReceipt(d) {

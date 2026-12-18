@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
-import type { Category } from '../../data/categories';
+import { categoriesOf, type Category } from '../../data/categories';
 import { dateLabel } from '../../data/dates';
 import { formatMoney } from '../../data/money';
 import {
@@ -11,7 +11,7 @@ import {
   type LoadedReceipt,
   type SharedLineEdit,
 } from '../../data/receiptStore';
-import { LINE_NAME_MAX, type Measure, type ReceiptDraft } from '../../data/receipts';
+import { LINE_NAME_MAX, type Measure, type ReceiptDraft, type ReceiptLineDraft } from '../../data/receipts';
 import type { Person } from '../../data/types';
 import { useModal } from '../../hooks/useModal';
 import app from './App.module.css';
@@ -21,7 +21,8 @@ import { whoseLabel } from './TransactionSheet';
 import styles from './Sheet.module.css';
 import own from './CategorySheet.module.css';
 import { Backdrop } from './Backdrop';
-import { MeasureField } from './MeasureField';
+import { MeasureInputs, measureSummary } from './MeasureField';
+import measureStyles from './MeasureField.module.css';
 
 interface Props {
   db: Firestore;
@@ -108,9 +109,10 @@ export function ReceiptSheet({ db, who, receiptId, categories, onSaved, onClose,
               <SharedView
                 receipt={load.receipt}
                 categories={categories}
-                onSave={(edits) => {
-                  editSharedLines(db, receiptId, edits).catch(fail('Не вдалося зберегти зміни'));
-                  onClose();
+                onSave={(edit) => {
+                  const { next, saved } = editSharedLines(db, load.receipt, [edit]);
+                  saved.catch(fail('Не вдалося зберегти зміни'));
+                  setLoad({ status: 'ready', receipt: next });
                 }}
               />
             ))}
@@ -124,8 +126,8 @@ const sameMeasure = (a: Measure, b: Measure) =>
   a.qty === b.qty && a.qtyUnit === b.qtyUnit && a.packAmount === b.packAmount && a.packUnit === b.packUnit;
 
 /**
- * The other person's view: the shared lines, whose names, quantities and Pack
- * sizes they may fix, and nothing else.
+ * The other person's view: the shared lines, whose names, quantities, Pack
+ * sizes and Categories they may fix, one line at a time, and nothing else.
  */
 function SharedView({
   receipt,
@@ -134,25 +136,10 @@ function SharedView({
 }: {
   receipt: LoadedReceipt;
   categories: Category[];
-  onSave: (edits: SharedLineEdit[]) => void;
+  onSave: (edit: SharedLineEdit) => void;
 }) {
   const { draft } = receipt;
-  const nameOf = (id: string) => categories.find((c) => c.ledger === 'shared' && c.id === id)?.name ?? 'Без категорії';
-  const [names, setNames] = useState<Record<string, string>>(() =>
-    Object.fromEntries(draft.lines.map((l) => [l.key, l.nameUk || l.rawName])),
-  );
-  const [measures, setMeasures] = useState<Record<string, Measure>>(() =>
-    Object.fromEntries(draft.lines.map((l) => [l.key, l])),
-  );
-  const changed = draft.lines.flatMap((l): SharedLineEdit[] => {
-    const name = names[l.key].replace(/\s+/g, ' ').trim();
-    const measure = measures[l.key];
-    const same = name === (l.nameUk || l.rawName) && sameMeasure(measure, l);
-    if (!l.id || l.deposit || same) return [];
-    const { qty, qtyUnit, packAmount, packUnit } = measure;
-    return [{ id: l.id, nameUk: name, measure: { qty, qtyUnit, packAmount, packUnit }, total: l.total }];
-  });
-  const valid = changed.every((c) => c.nameUk.length > 0);
+  const shared = categoriesOf(categories, 'shared', 'expense');
   return (
     <>
       <div className={own.summary}>
@@ -163,55 +150,126 @@ function SharedView({
       </div>
       <ul className={own.list}>
         {draft.lines.map((l) => (
-          <li key={l.key} className={`${own.row} ${own.wrap}`}>
-            <span className={own.main}>
-              {l.deposit ? (
-                <span>{l.nameUk || l.rawName}</span>
-              ) : (
-                <input
-                  className={`${styles.input} ${own.rename}`}
-                  value={names[l.key]}
-                  maxLength={LINE_NAME_MAX}
-                  aria-label="Назва продукту"
-                  aria-invalid={!names[l.key].trim()}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setNames((all) => ({ ...all, [l.key]: v }));
-                  }}
-                />
-              )}
-              <span className={own.note}>
-                {l.deposit ? 'кауція' : nameOf(l.categoryId)}
-                {l.split !== 'none' && ` · ${whoseLabel(l.split, receipt.owner)}`}
-              </span>
-            </span>
-            <span className={own.amount}>{formatMoney(l.total)}</span>
-            {!l.deposit && (
-              <div className={own.measure}>
-                <MeasureField
-                  line={{ ...measures[l.key], total: l.total }}
-                  onChange={(m) => setMeasures((all) => ({ ...all, [l.key]: m }))}
-                />
-              </div>
-            )}
-          </li>
+          <SharedLine key={l.key} line={l} owner={receipt.owner} shared={shared} onSave={onSave} />
         ))}
       </ul>
       <p className={own.subtitle}>
-        Назви, кількість і фасовку продуктів можна виправити; решту Чека змінює той, хто його сканував.
+        Назву, категорію, кількість і фасовку продукту можна виправити в «змінити»; решту Чека змінює той, хто його
+        сканував.
       </p>
-      {changed.length > 0 && (
-        <div className={styles.actions}>
+    </>
+  );
+}
+
+/** One shared line: «змінити» opens its name, Category and measure; «готово» saves them. */
+function SharedLine({
+  line,
+  owner,
+  shared,
+  onSave,
+}: {
+  line: ReceiptLineDraft;
+  owner: Person;
+  shared: Category[];
+  onSave: (edit: SharedLineEdit) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [measure, setMeasure] = useState<Measure>(line);
+  const editorId = useId();
+  const name0 = line.nameUk || line.rawName;
+  const categoryName = shared.find((c) => c.id === line.categoryId)?.name ?? 'Без категорії';
+  const whose = line.split !== 'none' ? whoseLabel(line.split, owner) : null;
+  const clean = name.replace(/\s+/g, ' ').trim();
+
+  function start() {
+    setName(name0);
+    setCategoryId(line.categoryId);
+    setMeasure(line);
+    setOpen(true);
+  }
+
+  function done() {
+    if (!clean) return;
+    const same = clean === name0 && categoryId === line.categoryId && sameMeasure(measure, line);
+    if (!same && line.id) {
+      const { qty, qtyUnit, packAmount, packUnit } = measure;
+      onSave({
+        id: line.id,
+        nameUk: clean,
+        measure: { qty, qtyUnit, packAmount, packUnit },
+        categoryId,
+        total: line.total,
+      });
+    }
+    setOpen(false);
+  }
+
+  return (
+    <li className={`${own.row} ${own.wrap}`}>
+      <span className={own.main}>
+        {open ? (
+          <input
+            className={`${styles.input} ${own.rename}`}
+            value={name}
+            maxLength={LINE_NAME_MAX}
+            aria-label="Назва продукту"
+            aria-invalid={!clean}
+            onChange={(e) => setName(e.target.value)}
+          />
+        ) : (
+          <span>{name0}</span>
+        )}
+        {line.deposit ? (
+          <span className={own.note}>кауція</span>
+        ) : open ? (
+          <span className={own.picks}>
+            <select
+              className={`${styles.input} ${own.category}`}
+              value={categoryId}
+              aria-label="Категорія"
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              {!shared.some((c) => c.id === categoryId) && <option value={categoryId}>Без категорії</option>}
+              {/* An archived Category can't be picked, but a line may keep the one it has. */}
+              {shared
+                .filter((c) => !c.archived || c.id === line.categoryId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            {whose && <span className={own.note}>{whose}</span>}
+          </span>
+        ) : (
+          <span className={own.note}>
+            {categoryName}
+            {whose && ` · ${whose}`}
+          </span>
+        )}
+      </span>
+      <span className={own.amount}>{formatMoney(line.total)}</span>
+      {!line.deposit && (
+        <div className={`${own.measure} ${measureStyles.measure}`}>
+          {open ? (
+            <MeasureInputs id={editorId} line={line} onChange={setMeasure} />
+          ) : (
+            <span className={measureStyles.text}>{measureSummary(line)}</span>
+          )}
           <button
             type="button"
-            className={`${app.buttonPrimary} ${styles.save}`}
-            disabled={!valid}
-            onClick={() => onSave(changed)}
+            className={measureStyles.toggle}
+            aria-expanded={open}
+            aria-controls={open ? editorId : undefined}
+            disabled={open && !clean}
+            onClick={open ? done : start}
           >
-            Зберегти зміни
+            {open ? 'готово' : 'змінити'}
           </button>
         </div>
       )}
-    </>
+    </li>
   );
 }

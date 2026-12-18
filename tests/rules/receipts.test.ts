@@ -3,6 +3,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection,
   collectionGroup,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -86,6 +87,8 @@ beforeEach(async () => {
     'ledgers/her/categories/groceries': category,
     'ledgers/his/categories/groceries': category,
     'ledgers/shared/categories/groceries': category,
+    'ledgers/shared/categories/care': { ...category, name: 'Догляд' },
+    'ledgers/shared/categories/old': { ...category, name: 'Старе', archived: true },
     // A saved Receipt of hers with one personal and one shared line and Expense.
     'receipts/saved': { ...receipt(), createdAt: created },
     'receipts/saved/lines/personal': line(),
@@ -146,9 +149,35 @@ describe('Expenses from a Receipt', () => {
     await assertSucceeds(updateDoc(doc(as(HIS), 'transactions/saved-shared'), { note: 'ок', ...bump }));
   });
 
-  it("can't change amount or Category directly, even for the owner", async () => {
+  it("can't change a personal one's amount or Category directly, even for the owner", async () => {
     await assertFails(updateDoc(doc(as(HER), 'transactions/saved-personal'), { amount: 1, ...bump }));
-    await assertFails(updateDoc(doc(as(HIS), 'transactions/saved-shared'), { amount: 1, ...bump }));
+    await assertFails(updateDoc(doc(as(HER), 'transactions/saved-personal'), { categoryId: 'care', ...bump }));
+  });
+
+  it('let the other person regroup Shared ones when moving shared lines between Categories', async () => {
+    const shared = doc(as(HIS), 'transactions/saved-shared');
+    await assertSucceeds(updateDoc(shared, { amount: 400, categoryId: 'care', ...bump }));
+    await assertFails(updateDoc(shared, { categoryId: 'old', ...bump }));
+    await assertFails(updateDoc(shared, { shared: false, ...bump }));
+    await assertFails(updateDoc(shared, { owner: 'his', ...bump }));
+
+    // A new Shared expense goes in the name of whoever scanned the Receipt.
+    await assertSucceeds(setDoc(doc(as(HIS), 'transactions/new'), expense({ receiptId: 'saved', shared: true })));
+    await assertFails(setDoc(doc(as(HIS), 'transactions/new2'), expense({ receiptId: 'saved' })));
+    await assertFails(
+      setDoc(doc(as(HIS), 'transactions/new3'), expense({ receiptId: 'saved', shared: true, owner: 'his' })),
+    );
+    await assertFails(setDoc(doc(as(HIS), 'transactions/new4'), expense({ receiptId: 'private', shared: true })));
+    await assertFails(setDoc(doc(as(HIS), 'transactions/new5'), expense({ receiptId: 'nope', shared: true })));
+
+    await assertSucceeds(deleteDoc(doc(as(HIS), 'transactions/saved-shared')));
+    await assertFails(deleteDoc(doc(as(HIS), 'transactions/saved-personal')));
+  });
+
+  it("don't let the other person remove a Shared expense made by hand", async () => {
+    const { receiptId: _, ...byHand } = expense({ shared: true });
+    await assertSucceeds(setDoc(doc(as(HER), 'transactions/manual'), byHand));
+    await assertFails(deleteDoc(doc(as(HIS), 'transactions/manual')));
   });
 
   it("can't gain or lose a receiptId", async () => {
@@ -218,7 +247,7 @@ describe('renaming products', () => {
     await assertFails(updateDoc(theirs, { nameUk: 'сир', total: 1 }));
     await assertFails(updateDoc(theirs, { owner: 'his' }));
     await assertFails(updateDoc(theirs, { shared: false }));
-    await assertFails(updateDoc(theirs, { categoryId: 'other-expense' }));
+    await assertFails(updateDoc(theirs, { owner: 'his', categoryId: 'care' }));
     await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/personal'), { nameUk: 'сир' }));
     await assertFails(updateDoc(doc(as(STRANGER), 'receipts/saved/lines/shared'), { nameUk: 'сир' }));
   });
@@ -240,6 +269,14 @@ describe('renaming products', () => {
     await assertSucceeds(setDoc(doc(as(HER), 'receipts/saved/lines/bottle'), bottle));
     await assertSucceeds(updateDoc(doc(as(HIS), 'receipts/saved/lines/bottle'), { nameUk: 'пляшка' }));
     await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/bottle'), { qty: 2 }));
+  });
+
+  it('lets the other person move a shared line to an active shared Category', async () => {
+    const theirs = doc(as(HIS), 'receipts/saved/lines/shared');
+    await assertSucceeds(updateDoc(theirs, { categoryId: 'care' }));
+    await assertFails(updateDoc(theirs, { categoryId: 'old' }));
+    await assertFails(updateDoc(theirs, { categoryId: 'nope' }));
+    await assertFails(updateDoc(doc(as(HIS), 'receipts/saved/lines/personal'), { categoryId: 'care' }));
   });
 
   it('lets the owner rename any line', async () => {

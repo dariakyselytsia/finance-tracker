@@ -7,6 +7,7 @@ import {
   linesTotal,
   moveLine,
   planReceiptSave,
+  planSharedRegroup,
   priceLooksWrong,
   receiptDeposits,
   receiptExpenses,
@@ -340,5 +341,66 @@ describe('groupSameProducts', () => {
       ['e', 2, 1122],
       ['f', 1, 429],
     ]);
+  });
+});
+
+describe('planSharedRegroup', () => {
+  const shared = (id: string, categoryId: string, total: number) =>
+    line({ key: id, id, ledger: 'shared', categoryId, total });
+  const mine = line({ key: 'p', id: 'p', categoryId: 'other-expense', total: 700 });
+  const expenses = [
+    { id: 't-other', ledger: 'shared' as const, categoryId: 'other-expense' },
+    { id: 't-food', ledger: 'shared' as const, categoryId: 'groceries' },
+    { id: 't-mine', ledger: 'her' as const, categoryId: 'other-expense' },
+  ];
+  const before = [
+    shared('a', 'other-expense', 1500),
+    shared('b', 'other-expense', 300),
+    shared('c', 'groceries', 900),
+    mine,
+  ];
+  const move = (id: string, categoryId: string) => before.map((l) => (l.id === id ? { ...l, categoryId } : l));
+
+  it('moves the amount from the old Category to a new one', () => {
+    expect(planSharedRegroup(before, move('a', 'household'), expenses)).toEqual({
+      update: [{ id: 't-other', categoryId: 'other-expense', amount: 300 }],
+      create: [{ categoryId: 'household', amount: 1500 }],
+      remove: [],
+    });
+  });
+
+  it('adds to a Category the Receipt already has', () => {
+    expect(planSharedRegroup(before, move('a', 'groceries'), expenses)).toEqual({
+      update: [
+        { id: 't-food', categoryId: 'groceries', amount: 2400 },
+        { id: 't-other', categoryId: 'other-expense', amount: 300 },
+      ],
+      create: [],
+      remove: [],
+    });
+  });
+
+  it('lets an emptied Expense take over the new Category, keeping its note', () => {
+    const only = [shared('a', 'other-expense', 1500), shared('c', 'groceries', 900)];
+    const after = only.map((l) => (l.id === 'a' ? { ...l, categoryId: 'household' } : l));
+    expect(planSharedRegroup(only, after, expenses)).toEqual({
+      update: [{ id: 't-other', categoryId: 'household', amount: 1500 }],
+      create: [],
+      remove: [],
+    });
+  });
+
+  it('removes an Expense whose lines all joined another one', () => {
+    const only = [shared('a', 'other-expense', 1500), shared('c', 'groceries', 900)];
+    const after = only.map((l) => (l.id === 'a' ? { ...l, categoryId: 'groceries' } : l));
+    expect(planSharedRegroup(only, after, expenses)).toEqual({
+      update: [{ id: 't-food', categoryId: 'groceries', amount: 2400 }],
+      create: [],
+      remove: ['t-other'],
+    });
+  });
+
+  it('changes nothing when no Category moved', () => {
+    expect(planSharedRegroup(before, before, expenses)).toEqual({ update: [], create: [], remove: [] });
   });
 });
