@@ -330,18 +330,16 @@ describe('products on a manual Expense', () => {
     );
   });
 
-  it('are seen by the other person only on a Shared expense', async () => {
+  it('are seen by the other person too, private ones as well, for price history; never by strangers', async () => {
     await seed({
       'transactions/hers/lines/p1': product(),
       'transactions/hers-shared/lines/p2': product({ shared: true }),
     });
-    await assertFails(getDoc(doc(as(HIS), 'transactions/hers/lines/p1')));
+    await assertSucceeds(getDoc(doc(as(HIS), 'transactions/hers/lines/p1')));
     await assertSucceeds(getDoc(doc(as(HIS), 'transactions/hers-shared/lines/p2')));
-    await assertSucceeds(
-      getDocs(query(collection(as(HIS), 'transactions/hers-shared/lines'), where('shared', '==', true))),
-    );
-    await assertSucceeds(getDocs(query(collectionGroup(as(HIS), 'lines'), where('shared', '==', true))));
-    await assertFails(getDocs(query(collectionGroup(as(HIS), 'lines'), where('owner', '==', 'her'))));
+    await assertSucceeds(getDocs(collectionGroup(as(HIS), 'lines')));
+    await assertFails(getDoc(doc(as(STRANGER), 'transactions/hers/lines/p1')));
+    await assertFails(getDocs(collectionGroup(as(STRANGER), 'lines')));
   });
 
   it('are deleted by the owner with the Expense', async () => {
