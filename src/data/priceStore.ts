@@ -1,5 +1,5 @@
-import { collection, collectionGroup, getDocs, query, where, type Firestore } from 'firebase/firestore';
-import type { PricePoint } from './prices';
+import { collection, collectionGroup, getDocs, type Firestore } from 'firebase/firestore';
+import { withTheirsToCompare, type PricePoint } from './prices';
 import { lineFromDoc } from './receiptStore';
 import type { ComparableUnit } from './receipts';
 import type { Person } from './types';
@@ -7,27 +7,24 @@ import type { Person } from './types';
 const UNITS: readonly string[] = ['kg', 'l', 'pcs'] satisfies ComparableUnit[];
 
 /**
- * Every bought product `who` may see that has a Comparable price: Receipt
- * lines and products on manual Expenses (both are `lines`), all of their own
- * and the other person's shared ones. Queries match the rules (own lines, or
- * shared ones), so each is allowed as a whole.
+ * Every bought product with a Comparable price `who` can compare: Receipt
+ * lines and products on manual Expenses (both are `lines`), their own, the
+ * shared ones, and the other person's private ones of the same products.
  */
 export async function loadPricePoints(db: Firestore, who: Person): Promise<PricePoint[]> {
-  const [ownLines, sharedLines, ownReceipts, sharedReceipts] = await Promise.all([
-    getDocs(query(collectionGroup(db, 'lines'), where('owner', '==', who))),
-    getDocs(query(collectionGroup(db, 'lines'), where('shared', '==', true))),
-    getDocs(query(collection(db, 'receipts'), where('owner', '==', who))),
-    getDocs(query(collection(db, 'receipts'), where('hasShared', '==', true))),
+  const [lines, allReceipts] = await Promise.all([
+    getDocs(collectionGroup(db, 'lines')),
+    getDocs(collection(db, 'receipts')),
   ]);
 
   const receipts = new Map<string, { store: string; date: string; owner: Person }>();
-  for (const r of [...ownReceipts.docs, ...sharedReceipts.docs]) {
+  for (const r of allReceipts.docs) {
     const v = r.data();
     receipts.set(r.id, { store: String(v.store ?? ''), date: String(v.date), owner: v.owner as Person });
   }
 
   const points = new Map<string, PricePoint>();
-  for (const d of [...ownLines.docs, ...sharedLines.docs]) {
+  for (const d of lines.docs) {
     const v = d.data();
     if (v.deposit === true || typeof v.comparablePrice !== 'number' || !UNITS.includes(v.comparableUnit)) continue;
     const parent = d.ref.parent.parent;
@@ -52,7 +49,8 @@ export async function loadPricePoints(db: Firestore, who: Person): Promise<Price
       packAmount: line.packAmount,
       packUnit: line.packUnit,
       total: line.total,
+      theirs: source.owner !== who && v.shared !== true,
     });
   }
-  return [...points.values()];
+  return withTheirsToCompare([...points.values()]);
 }

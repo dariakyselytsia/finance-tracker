@@ -127,7 +127,7 @@ How much more the products you buy again cost than at their first purchase, weig
 _Avoid_: CPI, inflation rate
 
 **Price history** (Історія цін):
-The Comparable prices of one product (by Generic name) over time, from every Product the person can see (Receipt lines and Products on Expenses), with the Store of each purchase and which Store is cheapest now.
+The Comparable prices of one product (by Generic name) over time, from every Product of the person's own and shared ones, plus the other person's private purchases of a product the person or the shared Ledger also bought (Receipt lines and Products on Expenses), with the Store of each purchase and which Store is cheapest now.
 _Avoid_: price tracking
 
 ## Shopping

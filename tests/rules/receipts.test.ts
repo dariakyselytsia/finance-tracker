@@ -128,16 +128,17 @@ describe('saving a Receipt', () => {
 });
 
 describe('seeing a Receipt', () => {
-  it('shows the other person a Receipt with Shared expenses, and only its shared lines', async () => {
+  it('shows both people every Receipt and its lines, for price history', async () => {
     await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved')));
+    await assertSucceeds(getDoc(doc(as(HIS), 'receipts/private')));
     await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved/lines/shared')));
-    await assertFails(getDoc(doc(as(HIS), 'receipts/saved/lines/personal')));
-    await assertSucceeds(getDocs(query(collection(as(HIS), 'receipts/saved/lines'), where('shared', '==', true))));
-    await assertFails(getDocs(collection(as(HIS), 'receipts/saved/lines')));
+    await assertSucceeds(getDoc(doc(as(HIS), 'receipts/saved/lines/personal')));
+    await assertSucceeds(getDocs(collection(as(HIS), 'receipts/saved/lines')));
   });
 
-  it('hides a Receipt without Shared expenses', async () => {
-    await assertFails(getDoc(doc(as(HIS), 'receipts/private')));
+  it('hides Receipts from strangers', async () => {
+    await assertFails(getDoc(doc(as(STRANGER), 'receipts/saved')));
+    await assertFails(getDocs(collection(as(STRANGER), 'receipts/saved/lines')));
   });
 });
 
@@ -229,13 +230,13 @@ describe('editing a saved Receipt', () => {
 });
 
 describe('price history', () => {
-  it('reads lines across Receipts: your own, or shared ones, never all of them', async () => {
+  it('reads every line and Receipt of both people, private ones too; strangers nothing', async () => {
     const lines = (db: Firestore) => collectionGroup(db, 'lines');
-    await assertSucceeds(getDocs(query(lines(as(HER)), where('owner', '==', 'her'))));
-    await assertSucceeds(getDocs(query(lines(as(HIS)), where('shared', '==', true))));
-    await assertFails(getDocs(query(lines(as(HIS)), where('owner', '==', 'her'))));
-    await assertFails(getDocs(lines(as(HIS))));
-    await assertFails(getDocs(query(lines(as(STRANGER)), where('shared', '==', true))));
+    await assertSucceeds(getDocs(lines(as(HIS))));
+    await assertSucceeds(getDocs(lines(as(HER))));
+    await assertSucceeds(getDocs(collection(as(HIS), 'receipts')));
+    await assertFails(getDocs(lines(as(STRANGER))));
+    await assertFails(getDocs(collection(as(STRANGER), 'receipts')));
   });
 });
 

@@ -225,11 +225,12 @@ service cloud.firestore {
         || getAfter(/databases/$(database)/documents/receipts/$(d.receiptId)).data.owner == me();
     }
 
-    // A Receipt belongs to whoever scanned it. The other person sees it only
+    // A Receipt belongs to whoever scanned it. Both see every Receipt's Store,
+    // date and total, and (below) every product on it, so price history
+    // compares all purchases; the app shows the other person a Receipt only
     // when it has Shared expenses, and then only its shared lines.
     match /receipts/{receiptId} {
-      allow read: if isMember()
-        && (resource.data.owner == me() || resource.data.hasShared == true);
+      allow read: if isMember();
       allow create: if isMember()
         && request.resource.data.owner == me()
         && validReceipt(request.resource.data)
@@ -271,11 +272,10 @@ service cloud.firestore {
       }
     }
 
-    // Price history reads lines across every Receipt at once (a collection
-    // group query), with the same limits: your own lines, or shared ones.
+    // Price history reads every product at once, on Receipts and on manual
+    // Expenses (a collection group query): both people's, private ones too.
     match /{path=**}/lines/{lineId} {
-      allow list: if isMember()
-        && (resource.data.owner == me() || resource.data.shared == true);
+      allow read: if isMember();
     }
 
     function activeSharedExpenseCategory(id) {

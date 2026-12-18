@@ -7,7 +7,10 @@ import type { Person } from '../data/types';
 export type PricePointsState =
   { status: 'loading' } | { status: 'ready'; points: PricePoint[] } | { status: 'error'; message: string };
 
-/** Every price on your Receipts and Expenses with products, and on shared ones; loaded once. */
+/**
+ * Every price on your Receipts and Expenses with products, on shared ones, and
+ * on the other person's of the same products; loaded once.
+ */
 export function usePricePoints(db: Firestore, who: Person): PricePointsState {
   const [state, setState] = useState<PricePointsState>({ status: 'loading' });
   useEffect(() => {

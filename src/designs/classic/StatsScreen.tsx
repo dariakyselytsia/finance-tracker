@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
 import { monthLabel, monthOf, monthShort, monthSpan, today, type Month } from '../../data/dates';
@@ -116,9 +116,14 @@ export function StatsScreen({ db, who, categories }: { db: Firestore; who: Perso
   );
 }
 
-/** Prices, loaded only when opened: one product's history, personal inflation, and the top products. */
+/**
+ * Prices, loaded only when opened: one product's history, personal inflation,
+ * and the top products. The other person's private purchases only steer the
+ * history; inflation and top products are what you and the shared Ledger spend.
+ */
 function Prices({ db, who }: { db: Firestore; who: Person }) {
   const prices = usePricePoints(db, who);
+  const own = useMemo(() => (prices.status === 'ready' ? prices.points.filter((p) => !p.theirs) : []), [prices]);
   return (
     <>
       <section className={`${app.card} ${ov.pricesCard}`} data-ledger="shared">
@@ -127,8 +132,8 @@ function Prices({ db, who }: { db: Firestore; who: Person }) {
       </section>
       {prices.status === 'ready' && (
         <>
-          <InflationCard points={prices.points} />
-          <TopProductsCard points={prices.points} />
+          <InflationCard points={own} />
+          <TopProductsCard points={own} />
         </>
       )}
     </>

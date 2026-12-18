@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { priceHistory, productList, searchProducts, storesByCount, type PricePoint } from '../../src/data/prices';
+import {
+  priceHistory,
+  productList,
+  searchProducts,
+  storesByCount,
+  withTheirsToCompare,
+  type PricePoint,
+} from '../../src/data/prices';
 
 let n = 0;
 const point = (over: Partial<PricePoint>): PricePoint => ({
@@ -101,5 +108,18 @@ describe('storesByCount', () => {
         point({ store: 'Aldi' }),
       ]),
     ).toEqual(['Żabka', 'Aldi', 'Lidl']);
+  });
+});
+
+describe('withTheirsToCompare', () => {
+  it("keeps the other person's private purchases only of products bought by you or together", () => {
+    const points = [
+      point({ key: 'mine', name: 'Пиво' }),
+      point({ key: 'their-beer', name: 'пиво ', theirs: true }),
+      point({ key: 'their-pasta', name: 'макарони', theirs: true }),
+      point({ key: 'shared', name: 'сир' }),
+      point({ key: 'their-cheese', name: 'Сир', theirs: true }),
+    ];
+    expect(withTheirsToCompare(points).map((p) => p.key)).toEqual(['mine', 'their-beer', 'shared', 'their-cheese']);
   });
 });

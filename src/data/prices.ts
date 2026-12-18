@@ -17,10 +17,22 @@ export interface PricePoint {
   packAmount: number | null;
   packUnit: PackUnit | null;
   total: Grosze;
+  /** The other person's private purchase, there only to compare prices with. */
+  theirs?: boolean;
 }
 
 /** Products and Stores compare case-insensitively: "Молоко" is "молоко". */
 export const nameKey = (name: string) => name.trim().toLocaleLowerCase('uk');
+
+/**
+ * The other person's private purchases stay only for products you bought
+ * yourself or together too: their beer sits beside yours to compare prices,
+ * but pasta only they buy stays theirs.
+ */
+export function withTheirsToCompare(points: readonly PricePoint[]): PricePoint[] {
+  const known = new Set(points.filter((p) => !p.theirs).map((p) => nameKey(p.name)));
+  return points.filter((p) => !p.theirs || known.has(nameKey(p.name)));
+}
 
 const STORE_NONE = 'без магазину';
 
