@@ -10,7 +10,13 @@ import {
   type Category,
   type CategoryKind,
 } from '../../data/categories';
-import { createCategory, deleteCategory, renameCategory, setCategoryArchived } from '../../data/categoryStore';
+import {
+  createCategory,
+  deleteCategory,
+  renameCategory,
+  setCategoryArchived,
+  setCategoryDeduction,
+} from '../../data/categoryStore';
 import { categoryInUse } from '../../data/transactionStore';
 import { CategorySheet } from './CategorySheet';
 import type { LedgerId, Person } from '../../data/types';
@@ -88,6 +94,7 @@ export function CategoriesScreen({ db, who, categories }: Props) {
           onCreate={(name, order) => write(createCategory(db, ledger, kind, name, order).saved)}
           onRename={(c, name) => write(renameCategory(db, c, name))}
           onArchive={(c, archived) => write(setCategoryArchived(db, c, archived))}
+          onDeduction={(c, on) => write(setCategoryDeduction(db, c, on))}
           onDelete={(c) => void remove(c)}
           onOpen={(c) => setOpen({ ledger: c.ledger, id: c.id })}
         />
@@ -114,11 +121,22 @@ interface SectionProps {
   onCreate: (name: string, order: number) => void;
   onRename: (c: Category, name: string) => void;
   onArchive: (c: Category, archived: boolean) => void;
+  onDeduction: (c: Category, on: boolean) => void;
   onDelete: (c: Category) => void;
   onOpen: (c: Category) => void;
 }
 
-function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelete, onOpen }: SectionProps) {
+function KindSection({
+  ledger,
+  kind,
+  all,
+  onCreate,
+  onRename,
+  onArchive,
+  onDeduction,
+  onDelete,
+  onOpen,
+}: SectionProps) {
   const siblings = categoriesOf(all, ledger, kind);
   const active = siblings.filter((c) => !c.archived);
   const archived = siblings.filter((c) => c.archived);
@@ -134,6 +152,7 @@ function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelet
             siblings={siblings}
             onRename={onRename}
             onArchive={onArchive}
+            onDeduction={onDeduction}
             onDelete={onDelete}
             onOpen={onOpen}
           />
@@ -157,6 +176,7 @@ function KindSection({ ledger, kind, all, onCreate, onRename, onArchive, onDelet
                 siblings={siblings}
                 onRename={onRename}
                 onArchive={onArchive}
+                onDeduction={onDeduction}
                 onDelete={onDelete}
                 onOpen={onOpen}
               />
@@ -173,19 +193,24 @@ interface RowProps {
   siblings: Category[];
   onRename: (c: Category, name: string) => void;
   onArchive: (c: Category, archived: boolean) => void;
+  onDeduction: (c: Category, on: boolean) => void;
   onDelete: (c: Category) => void;
   onOpen: (c: Category) => void;
 }
 
-function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onOpen }: RowProps) {
+function CategoryRow({ category: c, siblings, onRename, onArchive, onDeduction, onDelete, onOpen }: RowProps) {
+  // Taxes and the like: a personal expense Category can be taken from income instead.
+  const canDeduct = c.kind === 'expense' && c.ledger !== 'shared' && !c.isOther;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.name);
+  const [deduct, setDeduct] = useState(Boolean(c.deduction));
   const problem = editing ? nameProblem(draft, siblings, c.id) : null;
 
   function save(e: FormEvent) {
     e.preventDefault();
     if (problem) return;
-    onRename(c, draft);
+    if (draft !== c.name) onRename(c, draft);
+    if (canDeduct && deduct !== Boolean(c.deduction)) onDeduction(c, deduct);
     setEditing(false);
   }
 
@@ -209,6 +234,14 @@ function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onO
           <button type="button" className={app.button} onClick={() => setEditing(false)}>
             Скасувати
           </button>
+          {canDeduct && (
+            <label className={styles.deduct}>
+              <input type="checkbox" checked={deduct} onChange={(e) => setDeduct(e.target.checked)} />
+              <span>
+                з доходу: податки, ZUS тощо — не витрата, а віднімаються з доходу; у Журналі можна вказати вид
+              </span>
+            </label>
+          )}
           {problem && <p className={styles.problem}>{problem}</p>}
         </form>
       </li>
@@ -220,6 +253,11 @@ function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onO
       <button type="button" className={styles.name} title="Транзакції цієї Категорії" onClick={() => onOpen(c)}>
         {c.name}
       </button>
+      {c.deduction && (
+        <span className={styles.badge} title="Не витрата: віднімається з доходу">
+          з доходу
+        </span>
+      )}
       {c.isOther ? (
         <span className={styles.badge} title="Сюди потрапляє все, для чого немає Категорії. Її не можна змінити.">
           завжди є
@@ -233,6 +271,7 @@ function CategoryRow({ category: c, siblings, onRename, onArchive, onDelete, onO
               aria-label={`Перейменувати «${c.name}»`}
               onClick={() => {
                 setDraft(c.name);
+                setDeduct(Boolean(c.deduction));
                 setEditing(true);
               }}
             >

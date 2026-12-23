@@ -1,7 +1,14 @@
 import { addMonths, monthOf, type Month } from './dates';
 import { owed, type Debt } from './debts';
 import type { Grosze } from './money';
-import { categoryLedger, type Transaction } from './transactions';
+import {
+  categoryLedger,
+  deductionParts,
+  NO_DEDUCTIONS,
+  type DeductionPart,
+  type IsDeduction,
+  type Transaction,
+} from './transactions';
 import type { LedgerId, Person } from './types';
 
 /** How many months the Overview shows at once. */
@@ -44,8 +51,12 @@ export interface MonthSummary {
   month: Month;
   /** Expenses as paid, plus Debts this person repaid. */
   expenses: Grosze;
-  /** Income, plus Debts repaid to this person. */
+  /** Income, plus Debts repaid to this person, less Deductions (taxes): what is left to live on. */
   income: Grosze;
+  /** `income` before Deductions. */
+  gross: Grosze;
+  /** Taken from income, per Category and Tag. */
+  deductions: DeductionPart[];
   /** income − expenses */
   balance: Grosze;
   /** Of `income`: Debts repaid to this person. */
@@ -62,16 +73,31 @@ export function monthSummaries(
   txs: readonly Transaction[],
   debts: readonly Debt[],
   ledger: LedgerId,
+  isDeduction: IsDeduction = NO_DEDUCTIONS,
 ): MonthSummary[] {
   const byMonth = new Map<Month, MonthSummary>(
     months.map((month) => [
       month,
-      { month, expenses: 0, income: 0, balance: 0, debtsIn: 0, debtsOut: 0, paid: { her: 0, his: 0 } },
+      {
+        month,
+        expenses: 0,
+        income: 0,
+        gross: 0,
+        deductions: deductionParts(
+          txs.filter((t) => monthOf(t.date) === month),
+          isDeduction,
+        ),
+        balance: 0,
+        debtsIn: 0,
+        debtsOut: 0,
+        paid: { her: 0, his: 0 },
+      },
     ]),
   );
   for (const t of txs) {
     const s = byMonth.get(monthOf(t.date));
     if (!s) continue;
+    if (isDeduction(t)) continue;
     if (t.kind === 'expense') {
       s.expenses += t.amount;
       if (t.shared) s.paid[t.owner] += t.amount;
@@ -88,7 +114,10 @@ export function monthSummaries(
       s.expenses += s.debtsOut;
     }
   }
-  return [...byMonth.values()].map((s) => ({ ...s, balance: s.income - s.expenses }));
+  return [...byMonth.values()].map((s) => {
+    const income = s.income - s.deductions.reduce((a, d) => a + d.amount, 0);
+    return { ...s, gross: s.income, income, balance: income - s.expenses };
+  });
 }
 
 export interface CategoryTrend {

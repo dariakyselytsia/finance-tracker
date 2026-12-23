@@ -253,7 +253,8 @@
   opacity: 0.4;
   cursor: default;
 }
-.chip[aria-checked='true'] {
+.chip[aria-checked='true'],
+.chip[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-fill, var(--accent));
   color: var(--on-accent);
@@ -396,4 +397,9 @@
   min-width: 0;
   text-align: right;
   font-family: var(--font-mono);
+}
+
+/* Picks under a field, such as the Tags under «Вид». */
+.fieldset > .input + .chips {
+  margin-top: 8px;
 }

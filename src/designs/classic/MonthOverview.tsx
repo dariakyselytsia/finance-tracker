@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
-import type { Category } from '../../data/categories';
+import { categoryName, type Category } from '../../data/categories';
 import { addMonths, monthLabel, monthOf, today, type Month } from '../../data/dates';
 import { formatMoney } from '../../data/money';
 import {
@@ -15,6 +15,7 @@ import { categoryLedger } from '../../data/transactions';
 import type { LedgerId } from '../../data/types';
 import { useOverview } from '../../hooks/useOverview';
 import { Ring, SERIES, type Slice } from './charts';
+import { IncomeBreakdown } from './Deductions';
 import { PERSON_MARK } from './people';
 import app from './App.module.css';
 import ledgerStyles from './Ledger.module.css';
@@ -52,7 +53,7 @@ export function MonthOverview({
   const [month, setMonth] = useState(start);
   const [picked, setPicked] = useState<string | null>(null);
   const [restOpen, setRestOpen] = useState(false);
-  const state = useOverview(db, ledger, month, hideShared);
+  const state = useOverview(db, ledger, month, hideShared, categories);
   const isShared = ledger === 'shared';
   const current = monthOf(today());
   const first = state.status === 'ready' ? state.first : null;
@@ -150,7 +151,7 @@ export function MonthOverview({
   return (
     <>
       {nav}
-      <Totals s={s} isShared={isShared} />
+      <Totals s={s} isShared={isShared} nameOf={(id) => categoryName(categories, ledger, id)} />
 
       {total === 0 ? (
         <p className={app.cardText}>У {monthLabel(month).toLowerCase()} ще немає витрат.</p>
@@ -357,7 +358,7 @@ export function ShareRow({
 }
 
 /** The month's totals as tiles, with how much of the income was spent (or who paid what). */
-function Totals({ s, isShared }: { s: MonthSummary; isShared: boolean }) {
+function Totals({ s, isShared, nameOf }: { s: MonthSummary; isShared: boolean; nameOf: (id: string) => string }) {
   if (isShared) {
     const her = share(s.paid.her, s.expenses);
     return (
@@ -385,6 +386,11 @@ function Totals({ s, isShared }: { s: MonthSummary; isShared: boolean }) {
       <Tile label="Доходи" value={formatMoney(s.income)} tone="plus" />
       <Tile label="Витрачено" value={formatMoney(s.expenses)} />
       <Tile label="Залишок" value={signed(s.balance)} tone={s.balance < 0 ? 'minus' : undefined} />
+      {s.deductions.length > 0 && (
+        <div className={ov.tilesNote}>
+          <IncomeBreakdown gross={s.gross} deductions={s.deductions} nameOf={nameOf} />
+        </div>
+      )}
       {s.income > 0 && (
         <div className={ov.meter}>
           <div className={ov.meterBar} data-over={used > 100} aria-hidden="true">

@@ -35,7 +35,7 @@ export function OverviewCards({
   onOpen: () => void;
   onStats: () => void;
 }) {
-  const state = useOverview(db, ledger, end, hideShared);
+  const state = useOverview(db, ledger, end, hideShared, categories);
   const isShared = ledger === 'shared';
   const status = state.status === 'error' ? 'не вдалося завантажити' : 'завантаження…';
 

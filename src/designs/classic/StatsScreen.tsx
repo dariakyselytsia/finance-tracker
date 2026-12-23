@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Firestore } from 'firebase/firestore';
-import type { Category } from '../../data/categories';
+import { categoryName, type Category } from '../../data/categories';
 import { monthLabel, monthOf, monthShort, monthSpan, today, type Month } from '../../data/dates';
 import { formatMoney, formatMoneyWhole } from '../../data/money';
 import {
@@ -156,7 +156,7 @@ function Months({
   const [end, setEnd] = useState(current);
   // The picked month, counted from the window's end, so it stays put while data loads.
   const [fromEnd, setFromEnd] = useState(0);
-  const state = useOverview(db, ledger, end, hideShared);
+  const state = useOverview(db, ledger, end, hideShared, categories);
   const isShared = ledger === 'shared';
 
   if (state.status === 'loading')
@@ -248,7 +248,7 @@ function Months({
               onSelect={pick}
               describe={describe}
             />
-            <Readout s={s} prev={prev} isShared={isShared} />
+            <Readout s={s} prev={prev} isShared={isShared} nameOf={(id) => categoryName(categories, ledger, id)} />
           </>
         )}
       </section>
@@ -296,7 +296,17 @@ function Months({
 }
 
 /** The picked month in words, against the month before it. */
-function Readout({ s, prev, isShared }: { s: MonthSummary; prev: MonthSummary | null; isShared: boolean }) {
+function Readout({
+  s,
+  prev,
+  isShared,
+  nameOf,
+}: {
+  s: MonthSummary;
+  prev: MonthSummary | null;
+  isShared: boolean;
+  nameOf: (categoryId: string) => string;
+}) {
   const change = prev ? percentChange(prev.expenses, s.expenses) : null;
   return (
     <div className={ov.readout} aria-live="polite">
@@ -319,6 +329,19 @@ function Readout({ s, prev, isShared }: { s: MonthSummary; prev: MonthSummary | 
           <Row label="Витрати" value={formatMoney(s.expenses)} color="var(--accent)" />
           {s.debtsOut > 0 && <Row label="з них повернення боргів" value={formatMoney(s.debtsOut)} sub />}
           <Row label="Доходи" value={formatMoney(s.income)} color={SERIES.income} />
+          {s.deductions.length > 0 && (
+            <>
+              <Row label="брудними" value={formatMoney(s.gross)} sub />
+              {s.deductions.map((d) => (
+                <Row
+                  key={`${d.categoryId}|${d.tag}`}
+                  label={`− ${d.tag || nameOf(d.categoryId).toLocaleLowerCase('uk')}`}
+                  value={formatMoney(d.amount)}
+                  sub
+                />
+              ))}
+            </>
+          )}
           {s.debtsIn > 0 && <Row label="з них повернені борги" value={formatMoney(s.debtsIn)} sub />}
           <Row label="Різниця" value={signed(s.balance)} tone={s.balance < 0 ? 'minus' : 'plus'} />
         </>

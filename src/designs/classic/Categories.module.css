@@ -171,3 +171,21 @@
 .error span {
   flex: 1;
 }
+
+/* In the edit form: whether the Category is taken from income (taxes). */
+.deduct {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.deduct input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}

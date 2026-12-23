@@ -28,6 +28,7 @@ const tx = (over: Partial<Transaction>): Transaction => ({
   shared: false,
   split: 'none',
   note: '',
+  tag: '',
   receiptId: null,
   pending: false,
   ...over,

@@ -1,6 +1,13 @@
 import { useContext, useEffect, useState, type FormEvent } from 'react';
 import type { Firestore } from 'firebase/firestore';
-import { categoriesOf, type Category, type CategoryKind } from '../../data/categories';
+import {
+  categoriesOf,
+  cleanTag,
+  tagSuggestions,
+  TAG_MAX,
+  type Category,
+  type CategoryKind,
+} from '../../data/categories';
 import {
   CURRENCY_SIGN,
   formatRate,
@@ -111,6 +118,7 @@ export function TransactionSheet({
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   const [date, setDate] = useState(transaction?.date ?? today());
   const [note, setNote] = useState(transaction?.note ?? '');
+  const [tag, setTag] = useState(transaction?.tag ?? '');
   const [tried, setTried] = useState(false);
 
   // NBP's rate for the day, fetched when the currency or date changes; the
@@ -182,6 +190,10 @@ export function TransactionSheet({
     kind === transaction.kind &&
     isShared === transaction.shared;
   const choices = categoriesOf(categories, ledger, kind).filter((c) => !c.archived || keepsOwn(c));
+  // A personal expense in a Deduction Category (taxes) says which one: ZUS, PIT…
+  const picked = choices.find((c) => c.id === categoryId);
+  const tagged = kind === 'expense' && !isShared && Boolean(picked?.deduction);
+  const tagChoices = tagged ? tagSuggestions(picked) : [];
 
   const foreign = currency !== 'PLN';
   const originalMinor = foreign ? parseAmount(amount, ORIGINAL_MAX) : null;
@@ -203,7 +215,7 @@ export function TransactionSheet({
           rate: plnText === null && rateValue !== null ? rateValue : impliedRate(parsed, originalMinor),
         }
       : null;
-  const editsProducts = isOwner && !locked && kind === 'expense' && load.status === 'ready';
+  const editsProducts = isOwner && !locked && kind === 'expense' && load.status === 'ready' && !tagged;
   const checkedProducts = parseProducts(editsProducts ? products : [], parsed);
   const problems = {
     amount:
@@ -235,7 +247,10 @@ export function TransactionSheet({
             savedIds: load.saved.flatMap((p) => (p.id ? [p.id] : [])),
           }
         : null;
-    onSave({ kind, amount: parsed, original, date, categoryId, shared: isShared, split, note }, productsSave);
+    onSave(
+      { kind, amount: parsed, original, date, categoryId, shared: isShared, split, note, tag: tagged ? tag : '' },
+      productsSave,
+    );
   }
 
   /** Keeps the picked Category when the new set has the same id (the defaults do). */
@@ -464,6 +479,36 @@ export function TransactionSheet({
             </div>
             {tried && problems.category && <span className={styles.problem}>{problems.category}</span>}
           </fieldset>
+
+          {tagged && (
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.label}>Вид</legend>
+              <input
+                className={styles.input}
+                value={tag}
+                maxLength={TAG_MAX}
+                placeholder="ZUS, PIT… необов'язково"
+                aria-label="Вид"
+                readOnly={locked}
+                onChange={(e) => setTag(e.target.value)}
+              />
+              {!locked && (
+                <div className={styles.chips} aria-label="Види, що вже були">
+                  {tagChoices.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={styles.chip}
+                      aria-pressed={cleanTag(tag).toLocaleLowerCase('uk') === t.toLocaleLowerCase('uk')}
+                      onClick={() => setTag(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          )}
 
           <div className={styles.row}>
             <label className={styles.field}>

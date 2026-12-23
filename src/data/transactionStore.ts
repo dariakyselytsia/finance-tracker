@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore';
 import type { BankRow, Recorded } from './bank';
 import { impliedRate, type Original } from './currency';
-import type { Category, CategoryKind } from './categories';
+import { cleanTag, type Category, type CategoryKind } from './categories';
 import { monthRange, type IsoDate, type Month } from './dates';
 import { debtRef, readLinkedDebt, syncLinkedDebt } from './linkedDebts';
 import type { Product } from './products';
@@ -45,6 +45,7 @@ function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } 
     shared: Boolean(v.shared),
     split: (SPLITS as readonly string[]).includes(v.split) && v.shared ? (v.split as Split) : 'none',
     note: String(v.note ?? ''),
+    tag: typeof v.tag === 'string' ? v.tag : '',
     receiptId: typeof v.receiptId === 'string' ? v.receiptId : null,
     pending: d.metadata.hasPendingWrites,
     createdMs: v.createdAt?.toMillis?.() ?? 0,
@@ -116,15 +117,20 @@ function originalFields(o: Original | null) {
   return o ? { currency: o.currency, originalAmount: o.amount, rate: o.rate } : null;
 }
 
-/** Only an expense can be shared, and only a Shared expense can be split. */
-function normalize({ original, ...draft }: TransactionDraft) {
+/**
+ * Only an expense can be shared, and only a Shared expense can be split; only
+ * a personal expense has a Tag. An empty Tag isn't stored.
+ */
+function normalize({ original, tag, ...draft }: TransactionDraft) {
   const shared = draft.shared && draft.kind === 'expense';
+  const cleanedTag = draft.kind === 'expense' && !shared ? cleanTag(tag) : '';
   return {
     ...draft,
     shared,
     split: shared ? draft.split : 'none',
     note: draft.note.trim(),
     ...originalFields(original),
+    ...(cleanedTag ? { tag: cleanedTag } : null),
   };
 }
 
@@ -193,7 +199,14 @@ export async function saveTransaction(
   const d = normalize(draft);
   const ref = existing ? doc(db, 'transactions', existing.id) : doc(collection(db, 'transactions'));
   const batch = writeBatch(db);
-  if (existing) batch.update(ref, { ...(draft.original ? {} : NO_ORIGINAL), ...d, updatedAt: serverTimestamp() });
+  // An edit that drops the Tag deletes it (a no-op when there was none).
+  if (existing)
+    batch.update(ref, {
+      ...(draft.original ? {} : NO_ORIGINAL),
+      ...('tag' in d ? {} : { tag: deleteField() }),
+      ...d,
+      updatedAt: serverTimestamp(),
+    });
   else batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
   let warning: string | null = null;
@@ -293,6 +306,7 @@ export function saveBankRows(
         shared: row.ledger === 'shared',
         split: row.split,
         note: row.merchant,
+        tag: '',
       });
       batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       syncLinkedDebt(batch, debtRef(db, linkedDebtId.transaction(ref.id)), null, {

@@ -78,6 +78,27 @@ describe('writing Categories', () => {
   });
 });
 
+describe('Deduction Categories (taxes)', () => {
+  it('can be a personal expense Category, with the Tags used in it', async () => {
+    const ref = doc(as(HER), 'ledgers/her/categories/groceries');
+    await assertSucceeds(updateDoc(ref, { deduction: true, tags: ['ZUS', 'PIT'] }));
+    await assertSucceeds(updateDoc(ref, { deduction: false }));
+    await assertSucceeds(
+      setDoc(doc(as(HER), 'ledgers/her/categories/taxes'), cat({ name: 'Податки', deduction: true })),
+    );
+  });
+
+  it("can't be shared, income or Other, and keeps its fields' types", async () => {
+    await assertFails(updateDoc(doc(as(HER), 'ledgers/shared/categories/groceries'), { deduction: true }));
+    await assertFails(
+      setDoc(doc(as(HER), 'ledgers/her/categories/pay'), cat({ name: 'Зарплата', kind: 'income', deduction: true })),
+    );
+    await assertFails(updateDoc(doc(as(HER), 'ledgers/her/categories/other-expense'), { deduction: true }));
+    await assertFails(updateDoc(doc(as(HER), 'ledgers/her/categories/groceries'), { deduction: 'yes' }));
+    await assertFails(updateDoc(doc(as(HER), 'ledgers/her/categories/groceries'), { tags: 'ZUS' }));
+  });
+});
+
 describe('Other', () => {
   it('can only be created at its fixed id', async () => {
     await assertSucceeds(

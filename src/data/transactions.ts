@@ -1,4 +1,4 @@
-import { normalizeName, type CategoryKind } from './categories';
+import { normalizeName, type Category, type CategoryKind } from './categories';
 import type { Original } from './currency';
 import type { IsoDate } from './dates';
 import type { Grosze } from './money';
@@ -22,6 +22,8 @@ export interface Transaction {
   /** How a Shared expense is divided; always 'none' for a personal one. */
   split: Split;
   note: string;
+  /** What kind of Deduction it is (ZUS, PIT…); '' when none. */
+  tag: string;
   /** Set when the Expense was made from a Receipt; it then changes only through the Receipt. */
   receiptId: string | null;
   /** Written locally but not yet confirmed by the server (e.g. offline). */
@@ -41,6 +43,8 @@ export interface TransactionDraft {
   /** Only Shared expenses can be split. */
   split: Split;
   note: string;
+  /** Only on an expense in a Deduction Category; '' when none. */
+  tag: string;
 }
 
 export const NOTE_MAX = 200;
@@ -50,21 +54,63 @@ export function categoryLedger(t: Pick<Transaction, 'shared' | 'owner'>): Ledger
   return t.shared ? 'shared' : t.owner;
 }
 
+/** Whether a Transaction is a Deduction: taken from income (taxes), not spent. */
+export type IsDeduction = (t: Pick<Transaction, 'kind' | 'shared' | 'owner' | 'categoryId'>) => boolean;
+
+export const NO_DEDUCTIONS: IsDeduction = () => false;
+
+/** Expenses in a personal Category marked as a Deduction. */
+export function deductionTest(categories: readonly Category[]): IsDeduction {
+  const keys = new Set(
+    categories.filter((c) => c.deduction && c.ledger !== 'shared').map((c) => `${c.ledger}/${c.id}`),
+  );
+  if (keys.size === 0) return NO_DEDUCTIONS;
+  return (t) => t.kind === 'expense' && !t.shared && keys.has(`${t.owner}/${t.categoryId}`);
+}
+
+/** One kind of Deduction in a period: a Tag in a Category ('' when untagged). */
+export interface DeductionPart {
+  categoryId: string;
+  tag: string;
+  amount: Grosze;
+}
+
+/** Deductions summed per Category and Tag, largest first. */
+export function deductionParts(txs: readonly Transaction[], isDeduction: IsDeduction): DeductionPart[] {
+  const parts = new Map<string, DeductionPart>();
+  for (const t of txs) {
+    if (!isDeduction(t)) continue;
+    const key = `${t.categoryId}|${t.tag.toLocaleLowerCase('uk')}`;
+    const part = parts.get(key) ?? { categoryId: t.categoryId, tag: t.tag, amount: 0 };
+    part.amount += t.amount;
+    parts.set(key, part);
+  }
+  return [...parts.values()].sort((a, b) => b.amount - a.amount);
+}
+
 export interface Totals {
+  /** Spent: Deductions are not in it. */
   expenses: Grosze;
+  /** Net: what income leaves after Deductions. */
   income: Grosze;
+  /** Income before Deductions. */
+  gross: Grosze;
+  deductions: DeductionPart[];
   /** income − expenses */
   balance: Grosze;
 }
 
-export function totals(txs: readonly Transaction[]): Totals {
+export function totals(txs: readonly Transaction[], isDeduction: IsDeduction = NO_DEDUCTIONS): Totals {
   let expenses = 0;
-  let income = 0;
+  let gross = 0;
+  let taken = 0;
   for (const t of txs) {
-    if (t.kind === 'expense') expenses += t.amount;
-    else income += t.amount;
+    if (isDeduction(t)) taken += t.amount;
+    else if (t.kind === 'expense') expenses += t.amount;
+    else gross += t.amount;
   }
-  return { expenses, income, balance: income - expenses };
+  const income = gross - taken;
+  return { expenses, income, gross, deductions: deductionParts(txs, isDeduction), balance: income - expenses };
 }
 
 export interface CategoryShare {

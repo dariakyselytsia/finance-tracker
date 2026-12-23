@@ -1,4 +1,5 @@
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -64,6 +65,8 @@ export function subscribeCategories(
               archived: Boolean(v.archived),
               isOther: Boolean(v.isOther),
               order: Number(v.order),
+              deduction: v.deduction === true,
+              tags: Array.isArray(v.tags) ? v.tags.filter((t: unknown): t is string => typeof t === 'string') : [],
             };
           }),
         );
@@ -100,6 +103,18 @@ export function createCategory(
 
 export function renameCategory(db: Firestore, c: Category, name: string): Promise<void> {
   return updateDoc(doc(db, 'ledgers', c.ledger, 'categories', c.id), { name: clean(name) });
+}
+
+/** Marks a personal expense Category as taken from income (taxes), or back. */
+export function setCategoryDeduction(db: Firestore, c: Category, deduction: boolean): Promise<void> {
+  return updateDoc(doc(db, 'ledgers', c.ledger, 'categories', c.id), { deduction });
+}
+
+/** Remembers a Tag used in a Deduction Category, to offer it next time. */
+export function rememberTag(db: Firestore, c: Category, tag: string): Promise<void> | null {
+  const known = (c.tags ?? []).some((t) => t.toLocaleLowerCase('uk') === tag.toLocaleLowerCase('uk'));
+  if (!tag || known || (c.tags ?? []).length >= 50) return null;
+  return updateDoc(doc(db, 'ledgers', c.ledger, 'categories', c.id), { tags: arrayUnion(tag) });
 }
 
 export function setCategoryArchived(db: Firestore, c: Category, archived: boolean): Promise<void> {

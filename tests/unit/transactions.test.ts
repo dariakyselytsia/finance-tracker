@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   categoryBars,
+  deductionTest,
   expenseBreakdown,
   groupByDay,
   paidBy,
@@ -21,6 +22,7 @@ function tx(over: Partial<Transaction>): Transaction {
     shared: false,
     split: 'none',
     note: '',
+    tag: '',
     receiptId: null,
     pending: false,
     ...over,
@@ -30,11 +32,48 @@ function tx(over: Partial<Transaction>): Transaction {
 describe('totals', () => {
   it('sums expenses and income and gives the difference', () => {
     const list = [tx({ amount: 3000 }), tx({ amount: 500 }), tx({ kind: 'income', amount: 10000 })];
-    expect(totals(list)).toEqual({ expenses: 3500, income: 10000, balance: 6500 });
+    expect(totals(list)).toEqual({ expenses: 3500, income: 10000, gross: 10000, deductions: [], balance: 6500 });
   });
 
   it('is all zeros for an empty month', () => {
-    expect(totals([])).toEqual({ expenses: 0, income: 0, balance: 0 });
+    expect(totals([])).toEqual({ expenses: 0, income: 0, gross: 0, deductions: [], balance: 0 });
+  });
+
+  it('takes Deductions (taxes) from income instead of counting them as spent', () => {
+    const isDeduction = deductionTest([
+      {
+        id: 'taxes',
+        ledger: 'her',
+        name: 'Податки',
+        kind: 'expense',
+        archived: false,
+        isOther: false,
+        order: 1,
+        deduction: true,
+      },
+    ]);
+    const list = [
+      tx({ kind: 'income', amount: 1000000 }),
+      tx({ amount: 30000 }),
+      tx({ categoryId: 'taxes', amount: 160000, tag: 'ZUS' }),
+      tx({ categoryId: 'taxes', amount: 40000, tag: 'zus' }),
+      tx({ categoryId: 'taxes', amount: 50000, tag: 'PIT' }),
+      tx({ categoryId: 'taxes', amount: 1000 }),
+      // Not a Deduction: a Category of that id in someone else's Ledger, or shared.
+      tx({ owner: 'his', categoryId: 'taxes', amount: 7 }),
+      tx({ categoryId: 'taxes', shared: true, amount: 9 }),
+    ];
+    expect(totals(list, isDeduction)).toEqual({
+      expenses: 30016,
+      income: 749000,
+      gross: 1000000,
+      deductions: [
+        { categoryId: 'taxes', tag: 'ZUS', amount: 200000 },
+        { categoryId: 'taxes', tag: 'PIT', amount: 50000 },
+        { categoryId: 'taxes', tag: '', amount: 1000 },
+      ],
+      balance: 718984,
+    });
   });
 });
 

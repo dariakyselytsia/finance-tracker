@@ -11,6 +11,31 @@ export interface Category {
   /** True only for Other, which can't be renamed, archived or deleted. */
   isOther: boolean;
   order: number;
+  /**
+   * A Deduction Category (taxes, ZUS): its expenses are taken from income, not
+   * spent, so they stay out of expenses and make income net.
+   */
+  deduction?: boolean;
+  /** Tags used on its Transactions before, offered again. */
+  tags?: string[];
+}
+
+export const TAG_MAX = 30;
+
+/** Offered for a Deduction Category before any Tag of its own is used. */
+export const COMMON_TAX_TAGS = ['ZUS', 'Składka zdrowotna', 'PIT', 'ЄП', 'ЄСВ', 'ВЗ'];
+
+/** Tags to offer on a Transaction in `c`: its own first, then the common ones. */
+export function tagSuggestions(c: Category | undefined): string[] {
+  if (!c?.deduction) return [];
+  const own = c.tags ?? [];
+  const seen = new Set(own.map((t) => t.toLocaleLowerCase('uk')));
+  return [...own, ...COMMON_TAX_TAGS.filter((t) => !seen.has(t.toLocaleLowerCase('uk')))];
+}
+
+/** A Tag as saved: single spaces, trimmed, at most TAG_MAX characters. */
+export function cleanTag(tag: string): string {
+  return normalizeName(tag).slice(0, TAG_MAX);
 }
 
 export const NAME_MAX = 40;
@@ -37,6 +62,11 @@ export function categoriesOf(all: readonly Category[], ledger: LedgerId, kind: C
   return all
     .filter((c) => c.ledger === ledger && c.kind === kind)
     .sort((a, b) => Number(a.isOther) - Number(b.isOther) || byOrder(a, b));
+}
+
+/** A Category's name in a Ledger, or 'Без категорії' when it is gone. */
+export function categoryName(all: readonly Category[], ledger: LedgerId, id: string): string {
+  return all.find((c) => c.ledger === ledger && c.id === id)?.name ?? 'Без категорії';
 }
 
 /** Collapses inner whitespace and trims, so " Їжа  вдома " becomes "Їжа вдома". */

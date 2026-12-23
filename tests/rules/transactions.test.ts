@@ -82,6 +82,18 @@ describe('reading Transactions', () => {
   });
 });
 
+describe('Tags (ZUS, PIT…)', () => {
+  it('go only on a personal expense, and not too long', async () => {
+    await assertSucceeds(setDoc(doc(as(HER), 'transactions/t1'), draft({ tag: 'ZUS' })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/t2'), draft({ tag: '' })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/t3'), draft({ tag: 'x'.repeat(31) })));
+    await assertFails(setDoc(doc(as(HER), 'transactions/t4'), draft({ tag: 'ZUS', shared: true })));
+    await assertFails(
+      setDoc(doc(as(HER), 'transactions/t5'), draft({ tag: 'ZUS', kind: 'income', categoryId: 'salary' })),
+    );
+  });
+});
+
 describe('creating Transactions', () => {
   it('lets a person add an expense and an income to their own Ledger', async () => {
     await assertSucceeds(setDoc(doc(as(HER), 'transactions/new1'), draft()));

@@ -25,6 +25,7 @@ const tx = (over: Partial<Transaction>): Transaction => ({
   shared: false,
   split: 'none',
   note: '',
+  tag: '',
   receiptId: null,
   pending: false,
   ...over,
@@ -88,6 +89,29 @@ describe('monthSummaries', () => {
     );
     expect(nov).toMatchObject({ expenses: 500, income: 0, balance: -500 });
     expect(dec).toMatchObject({ expenses: 10000, income: 300000, balance: 290000 });
+  });
+
+  it('takes Deductions (taxes) from income in their month, not from expenses', () => {
+    const isDeduction = (t: Pick<Transaction, 'categoryId'>) => t.categoryId === 'taxes';
+    const [nov, dec] = monthSummaries(
+      months,
+      [
+        tx({ kind: 'income', amount: 500000 }),
+        tx({ amount: 20000 }),
+        tx({ categoryId: 'taxes', amount: 90000, tag: 'ZUS' }),
+        tx({ categoryId: 'taxes', amount: 30000, tag: 'PIT' }),
+        tx({ categoryId: 'taxes', amount: 5000, date: '2026-11-20', tag: 'ZUS' }),
+      ],
+      [],
+      'her',
+      isDeduction,
+    );
+    expect(nov).toMatchObject({ expenses: 0, gross: 0, income: -5000, balance: -5000 });
+    expect(dec).toMatchObject({ expenses: 20000, gross: 500000, income: 380000, balance: 360000 });
+    expect(dec.deductions).toEqual([
+      { categoryId: 'taxes', tag: 'ZUS', amount: 90000 },
+      { categoryId: 'taxes', tag: 'PIT', amount: 30000 },
+    ]);
   });
 
   it('counts a repaid linked Debt as income for the creditor and an expense for the debtor, in the month repaid', () => {

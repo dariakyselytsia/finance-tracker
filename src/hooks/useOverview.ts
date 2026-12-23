@@ -3,7 +3,8 @@ import type { Firestore } from 'firebase/firestore';
 import { addMonths, monthOf, monthRange, type Month } from '../data/dates';
 import { subscribeDebts, type Debt } from '../data/debts';
 import { categoryTrends, monthSummaries, windowMonths, type CategoryTrend, type MonthSummary } from '../data/overview';
-import type { Transaction } from '../data/transactions';
+import type { Category } from '../data/categories';
+import { deductionTest, type Transaction } from '../data/transactions';
 import { subscribeFirstDate, subscribeRange } from '../data/transactionStore';
 import type { LedgerId } from '../data/types';
 
@@ -17,7 +18,10 @@ export type OverviewState =
       first: Month | null;
       summaries: MonthSummary[];
       trends: CategoryTrend[];
-      /** The window's Transactions, without Shared expenses when they are hidden. */
+      /**
+       * The window's Transactions, without Shared expenses when they are
+       * hidden, and without Deductions (taxes): what was spent and earned.
+       */
       txs: Transaction[];
       /** Every Debt, both people's. */
       debts: Debt[];
@@ -29,14 +33,27 @@ type Range = { key: string; txs: Transaction[] } | { key: string; error: string 
  * Twelve months of a Ledger ending at `end`, live: totals per month and
  * Expenses per Category. `hideShared` leaves out Shared expenses, as the
  * Ledger's filter does. The window always loads twelve months; the first
- * Transaction only trims what is shown.
+ * Transaction only trims what is shown. Deductions (taxes, by `categories`)
+ * make income net and stay out of expenses.
  */
-export function useOverview(db: Firestore, ledger: LedgerId, end: Month, hideShared: boolean): OverviewState {
+export function useOverview(
+  db: Firestore,
+  ledger: LedgerId,
+  end: Month,
+  hideShared: boolean,
+  categories: readonly Category[],
+): OverviewState {
   const [first, setFirst] = useState<{ ledger: LedgerId; month: Month | null } | null>(null);
   const [range, setRange] = useState<Range | null>(null);
   const [debts, setDebts] = useState<Debt[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = `${ledger}|${end}`;
+  // Changes only when a Category is marked or unmarked, not on every Category snapshot.
+  const deductionKey = categories
+    .filter((c) => c.deduction)
+    .map((c) => `${c.ledger}/${c.id}`)
+    .join(',');
+  const isDeduction = useMemo(() => deductionTest(categories), [deductionKey]);
 
   useEffect(
     () =>
@@ -72,8 +89,9 @@ export function useOverview(db: Firestore, ledger: LedgerId, end: Month, hideSha
       return { status: 'loading' };
     const months = windowMonths(end, first.month);
     const txs = hideShared && ledger !== 'shared' ? range.txs.filter((t) => !t.shared) : range.txs;
-    const summaries = monthSummaries(months, txs, debts, ledger);
-    const trends = categoryTrends(months, txs, summaries);
-    return { status: 'ready', months, first: first.month, summaries, trends, txs, debts };
-  }, [error, range, key, first, ledger, debts, end, hideShared]);
+    const summaries = monthSummaries(months, txs, debts, ledger, isDeduction);
+    const spent = txs.filter((t) => !isDeduction(t));
+    const trends = categoryTrends(months, spent, summaries);
+    return { status: 'ready', months, first: first.month, summaries, trends, txs: spent, debts };
+  }, [error, range, key, first, ledger, debts, end, hideShared, isDeduction]);
 }

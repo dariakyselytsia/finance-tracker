@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import type { Category } from '../../data/categories';
@@ -7,6 +7,7 @@ import { formatMoney } from '../../data/money';
 import {
   categoryBars,
   categoryLedger,
+  deductionTest,
   expenseBreakdown,
   groupByDay,
   paidBy,
@@ -16,6 +17,7 @@ import {
 } from '../../data/transactions';
 import { addItem } from '../../data/shopping';
 import { deleteTransaction, saveTransaction, type ProductsSave } from '../../data/transactionStore';
+import { rememberTag } from '../../data/categoryStore';
 import type { LedgerId, Person } from '../../data/types';
 import { depositLedger, openTotal } from '../../data/deposits';
 import { useDeposits } from '../../hooks/useDeposits';
@@ -36,6 +38,7 @@ import { TransactionSheet, whoseLabel } from './TransactionSheet';
 import app from './App.module.css';
 import styles from './Ledger.module.css';
 import { DisplayRateNote } from './DisplayRateNote';
+import { IncomeBreakdown, TagPill } from './Deductions';
 
 interface Props {
   firebaseApp: FirebaseApp;
@@ -86,6 +89,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
   const closeCategory = useCallback(() => setOpenCat(null), []);
   const isShared = ledger === 'shared';
 
+  const tagsOf = (id: string) => categories.find((c) => c.ledger === who && c.id === id)?.tags ?? [];
   const nameOf = (l: LedgerId, id: string) =>
     categories.find((c) => c.ledger === l && c.id === id)?.name ?? 'Без категорії';
 
@@ -100,6 +104,9 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
     const debtNote = [nameOf(draft.shared ? 'shared' : who, draft.categoryId), draft.note.trim()]
       .filter(Boolean)
       .join(' · ');
+    const category = categories.find((c) => c.ledger === who && c.id === draft.categoryId);
+    if (category?.deduction && draft.tag.trim() && !draft.shared)
+      void rememberTag(db, category, draft.tag.trim())?.catch(() => {});
     saveTransaction(db, who, tx, draft, debtNote, products).then(
       ({ warning, saved }) => {
         if (warning) setError(warning);
@@ -135,9 +142,11 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
 
   const all = state.status === 'ready' ? state.transactions : [];
   const txs = !isShared && hideShared ? all.filter((t) => !t.shared) : all;
-  const sum = totals(txs);
+  // Taxes and the like are taken from income, not spent: out of expenses and the bars.
+  const isDeduction = useMemo(() => deductionTest(categories), [categories]);
+  const sum = totals(txs, isDeduction);
   const paid = paidBy(txs);
-  const bars = categoryBars(expenseBreakdown(txs), nameOf);
+  const bars = categoryBars(expenseBreakdown(txs.filter((t) => !isDeduction(t))), nameOf);
 
   return (
     <div className={styles.screen} data-ledger={ledger}>
@@ -224,6 +233,11 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
                 <>
                   <Stat label="Витрати" value={formatMoney(sum.expenses)} />
                   <Stat label="Доходи" value={formatMoney(sum.income)} />
+                  {sum.deductions.length > 0 && (
+                    <div>
+                      <IncomeBreakdown gross={sum.gross} deductions={sum.deductions} nameOf={(id) => nameOf(who, id)} />
+                    </div>
+                  )}
                   <Stat label="Різниця" value={signed(sum.balance)} tone={sum.balance < 0 ? 'minus' : 'plus'} />
                 </>
               )}
@@ -368,6 +382,7 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
                             <span className={styles.txMain}>
                               <span className={styles.txCategory}>
                                 {nameOf(categoryLedger(t), t.categoryId)}
+                                {t.tag && <TagPill tag={t.tag} known={tagsOf(t.categoryId)} />}
                                 {row.txs.length > 1 ? (
                                   // Personal and shared parts of one Receipt's Category, shown together.
                                   sharedCount > 0 && <span className={styles.badge}>частково спільна</span>

@@ -36,11 +36,19 @@ _Avoid_: author, owner
 
 **Category** (Категорія):
 A group that Transactions are totalled by, such as "Groceries" or "Transport". Each Ledger has its own set of Categories, and each Category is either an expense or an income Category. Both people can see the names of all Categories, including those in personal Ledgers. A Category that has Transactions is archived instead of deleted: it can't be picked for new Transactions, but history keeps it.
-_Avoid_: tag, type
+_Avoid_: tag (that is a Tag, inside a Deduction Category), type
 
 **Other** (Інше):
 A special Category that every Ledger has and that can never be archived or deleted. Receipt lines that match no other Category go here.
 _Avoid_: uncategorized, unsorted
+
+**Deduction** (З доходу):
+An Expense in a personal Category marked "з доходу", such as taxes or ZUS: money taken from income rather than spent. Deductions stay out of expenses, the ring and the Categories' bars, and make income net: «Доходи» shows what is left, with the gross amount and each Deduction under it. The difference stays the same.
+_Avoid_: tax expense
+
+**Tag** (Вид):
+What kind of Deduction an Expense is, such as ZUS, Składka zdrowotna or PIT: free text, offered again once used. Shown as a coloured pill in the Ledger, and summed separately under income.
+_Avoid_: label, subcategory
 
 **Category limit** (Ліміт категорії):
 The amount planned to be spent in one Category in a calendar month. Planned, not built yet.
