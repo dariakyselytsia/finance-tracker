@@ -11,9 +11,9 @@ const item = (id: string, createdMs: number, done = false): ShoppingItem => ({
 });
 
 describe('sortItems', () => {
-  it('lists what is left to buy first, in the order added, then bought items', () => {
+  it('lists what is left to buy first, newest first, then bought items', () => {
     const sorted = sortItems([item('c', 3, true), item('b', 2), item('a', 1), item('d', 0, true)]);
-    expect(sorted.map((i) => i.id)).toEqual(['a', 'b', 'd', 'c']);
+    expect(sorted.map((i) => i.id)).toEqual(['b', 'a', 'c', 'd']);
   });
 });
 

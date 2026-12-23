@@ -24,9 +24,9 @@ export interface ShoppingItem {
   pending: boolean;
 }
 
-/** Still to buy first, oldest first (the order they were added); bought ones after. */
+/** Still to buy first, newest first (right under where they are added); bought ones after, newest first too. */
 export function sortItems(items: readonly ShoppingItem[]): ShoppingItem[] {
-  return [...items].sort((a, b) => Number(a.done) - Number(b.done) || a.createdMs - b.createdMs);
+  return [...items].sort((a, b) => Number(a.done) - Number(b.done) || b.createdMs - a.createdMs);
 }
 
 export const cleanText = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
