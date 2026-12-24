@@ -1,0 +1,130 @@
+/* Пошук: the field, what was found in all, then month by month. Tall from
+   the start, so it doesn't grow and jump while typing. */
+.sheet {
+  min-height: min(80dvh, 720px);
+}
+
+.query {
+  flex: 1;
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The total in large type, the facts about it under it. */
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+.totalLabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+.totalValue {
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fact {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.plus {
+  color: var(--plus);
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.monthHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.monthSum {
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+/* How the month compares with the biggest month found. */
+.bar {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.title {
+  overflow-wrap: anywhere;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+.amount[data-tone='plus'] {
+  color: var(--plus);
+}

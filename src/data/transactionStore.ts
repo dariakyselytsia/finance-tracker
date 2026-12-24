@@ -374,6 +374,39 @@ export function subscribeCategoryTransactions(
   );
 }
 
+/**
+ * Live every Transaction `who` can see, from all months: their own and every
+ * Shared expense, newest first.
+ */
+export function subscribeVisible(
+  db: Firestore,
+  who: Person,
+  onChange: (txs: Transaction[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  const parts: [
+    Map<string, Transaction & { createdMs: number }> | null,
+    Map<string, Transaction & { createdMs: number }> | null,
+  ] = [null, null];
+  const emit = () => {
+    if (!parts[0] || !parts[1]) return;
+    const list = [...new Map([...parts[0], ...parts[1]]).values()];
+    list.sort((a, b) => (a.date === b.date ? b.createdMs - a.createdMs : a.date < b.date ? 1 : -1));
+    onChange(list.map(({ createdMs: _, ...t }) => t));
+  };
+  const listen = (i: 0 | 1, scope: ReturnType<typeof where>) =>
+    onSnapshot(
+      query(collection(db, 'transactions'), scope),
+      (snap) => {
+        parts[i] = new Map(snap.docs.map((d) => [d.id, fromDoc(d)]));
+        emit();
+      },
+      onError,
+    );
+  const stops = [listen(0, where('owner', '==', who)), listen(1, where('shared', '==', true))];
+  return () => stops.forEach((stop) => stop());
+}
+
 /** Batches hold at most 500 writes. */
 const BATCH_MAX = 500;
 

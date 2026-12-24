@@ -192,9 +192,10 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - Above the lines in Receipt review, "Усі позиції: моя · спільна · 50/50 · на нього" sets every line to the same "Whose", the ones changed by hand too; any line can be changed back after. The choice all lines share shows as picked.
 - A Deposit isn't split: it only follows to the Ledger, so 50/50 or "на нього" makes it shared.
 
-### 23. Search
-- Search across all Transactions by note, Store, product (Receipt lines and products on Expenses) and amount, both Ledgers the person can see.
-- To settle first: where the search lives (the Ledger, a tab, the menu), and whether results can be acted on (open, move to a Category).
+### 23. Search ✓
+- 🔍 in the Ledger's toolbar opens «Пошук»: across all months, the person's own Transactions and every Shared expense, by note, Store, product (Receipt lines and products on Expenses), Category, Tag and amount ("84" is 84,00–84,99, "84,50" exactly). Every word must match; Polish letters are found without their marks. The other person's private lines stay out, though the rules let both read them for price history.
+- A found product counts on its own (the beer, not the whole Receipt), unless its Receipt's or Expense's whole Transaction is found too, so nothing counts twice.
+- On top: spent in all, how many and the average, about how often, personal and shared, the usual Store, income apart. Then month by month, each with its sum and a bar against the biggest month. A tap opens the Expense or the Receipt over the search.
 
 ### 24. Export and import
 - Export to CSV and Excel: Transactions, Receipt lines, Debts and Deposits, by date range; also a full backup.

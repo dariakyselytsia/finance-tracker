@@ -32,6 +32,7 @@ import { OverviewCards } from './OverviewCard';
 import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
+import { SearchSheet } from './SearchSheet';
 import { BankSheet } from './BankSheet';
 import { ScanSheet } from './ScanSheet';
 import { TransactionSheet, whoseLabel } from './TransactionSheet';
@@ -64,6 +65,8 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const closeImport = useCallback(() => setImporting(false), []);
+  const [searching, setSearching] = useState(false);
+  const closeSearch = useCallback(() => setSearching(false), []);
   const [showDeposits, setShowDeposits] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const closeOverview = useCallback(() => setShowOverview(false), []);
@@ -176,7 +179,34 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
             {hideShared ? '✓ ' : ''}без спільних
           </button>
         )}
+        <button
+          type="button"
+          className={`${styles.filter} ${styles.searchBtn}`}
+          data-decor="chip"
+          aria-label="Пошук"
+          title="Пошук у всіх місяцях"
+          onClick={() => setSearching(true)}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="5.5" />
+            <path d="M12.6 12.6 17 17" />
+          </svg>
+        </button>
       </div>
+
+      {searching && (
+        <SearchSheet
+          db={db}
+          who={who}
+          categories={categories}
+          // Opens over the search, which stays underneath.
+          onOpen={(hit) => {
+            if (hit.receiptId) setOpenReceipt(hit.receiptId);
+            else if (hit.tx) setEditing({ tx: hit.tx });
+          }}
+          onClose={closeSearch}
+        />
+      )}
 
       <div className={styles.monthBar}>
         <button
