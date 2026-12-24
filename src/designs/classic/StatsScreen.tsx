@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import { categoryName, type Category } from '../../data/categories';
 import { monthLabel, monthOf, monthShort, monthSpan, today, type Month } from '../../data/dates';
@@ -18,6 +19,7 @@ import { byName, groupColor, namer, OWN_COLORS, shade } from './categoryNames';
 import { Legend, MonthColumns, SERIES, type Series } from './charts';
 import { PERSON_MARK } from './people';
 import { PricesView } from './PricesView';
+import { StoryEntry, StorySheet } from './StorySheet';
 import {
   CalendarCard,
   ContributionCard,
@@ -45,7 +47,17 @@ const rounded = formatMoneyWhole;
 const signedRounded = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${rounded(Math.abs(g))}`;
 
 /** «Статистика»: a Ledger across months, and what products cost over time. */
-export function StatsScreen({ db, who, categories }: { db: Firestore; who: Person; categories: Category[] }) {
+export function StatsScreen({
+  firebaseApp,
+  db,
+  who,
+  categories,
+}: {
+  firebaseApp: FirebaseApp;
+  db: Firestore;
+  who: Person;
+  categories: Category[];
+}) {
   const [ledger, setLedger] = useStoredChoice<LedgerId>('finance:ledger', [who, 'shared'], who);
   const [view, setView] = useStoredChoice<View>('finance:stats', VIEWS, 'months');
   const [hideShared, setHideShared] = useState(false);
@@ -111,7 +123,15 @@ export function StatsScreen({ db, who, categories }: { db: Firestore; who: Perso
       </div>
       <DisplayRateNote />
 
-      <Months key={ledger} db={db} ledger={ledger} hideShared={!isShared && hideShared} categories={categories} />
+      <Months
+        key={ledger}
+        firebaseApp={firebaseApp}
+        db={db}
+        who={who}
+        ledger={ledger}
+        hideShared={!isShared && hideShared}
+        categories={categories}
+      />
     </div>
   );
 }
@@ -142,17 +162,27 @@ function Prices({ db, who }: { db: Firestore; who: Person }) {
 
 /** Twelve months of a Ledger: columns, what was left each month, and Categories by month. */
 function Months({
+  firebaseApp,
   db,
+  who,
   ledger,
   hideShared,
   categories,
 }: {
+  firebaseApp: FirebaseApp;
   db: Firestore;
+  who: Person;
   ledger: LedgerId;
   hideShared: boolean;
   categories: Category[];
 }) {
   const current = monthOf(today());
+  const [story, setStory] = useState<Month | null>(null);
+  const [storyVersion, setStoryVersion] = useState(0);
+  const closeStory = useCallback(() => {
+    setStory(null);
+    setStoryVersion((v) => v + 1);
+  }, []);
   const [end, setEnd] = useState(current);
   // The picked month, counted from the window's end, so it stays put while data loads.
   const [fromEnd, setFromEnd] = useState(0);
@@ -210,9 +240,12 @@ function Months({
   const groups = groupTrends(trends, byName(name));
   const noData = summaries.every((x) => x.expenses === 0 && x.income === 0);
 
+  // With the month's story beside it, the first card and the pace column end level.
+  const level = !noData && months[selected] < current;
+
   return (
     <>
-      <section className={app.card} data-ledger={ledger}>
+      <section className={app.card} data-ledger={ledger} data-level={level}>
         <h2 className={app.cardTitle}>{isShared ? 'Хто скільки платив' : 'Витрати й доходи'}</h2>
         <div className={ledgerStyles.monthBar}>
           <button
@@ -249,9 +282,32 @@ function Months({
               describe={describe}
             />
             <Readout s={s} prev={prev} isShared={isShared} nameOf={(id) => categoryName(categories, ledger, id)} />
+            {months[selected] < current && (
+              <StoryEntry
+                key={`${ledger}/${months[selected]}/${storyVersion}`}
+                inline
+                className={ov.narrowOnly}
+                db={db}
+                ledger={ledger}
+                month={months[selected]}
+                onOpen={() => setStory(months[selected])}
+              />
+            )}
           </>
         )}
       </section>
+
+      {story && (
+        <StorySheet
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          ledger={ledger}
+          month={story}
+          categories={categories}
+          onClose={closeStory}
+        />
+      )}
 
       {groups.length > 0 && !noData && (
         <section className={`${app.card} ${ov.wide}`} data-ledger={ledger}>
@@ -269,7 +325,20 @@ function Months({
 
       {!noData && (
         <>
-          <PaceCard key={`pace${months[selected]}`} ledger={ledger} txs={txs} months={months} selected={selected} />
+          {/* On a wide screen the month's story sits under the pace, in the room beside the first card. */}
+          <div className={ov.stack} data-level={level}>
+            <PaceCard key={`pace${months[selected]}`} ledger={ledger} txs={txs} months={months} selected={selected} />
+            {months[selected] < current && (
+              <StoryEntry
+                key={`${ledger}/${months[selected]}/${storyVersion}`}
+                className={ov.wideOnly}
+                db={db}
+                ledger={ledger}
+                month={months[selected]}
+                onOpen={() => setStory(months[selected])}
+              />
+            )}
+          </div>
           <CalendarCard key={`cal${months[selected]}`} ledger={ledger} txs={txs} month={months[selected]} />
           <section className={app.card} data-ledger={ledger}>
             <h2 className={app.cardTitle}>Місяць до місяця</h2>

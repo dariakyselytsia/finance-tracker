@@ -203,10 +203,10 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - Import: this app's own Excel, CSV or backup is read at once; another app's or a bank's table is read by Gemini, income included. Either way the bank import's review follows, now with income rows; what is recorded already is flagged, and rows the other person paid are left to them.
 - Excel files are written and read without a library (a small ZIP writer and reader in `zip.ts`, `xlsx.ts`).
 
-### 25. The month by AI
-- When a month ends, "Підсумки листопада ✨": not a paragraph but a few cards, each a finding with its own small picture: a title for the month ("місяць кав і подарунків"), what stood out against the usual, the unusual Expense, a pattern (weekends, one Store, one week), what got dearer on the Receipts, and one suggestion for the next month, checked against Category limits when there are any.
-- Gemini (free tier) only picks and words the findings from numbers the app has already worked out, and says which chart goes with each; the app draws the charts and shows the real sums, so nothing is made up. Made once per month and Ledger, saved, and made again only on request.
-- To settle first: the cards and their pictures, personal and shared or both, and where it shows (a card in the Ledger for the first days of a month, the Overview, «Статистика»).
+### 25. The month by AI ✓
+- "Підсумки листопада ✨": a title for the month ("місяць кав і подарунків"), two or three sentences about it with the spent sum against the usual (and the share of income, or who paid what), then up to five cards, each a finding with its own small picture: what stood out against the usual (Categories, bars now and usual), the unusual Expense (against the usual one in its Category), a pattern (weekdays, weeks or one Store, as columns), what got dearer or cheaper on the Receipts (before → now), and one suggestion for the next month. Category limits (step 29) can join the suggestion later.
+- The app works out the facts (`story.ts`); Gemini (free tier) only picks and words them and names which facts each card is about; a card pointing at anything unknown is dropped, and the pictures and sums come from the facts. Saved with its facts in `stories/{ledger}_{month}` (a personal one readable by its owner only, the shared one by both), made again only on «Написати наново».
+- For each Ledger apart, personal and shared. In the Ledger, a card for any past month shown, and for last month in a new month's first week; in «Статистика», for the picked past month.
 
 ### 26. Shortcuts and automations
 - Home-screen shortcuts on the app's icon (web app manifest `shortcuts`): «+ Витрата», «Скан Чека», «З банку».

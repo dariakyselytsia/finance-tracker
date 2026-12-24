@@ -435,6 +435,27 @@ service cloud.firestore {
 
     // The one Shopping list, shared by both: either person adds, ticks off,
     // edits and removes items.
+    // «Підсумки місяця»: one per Ledger and month, id "<ledger>_<YYYY-MM>".
+    // A personal one is its owner's alone; the shared one is both people's.
+    // Made again on request, so it can be replaced, never deleted.
+    match /stories/{id} {
+      allow get: if isMember() && (resource == null || resource.data.ledger in ['shared', me()]);
+      allow list, delete: if false;
+      allow create, update: if canWriteLedger(request.resource.data.ledger)
+        && validStory(id, request.resource.data);
+    }
+
+    function validStory(id, d) {
+      return d.keys().hasOnly(['ledger', 'month', 'story', 'facts', 'createdAt', 'createdBy'])
+        && d.keys().hasAll(['ledger', 'month', 'story', 'facts', 'createdAt', 'createdBy'])
+        && isLedger(d.ledger)
+        && d.month is string && d.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && id == d.ledger + '_' + d.month
+        && d.story is map && d.facts is map
+        && d.createdAt == request.time
+        && d.createdBy == me();
+    }
+
     match /shopping/{itemId} {
       allow read: if isMember();
       allow create: if isMember()

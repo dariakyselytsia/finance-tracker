@@ -29,6 +29,7 @@ import { ExpenseLines } from './ExpenseLines';
 import { DepositsSheet } from './DepositsSheet';
 import { OriginalAmount } from './OriginalAmount';
 import { OverviewCards } from './OverviewCard';
+import { StoryEntry, StorySheet, storyMonth } from './StorySheet';
 import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
@@ -70,6 +71,13 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
   const [showDeposits, setShowDeposits] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const closeOverview = useCallback(() => setShowOverview(false), []);
+  const [story, setStory] = useState<Month | null>(null);
+  // Bumped when a story sheet closes, so the entry shows a story just made.
+  const [storyVersion, setStoryVersion] = useState(0);
+  const closeStory = useCallback(() => {
+    setStory(null);
+    setStoryVersion((v) => v + 1);
+  }, []);
   const [openReceipt, setOpenReceipt] = useState<string | null>(null);
   // Expenses from a Receipt expand in place to show their lines.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -349,6 +357,15 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
               </section>
             )}
 
+            {storyMonth(month) && (
+              <StoryEntry
+                key={`${ledger}/${storyMonth(month)}/${storyVersion}`}
+                db={db}
+                ledger={ledger}
+                month={storyMonth(month)!}
+                onOpen={() => setStory(storyMonth(month))}
+              />
+            )}
             <OverviewCards
               db={db}
               ledger={ledger}
@@ -571,6 +588,18 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
           deposits={deposits}
           onClose={closeDeposits}
           onError={setError}
+        />
+      )}
+
+      {story && (
+        <StorySheet
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          ledger={ledger}
+          month={story}
+          categories={categories}
+          onClose={closeStory}
         />
       )}
 

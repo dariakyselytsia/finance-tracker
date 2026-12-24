@@ -589,11 +589,39 @@
     grid-column: 1 / -1;
   }
 }
-.stats > section {
+.stats > section,
+.stack > section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* Cards that share one place in the grid, one under another. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Shown on a phone only, or on a wide screen only. */
+@media (min-width: 900px) {
+  .narrowOnly {
+    display: none !important;
+  }
+  /* The first card and the column beside it end level; the last card of the column takes the rest. */
+  .stats > [data-level='true'] {
+    align-self: stretch;
+  }
+  .stack[data-level='true'] > :last-child {
+    flex: 1;
+  }
+}
+@media (max-width: 899.98px) {
+  .wideOnly {
+    display: none !important;
+  }
 }
 
 /* Month to month: a row per month, newest first. */

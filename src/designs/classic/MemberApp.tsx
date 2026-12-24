@@ -170,7 +170,7 @@ export function MemberApp({
         ) : screen === 'debts' ? (
           <DebtsScreen db={db} who={who} />
         ) : screen === 'stats' ? (
-          <StatsScreen db={db} who={who} categories={categories.categories} />
+          <StatsScreen firebaseApp={firebaseApp} db={db} who={who} categories={categories.categories} />
         ) : (
           <LedgerScreen
             firebaseApp={firebaseApp}

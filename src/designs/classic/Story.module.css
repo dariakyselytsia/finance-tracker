@@ -1,0 +1,267 @@
+/* «Підсумки місяця»: a title, a few lines, then cards, each a finding with its picture. */
+.sheet {
+  min-height: min(80dvh, 720px);
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.entryText {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The same, as a row under the picked month in «Статистика». */
+.inlineEntry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.inlineTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.inlineEntry .entryText {
+  grid-column: 1;
+}
+.inlineMore {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.thinking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 0;
+  color: var(--muted);
+}
+.thinking p {
+  margin: 0;
+}
+.spark {
+  font-size: 36px;
+  animation: twinkle 1.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85) rotate(12deg);
+  }
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.title::first-letter {
+  text-transform: uppercase;
+}
+.summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.tile strong {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  color: var(--ink);
+}
+.tileLabel,
+.tileNote {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.tileNote[data-tone='minus'] {
+  color: var(--minus);
+}
+.tileNote[data-tone='plus'] {
+  color: var(--plus);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cardText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.pairs,
+.prices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pairs li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pairHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.money {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.bar[data-usual='true'] {
+  height: 4px;
+}
+.bar[data-usual='true'] > span {
+  background: var(--muted);
+  opacity: 0.6;
+}
+
+.prices li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.change {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.change[data-tone='minus'] {
+  color: var(--minus);
+}
+.change[data-tone='plus'] {
+  color: var(--plus);
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+.column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.columnValue {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.columnBar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 4px 4px 0 0;
+  background: var(--line);
+}
+.columnBar[data-top='true'] {
+  background: var(--accent);
+}
+.columnLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.storeLine {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
