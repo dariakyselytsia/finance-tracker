@@ -184,9 +184,9 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 
 Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's: the small ones first, then export and import, the month by AI, shortcuts, the year in money and quick entry, then the rest; trips, the wish list, running low at home and challenges came in the second round.
 
-### 21. Month forecast
-- The pace already computed for «Темп витрат» projects the month's end: "таким темпом до кінця грудня ≈ 6 100 zł", against the usual month.
-- To settle first: where it shows (the Ledger's totals, the Overview, the pace card or all three), and from which day of the month it is worth showing.
+### 21. Month forecast ✓
+- The pace already computed for «Темп витрат» projects the month's end: what is spent so far plus what the usual month spends on the days left (so rent paid on the 1st isn't counted again); with no usual month yet, the daily average so far.
+- Shown from the 5th of the month: in «Темп витрат» as a dashed line in the month's colour to the month's end, "За прогнозом" for a day still ahead and "На кінець місяця ≈ …"; in the Overview under the month's totals, "таким темпом до кінця грудня ≈ 6 100 zł · звичайно 5 800 zł".
 
 ### 22. «Усе 50/50» on a Receipt
 - One button in Receipt review that sets every non-deposit line to the same "Whose" (50/50, or shared, mine…), instead of line by line.

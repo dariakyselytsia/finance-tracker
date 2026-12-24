@@ -53,6 +53,36 @@ export function pace(txs: readonly Transaction[], months: readonly Month[], i: n
   return { now, usual, usualMonths: before.length };
 }
 
+/** The day of the month (1-based) from which a forecast is worth showing. */
+export const FORECAST_FROM_DAY = 5;
+
+export interface Forecast {
+  /** Where the month ends at this pace. */
+  end: Grosze;
+  /** What the usual month ends at; null when there is none. */
+  usualEnd: Grosze | null;
+  /** The projection by day: from today (the spent sum) to the month's end, null before today. */
+  line: (Grosze | null)[];
+}
+
+/**
+ * Where a month still going ends at its pace: what is spent so far, plus what
+ * the usual month spends on the days left (so the rent paid on the 1st isn't
+ * counted again every week); with no usual month, the daily average so far.
+ * Null for a finished month, and before FORECAST_FROM_DAY.
+ */
+export function forecast(p: Pace): Forecast | null {
+  const days = p.now.length;
+  const d = p.now.findIndex((v) => v === null) - 1;
+  if (d < 0 || d + 1 < FORECAST_FROM_DAY) return null;
+  const spent = p.now[d]!;
+  const usual = p.usual;
+  const line = p.now.map((_, k) =>
+    k < d ? null : usual ? spent + usual[k] - usual[d] : Math.round((spent / (d + 1)) * (k + 1)),
+  );
+  return { end: line[days - 1]!, usualEnd: usual ? usual[days - 1] : null, line };
+}
+
 export interface Weekday {
   total: Grosze;
   /** How many of this weekday fall in the period. */

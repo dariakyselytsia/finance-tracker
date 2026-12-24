@@ -9,6 +9,7 @@ import type { ComparableUnit } from '../../data/receipts';
 import {
   dailyExpenses,
   debtTimeline,
+  forecast,
   pace,
   priceChanges,
   priceIndex,
@@ -103,25 +104,51 @@ export function PaceCard({
 }) {
   const month = months[selected];
   const p = pace(txs, months, selected, today());
+  const f = forecast(p);
   const lastDay = p.now.reduce<number>((a, v, i) => (v === null ? a : i), 0);
+  const end = p.now.length - 1;
   const [day, setDay] = useState<number | null>(null);
   const d = day ?? lastDay;
   const now = p.now[d];
+  const ahead = now === null ? (f?.line[d] ?? null) : null;
   const usual = p.usual?.[d] ?? null;
-  const change = usual && now !== null ? percentChange(usual, now) : null;
+  const shown = now ?? ahead;
+  const change = usual && shown !== null ? percentChange(usual, shown) : null;
   const lines = [
-    { key: 'now', label: 'цей місяць', color: 'var(--accent)', values: p.now },
-    ...(p.usual ? [{ key: 'usual', label: 'звичний', color: 'var(--muted)', values: p.usual, dashed: true }] : []),
+    { key: 'now', label: 'цей місяць', note: 'з 1-го до сьогодні', color: 'var(--accent)', values: p.now },
+    ...(f
+      ? [
+          {
+            key: 'forecast',
+            label: 'прогноз',
+            note: p.usual ? 'витрачене + звичне до кінця' : 'за середнім на день досі',
+            color: 'var(--accent)',
+            values: f.line,
+            dashed: true,
+          },
+        ]
+      : []),
+    ...(p.usual
+      ? [
+          {
+            key: 'usual',
+            label: 'звичний',
+            note: `середнє за ${p.usualMonths === 1 ? 'попередній місяць' : `${p.usualMonths} попередні місяці`}`,
+            color: 'var(--muted)',
+            values: p.usual,
+            dashed: true,
+          },
+        ]
+      : []),
   ];
   const date = (i: number) => `${month}-${String(i + 1).padStart(2, '0')}`;
+  const valueAt = (i: number) =>
+    p.now[i] !== null ? formatMoney(p.now[i]!) : f ? `прогноз ≈ ${formatMoneyWhole(f.line[i]!)}` : 'ще попереду';
 
   return (
     <Card ledger={ledger} title="Темп витрат">
       <p className={ov.hint}>
-        Скільки витрачено з початку місяця, день за днем.{' '}
-        {p.usual
-          ? `Пунктир — звичний місяць: середнє за ${p.usualMonths === 1 ? 'попередній' : `${p.usualMonths} попередні`}.`
-          : 'Порівняти ще немає з чим.'}
+        Скільки витрачено з початку місяця, день за днем.{!p.usual && ' Порівняти ще немає з чим.'}
       </p>
       <Legend series={lines} />
       <Lines
@@ -130,7 +157,7 @@ export function PaceCard({
         labels={p.now.map((_, i) => (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : null))}
         selected={d}
         onSelect={setDay}
-        describe={(i) => `${dateLabel(date(i))}: ${p.now[i] === null ? 'ще попереду' : formatMoney(p.now[i]!)}`}
+        describe={(i) => `${dateLabel(date(i))}: ${valueAt(i)}`}
       />
       <div className={ov.readout} aria-live="polite">
         <div className={ov.readoutHead}>
@@ -141,8 +168,13 @@ export function PaceCard({
             </span>
           )}
         </div>
-        <Line2 label="Витрачено" value={now === null ? 'ще попереду' : formatMoney(now)} color="var(--accent)" />
+        {ahead !== null ? (
+          <Line2 label="За прогнозом" value={`≈ ${formatMoneyWhole(ahead)}`} color="var(--accent)" />
+        ) : (
+          <Line2 label="Витрачено" value={now === null ? 'ще попереду' : formatMoney(now)} color="var(--accent)" />
+        )}
         {usual !== null && <Line2 label="Звичайно на цей день" value={formatMoney(usual)} color="var(--muted)" />}
+        {f && d !== end && <Line2 label="На кінець місяця" value={`≈ ${formatMoneyWhole(f.end)}`} />}
       </div>
     </Card>
   );

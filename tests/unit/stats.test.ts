@@ -5,6 +5,7 @@ import {
   dailyExpenses,
   daysIn,
   debtTimeline,
+  forecast,
   pace,
   priceChanges,
   priceIndex,
@@ -105,6 +106,37 @@ describe('pace', () => {
 
   it('has no usual month at the start of the history', () => {
     expect(pace(txs, months, 0, '2026-12-03').usual).toBeNull();
+  });
+});
+
+describe('forecast', () => {
+  const months = ['2026-11', '2026-12'];
+
+  it("adds what the usual month spends on the days left, so the 1st's rent isn't repeated", () => {
+    const txs = [
+      tx({ date: '2026-11-01', amount: 2000 }),
+      tx({ date: '2026-11-20', amount: 300 }),
+      tx({ date: '2026-12-01', amount: 2000 }),
+      tx({ date: '2026-12-05', amount: 100 }),
+    ];
+    const f = forecast(pace(txs, months, 1, '2026-12-10'))!;
+    expect(f.end).toBe(2400); // 2100 spent + November's 300 after the 10th
+    expect(f.usualEnd).toBe(2300);
+    expect(f.line.slice(8, 11)).toEqual([null, 2100, 2100]);
+    expect(f.line[19]).toBe(2400);
+  });
+
+  it('goes by the daily average so far with no usual month', () => {
+    const f = forecast(pace([tx({ date: '2026-12-02', amount: 1000 })], ['2026-12'], 0, '2026-12-10'))!;
+    expect(f.end).toBe(3100); // 1000 over 10 days, for 31
+    expect(f.usualEnd).toBeNull();
+  });
+
+  it('waits for the 5th, and has nothing to say about a finished month', () => {
+    const txs = [tx({ date: '2026-11-03' }), tx({ date: '2026-12-01' })];
+    expect(forecast(pace(txs, months, 1, '2026-12-04'))).toBeNull();
+    expect(forecast(pace(txs, months, 1, '2026-12-05'))).not.toBeNull();
+    expect(forecast(pace(txs, months, 0, '2026-12-05'))).toBeNull();
   });
 });
 

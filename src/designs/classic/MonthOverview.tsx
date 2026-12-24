@@ -11,11 +11,13 @@ import {
   type MonthPart,
   type MonthSummary,
 } from '../../data/overview';
+import { forecast, pace, type Forecast } from '../../data/stats';
 import { categoryLedger } from '../../data/transactions';
 import type { LedgerId } from '../../data/types';
 import { useOverview } from '../../hooks/useOverview';
 import { Ring, SERIES, type Slice } from './charts';
 import { IncomeBreakdown } from './Deductions';
+import { ForecastLine } from './Forecast';
 import { PERSON_MARK } from './people';
 import app from './App.module.css';
 import ledgerStyles from './Ledger.module.css';
@@ -98,6 +100,7 @@ export function MonthOverview({
 
   const i = state.months.length - 1;
   const s = state.summaries[i];
+  const f = month === current ? forecast(pace(state.txs, state.months, i, today())) : null;
   const partName = namer(categories);
   // A personal and a shared Category of the same name read as one.
   const rows = monthCategories(state.trends, i, byName(partName));
@@ -151,7 +154,12 @@ export function MonthOverview({
   return (
     <>
       {nav}
-      <Totals s={s} isShared={isShared} nameOf={(id) => categoryName(categories, ledger, id)} />
+      <Totals
+        s={s}
+        isShared={isShared}
+        forecast={f && { month, f }}
+        nameOf={(id) => categoryName(categories, ledger, id)}
+      />
 
       {total === 0 ? (
         <p className={app.cardText}>У {monthLabel(month).toLowerCase()} ще немає витрат.</p>
@@ -358,7 +366,23 @@ export function ShareRow({
 }
 
 /** The month's totals as tiles, with how much of the income was spent (or who paid what). */
-function Totals({ s, isShared, nameOf }: { s: MonthSummary; isShared: boolean; nameOf: (id: string) => string }) {
+function Totals({
+  s,
+  isShared,
+  forecast,
+  nameOf,
+}: {
+  s: MonthSummary;
+  isShared: boolean;
+  /** Where the month still going ends at its pace. */
+  forecast: { month: Month; f: Forecast } | null;
+  nameOf: (id: string) => string;
+}) {
+  const ahead = forecast && (
+    <div className={ov.tilesNote}>
+      <ForecastLine month={forecast.month} f={forecast.f} />
+    </div>
+  );
   if (isShared) {
     const her = share(s.paid.her, s.expenses);
     return (
@@ -377,6 +401,7 @@ function Totals({ s, isShared, nameOf }: { s: MonthSummary; isShared: boolean; n
             </span>
           </div>
         )}
+        {ahead}
       </section>
     );
   }
@@ -401,6 +426,7 @@ function Totals({ s, isShared, nameOf }: { s: MonthSummary; isShared: boolean; n
           </span>
         </div>
       )}
+      {ahead}
     </section>
   );
 }

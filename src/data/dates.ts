@@ -71,6 +71,11 @@ export function monthLabel(month: Month): string {
   return `${MONTHS[m - 1]} ${y}`;
 }
 
+/** "грудня", as in "до кінця грудня". */
+export function monthGenitive(month: Month): string {
+  return MONTHS_GENITIVE[Number(month.slice(5)) - 1];
+}
+
 /** "сьогодні", "вчора", or "6 грудня, неділя". */
 export function dayLabel(date: IsoDate, now: IsoDate = today()): string {
   if (date === now) return 'сьогодні';

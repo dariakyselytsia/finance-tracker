@@ -905,3 +905,16 @@
 .tilesNote {
   grid-column: 1 / -1;
 }
+
+/* "таким темпом до кінця грудня ≈ …": under the month's totals and in «Темп витрат». */
+.forecast {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.forecast strong {
+  color: var(--ink);
+  font-weight: 600;
+}

@@ -86,15 +86,26 @@ export function Legend({
   series,
   shape = 'rect',
 }: {
-  series: { key: string; label: string; color: string }[];
+  /**
+   * A `dashed` one shows a short dashed stroke, as its line is drawn. With a
+   * `note` on any, each series takes its own row, the note after its label.
+   */
+  series: { key: string; label: string; color: string; dashed?: boolean; note?: string }[];
   shape?: 'rect' | 'dot';
 }) {
+  const notes = series.some((s) => s.note);
   return (
-    <ul className={styles.legend}>
+    <ul className={styles.legend} data-notes={notes}>
       {series.map((s) => (
         <li key={s.key}>
-          <span className={styles.swatch} data-shape={shape} style={{ background: s.color }} aria-hidden="true" />
-          {s.label}
+          <span
+            className={styles.swatch}
+            data-shape={s.dashed ? 'dash' : shape}
+            style={s.dashed ? { color: s.color } : { background: s.color }}
+            aria-hidden="true"
+          />
+          <span className={styles.legendLabel}>{s.label}</span>
+          {notes && <span className={styles.legendNote}>{s.note}</span>}
         </li>
       ))}
     </ul>

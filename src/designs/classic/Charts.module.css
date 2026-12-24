@@ -96,6 +96,29 @@
   overflow-wrap: anywhere;
 }
 
+/* One row per series, what it means after its name: swatch | label | note. */
+.legend[data-notes='true'] {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px 8px;
+  align-items: baseline;
+}
+.legend[data-notes='true'] li {
+  display: contents;
+}
+.legend[data-notes='true'] .swatch {
+  align-self: center;
+}
+.legend[data-notes='true'] .legendLabel {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.legendNote {
+  font-family: var(--font-body);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .swatch {
   flex: 0 0 auto;
   width: 10px;
@@ -104,6 +127,12 @@
 }
 .swatch[data-shape='dot'] {
   border-radius: 999px;
+}
+.swatch[data-shape='dash'] {
+  width: 14px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed currentColor;
 }
 
 /* A ring of shares with the total in its middle. */
