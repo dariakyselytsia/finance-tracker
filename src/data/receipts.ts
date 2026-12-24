@@ -1,7 +1,7 @@
 import { categoriesOf, OTHER_ID, type Category } from './categories';
 import { isIsoDate, today, type IsoDate } from './dates';
 import { AMOUNT_MAX, type Grosze } from './money';
-import type { LinkedDebtState, Split } from './split';
+import { fromWhose, whoseOf, type LinkedDebtState, type Split, type Whose } from './split';
 import type { LedgerId, Person } from './types';
 
 /** How the quantity on a Receipt line is counted: pieces, or weighed / measured goods. */
@@ -286,6 +286,27 @@ export function moveLine(line: ReceiptLineDraft, to: LedgerId, categories: reado
   if (line.deposit) return { ...line, ledger: to, split };
   const keeps = categoriesOf(categories, to, 'expense').some((c) => c.id === line.categoryId && !c.archived);
   return { ...line, ledger: to, split, categoryId: keeps ? line.categoryId : OTHER_ID.expense };
+}
+
+/**
+ * Every line set to one "Whose" at once (by `who`, the person scanning),
+ * lines changed by hand too. A Deposit isn't split: it only follows to the
+ * Ledger, so 50/50 or "на нього" makes it shared.
+ */
+export function setAllWhose(
+  lines: readonly ReceiptLineDraft[],
+  whose: Whose,
+  who: Person,
+  categories: readonly Category[],
+): ReceiptLineDraft[] {
+  const { shared, split } = fromWhose(whose);
+  return lines.map((l) => ({ ...moveLine(l, shared ? 'shared' : who, categories), split: l.deposit ? 'none' : split }));
+}
+
+/** The one "Whose" all lines but Deposits share; null when they differ or there are none. */
+export function commonWhose(lines: readonly ReceiptLineDraft[]): Whose | null {
+  const all = new Set(lines.filter((l) => !l.deposit).map((l) => whoseOf(l.ledger === 'shared', l.split)));
+  return all.size === 1 ? [...all][0] : null;
 }
 
 /** The other Ledger a line can go to, for the person scanning. */

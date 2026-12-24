@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Category } from '../../src/data/categories';
 import {
+  commonWhose,
   comparablePrice,
   draftFromModel,
   groupSameProducts,
@@ -11,6 +12,7 @@ import {
   priceLooksWrong,
   receiptDeposits,
   receiptExpenses,
+  setAllWhose,
   setDeposit,
   type ReceiptLineDraft,
 } from '../../src/data/receipts';
@@ -402,5 +404,37 @@ describe('planSharedRegroup', () => {
 
   it('changes nothing when no Category moved', () => {
     expect(planSharedRegroup(before, before, expenses)).toEqual({ update: [], create: [], remove: [] });
+  });
+});
+
+describe('setAllWhose', () => {
+  const lines = [
+    line({ key: 'a', categoryId: 'groceries' }),
+    line({ key: 'b', categoryId: 'household', ledger: 'shared', split: 'all' }),
+    line({ key: 'c', deposit: true, categoryId: '' }),
+  ];
+
+  it('sets every line, the ones changed by hand too; a Deposit only follows to the Ledger', () => {
+    const half = setAllWhose(lines, 'half', 'her', categories);
+    expect(half.map((l) => [l.ledger, l.split, l.categoryId])).toEqual([
+      ['shared', 'half', 'groceries'],
+      ['shared', 'half', 'household'],
+      ['shared', 'none', ''],
+    ]);
+    expect(commonWhose(half)).toBe('half');
+  });
+
+  it('brings them all back to the person scanning, Other where her Ledger lacks the Category', () => {
+    const mine = setAllWhose(setAllWhose(lines, 'all', 'her', categories), 'mine', 'her', categories);
+    expect(mine.map((l) => [l.ledger, l.split, l.categoryId])).toEqual([
+      ['her', 'none', 'groceries'],
+      ['her', 'none', 'other-expense'],
+      ['her', 'none', ''],
+    ]);
+    expect(commonWhose(mine)).toBe('mine');
+  });
+
+  it('has no common Whose when lines differ', () => {
+    expect(commonWhose(lines)).toBeNull();
   });
 });

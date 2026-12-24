@@ -188,9 +188,9 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - The pace already computed for «Темп витрат» projects the month's end: what is spent so far plus what the usual month spends on the days left (so rent paid on the 1st isn't counted again); with no usual month yet, the daily average so far.
 - Shown from the 5th of the month: in «Темп витрат» as a dashed line in the month's colour to the month's end, "За прогнозом" for a day still ahead and "На кінець місяця ≈ …"; in the Overview under the month's totals, "таким темпом до кінця грудня ≈ 6 100 zł · звичайно 5 800 zł".
 
-### 22. «Усе 50/50» on a Receipt
-- One button in Receipt review that sets every non-deposit line to the same "Whose" (50/50, or shared, mine…), instead of line by line.
-- To settle first: which choices it offers, and whether it touches lines already changed by hand.
+### 22. «Усе 50/50» on a Receipt ✓
+- Above the lines in Receipt review, "Усі позиції: моя · спільна · 50/50 · на нього" sets every line to the same "Whose", the ones changed by hand too; any line can be changed back after. The choice all lines share shows as picked.
+- A Deposit isn't split: it only follows to the Ledger, so 50/50 or "на нього" makes it shared.
 
 ### 23. Search
 - Search across all Transactions by note, Store, product (Receipt lines and products on Expenses) and amount, both Ledgers the person can see.

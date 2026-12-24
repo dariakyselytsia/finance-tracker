@@ -286,3 +286,21 @@
   width: auto;
   white-space: nowrap;
 }
+
+/* "Усі позиції: моя · спільна · 50/50 · на нього", above the lines. */
+.allWhose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.allWhoseLabel {
+  margin-right: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.allWhoseChip {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}

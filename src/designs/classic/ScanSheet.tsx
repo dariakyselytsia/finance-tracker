@@ -8,7 +8,9 @@ import { amountInputValue, formatPln, parseAmount } from '../../data/money';
 import {
   emptyLine,
   linesTotal,
+  commonWhose,
   moveLine,
+  setAllWhose,
   priceLooksWrong,
   receiptDeposits,
   receiptExpenses,
@@ -284,6 +286,13 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
 
       <div className={own.lines}>
         <span className={styles.label}>Позиції ({draft.lines.length})</span>
+        {draft.lines.length > 1 && (
+          <AllWhose
+            who={who}
+            current={commonWhose(draft.lines)}
+            onPick={(w) => setDraft((d) => ({ ...d, lines: setAllWhose(d.lines, w, who, categories) }))}
+          />
+        )}
         {draft.lines.map((l) => (
           <LineEditor
             key={l.key}
@@ -394,6 +403,26 @@ export function Review({ who, categories, image, initial, onSave, onRetake, onDe
         </button>
       </div>
     </>
+  );
+}
+
+/** "Усі позиції: моя · спільна · 50/50 · на нього": one "Whose" for every line at once. */
+function AllWhose({ who, current, onPick }: { who: Person; current: Whose | null; onPick: (w: Whose) => void }) {
+  return (
+    <div className={own.allWhose} role="group" aria-label="Чиї всі позиції">
+      <span className={own.allWhoseLabel}>Усі позиції:</span>
+      {WHOSE.map((w) => (
+        <button
+          key={w}
+          type="button"
+          className={`${styles.chip} ${own.allWhoseChip}`}
+          aria-pressed={current === w}
+          onClick={() => onPick(w)}
+        >
+          {whoseLabel(w, who)}
+        </button>
+      ))}
+    </div>
   );
 }
 
