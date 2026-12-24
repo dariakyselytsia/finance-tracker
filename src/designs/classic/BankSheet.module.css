@@ -21,7 +21,6 @@
   accent-color: var(--accent);
 }
 
-
 .date {
   flex: 0 1 auto;
   margin-right: auto;
@@ -48,4 +47,12 @@
   .spinner {
     animation: none;
   }
+}
+
+/* An income row of an imported file: no "Whose", it is always one's own. */
+.income {
+  display: inline-flex;
+  align-items: center;
+  color: var(--plus);
+  border-color: var(--plus);
 }

@@ -28,7 +28,7 @@ import { followsSource, linkedDebtId, owedFor, SPLITS, type Split } from './spli
 import type { Transaction, TransactionDraft } from './transactions';
 import type { LedgerId, Person } from './types';
 
-function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } {
+export function fromDoc(d: QueryDocumentSnapshot): Transaction & { createdMs: number } {
   // 'estimate' gives pending writes (offline) a local time instead of null.
   const v = d.data({ serverTimestamps: 'estimate' });
   return {
@@ -297,7 +297,7 @@ export function saveBankRows(
     for (const row of rows.slice(i, i + 200)) {
       const ref = doc(collection(db, 'transactions'));
       const d = normalize({
-        kind: 'expense',
+        kind: row.kind,
         amount: row.amount,
         // The złoty amount may have been corrected in review: keep the rate it implies.
         original: row.original && { ...row.original, rate: impliedRate(row.amount, row.original.amount) },
@@ -306,7 +306,7 @@ export function saveBankRows(
         shared: row.ledger === 'shared',
         split: row.split,
         note: row.merchant,
-        tag: '',
+        tag: row.tag,
       });
       batch.set(ref, { owner: who, ...d, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       syncLinkedDebt(batch, debtRef(db, linkedDebtId.transaction(ref.id)), null, {
@@ -323,8 +323,9 @@ export function saveBankRows(
 }
 
 /**
- * What `who` already paid for in [from, to): their Receipts (by the total
- * paid) and their manual Expenses, to spot a bank payment recorded before.
+ * What `who` already recorded in [from, to), to spot a payment recorded
+ * before: their Receipts (by the total paid), every Expense of theirs (a
+ * Receipt's too, for a file exported from here) and their income.
  */
 export async function loadRecorded(db: Firestore, who: Person, from: IsoDate, to: IsoDate): Promise<Recorded[]> {
   const range = [where('owner', '==', who), where('date', '>=', from), where('date', '<', to)];
@@ -339,9 +340,13 @@ export async function loadRecorded(db: Firestore, who: Person, from: IsoDate, to
   }
   for (const t of txs.docs) {
     const v = t.data();
-    // A Receipt's Expenses are covered by the Receipt's total.
-    if (v.kind !== 'expense' || v.receiptId) continue;
-    out.push({ date: String(v.date), amount: Number(v.amount), label: String(v.note || 'Витрата') });
+    const income = v.kind === 'income';
+    out.push({
+      kind: income ? 'income' : 'expense',
+      date: String(v.date),
+      amount: Number(v.amount),
+      label: String(v.note || (income ? 'Дохід' : v.receiptId ? 'Чек' : 'Витрата')),
+    });
   }
   return out;
 }

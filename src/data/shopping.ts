@@ -8,6 +8,7 @@ import {
   updateDoc,
   writeBatch,
   type Firestore,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 
 export const ITEM_TEXT_MAX = 100;
@@ -32,6 +33,19 @@ export function sortItems(items: readonly ShoppingItem[]): ShoppingItem[] {
 export const cleanText = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** The one shared Shopping list, live. */
+/** A Shopping list item from its document. */
+export function itemFromDoc(d: QueryDocumentSnapshot): ShoppingItem {
+  const v = d.data({ serverTimestamps: 'estimate' });
+  return {
+    id: d.id,
+    text: String(v.text ?? ''),
+    qty: String(v.qty ?? ''),
+    done: Boolean(v.done),
+    createdMs: v.createdAt?.toMillis?.() ?? Date.now(),
+    pending: d.metadata.hasPendingWrites,
+  };
+}
+
 export function subscribeShopping(
   db: Firestore,
   onChange: (items: ShoppingItem[]) => void,
@@ -40,22 +54,7 @@ export function subscribeShopping(
   return onSnapshot(
     collection(db, 'shopping'),
     { includeMetadataChanges: true },
-    (snap) =>
-      onChange(
-        sortItems(
-          snap.docs.map((d) => {
-            const v = d.data({ serverTimestamps: 'estimate' });
-            return {
-              id: d.id,
-              text: String(v.text ?? ''),
-              qty: String(v.qty ?? ''),
-              done: Boolean(v.done),
-              createdMs: v.createdAt?.toMillis?.() ?? Date.now(),
-              pending: d.metadata.hasPendingWrites,
-            };
-          }),
-        ),
-      ),
+    (snap) => onChange(sortItems(snap.docs.map(itemFromDoc))),
     onError,
   );
 }

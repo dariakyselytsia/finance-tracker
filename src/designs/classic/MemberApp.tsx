@@ -15,6 +15,7 @@ import type { Person } from '../../data/types';
 import { Card } from './Card';
 import { CategoriesSheet } from './CategoriesSheet';
 import { DebtsScreen } from './DebtsScreen';
+import { ExportSheet } from './ExportSheet';
 import { PageHeader } from './PageHeader';
 import { ShoppingScreen } from './ShoppingScreen';
 import { PERSON_MARK } from './people';
@@ -68,6 +69,8 @@ export function MemberApp({
   const closeCurrencies = useCallback(() => setPickingCurrencies(false), []);
   const [editingCategories, setEditingCategories] = useState(false);
   const closeCategories = useCallback(() => setEditingCategories(false), []);
+  const [exporting, setExporting] = useState(false);
+  const closeExport = useCallback(() => setExporting(false), []);
 
   return (
     <CurrenciesContext.Provider value={forEntry}>
@@ -119,6 +122,16 @@ export function MemberApp({
                     }}
                   >
                     Категорії →
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setExporting(true);
+                    }}
+                  >
+                    Експорт і імпорт →
                   </button>
                   <button type="button" className={styles.button} onClick={() => void signOutUser()}>
                     Вийти
@@ -172,6 +185,15 @@ export function MemberApp({
         )}
         {editingCategories && categories.status === 'ready' && (
           <CategoriesSheet db={db} who={who} categories={categories.categories} onClose={closeCategories} />
+        )}
+        {exporting && categories.status === 'ready' && (
+          <ExportSheet
+            firebaseApp={firebaseApp}
+            db={db}
+            who={who}
+            categories={categories.categories}
+            onClose={closeExport}
+          />
         )}
         {pickingCurrencies && (
           <CurrencySheet

@@ -8,6 +8,7 @@ import {
   updateDoc,
   writeBatch,
   type Firestore,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { toIsoDate, type IsoDate } from './dates';
 import type { Grosze } from './money';
@@ -71,6 +72,31 @@ export function byDateDesc(a: Debt, b: Debt): number {
   return a.date < b.date ? 1 : a.date > b.date ? -1 : a.id.localeCompare(b.id);
 }
 
+/** A Debt from its document. */
+export function debtFromDoc(d: QueryDocumentSnapshot): Debt {
+  // 'estimate' gives a repayment not yet confirmed (offline) a local time.
+  const v = d.data({ serverTimestamps: 'estimate' });
+  const repaid = v.status === 'repaid';
+  const status = repaid || v.status === 'written-off' ? (v.status as Debt['status']) : 'open';
+  const repaidAt: Date | undefined = v.repaidAt?.toDate?.();
+  const writtenOffAt: Date | undefined = v.writtenOffAt?.toDate?.();
+  return {
+    id: d.id,
+    debtor: v.debtor as Person,
+    creditor: v.creditor as Person,
+    amount: Number(v.amount),
+    note: String(v.note ?? ''),
+    date: String(v.date),
+    status,
+    writtenOff: Number(v.writtenOff ?? 0),
+    repaidOn: repaid && repaidAt ? toIsoDate(repaidAt) : null,
+    writtenOffOn: writtenOffAt ? toIsoDate(writtenOffAt) : null,
+    createdBy: v.createdBy as Person,
+    linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
+    pending: d.metadata.hasPendingWrites,
+  };
+}
+
 /** All Debts, live; both people see every Debt. */
 export function subscribeDebts(
   db: Firestore,
@@ -80,34 +106,7 @@ export function subscribeDebts(
   return onSnapshot(
     collection(db, 'debts'),
     { includeMetadataChanges: true },
-    (snap) =>
-      onChange(
-        snap.docs
-          .map((d) => {
-            // 'estimate' gives a repayment not yet confirmed (offline) a local time.
-            const v = d.data({ serverTimestamps: 'estimate' });
-            const repaid = v.status === 'repaid';
-            const status = repaid || v.status === 'written-off' ? (v.status as Debt['status']) : 'open';
-            const repaidAt: Date | undefined = v.repaidAt?.toDate?.();
-            const writtenOffAt: Date | undefined = v.writtenOffAt?.toDate?.();
-            return {
-              id: d.id,
-              debtor: v.debtor as Person,
-              creditor: v.creditor as Person,
-              amount: Number(v.amount),
-              note: String(v.note ?? ''),
-              date: String(v.date),
-              status,
-              writtenOff: Number(v.writtenOff ?? 0),
-              repaidOn: repaid && repaidAt ? toIsoDate(repaidAt) : null,
-              writtenOffOn: writtenOffAt ? toIsoDate(writtenOffAt) : null,
-              createdBy: v.createdBy as Person,
-              linked: typeof v.transactionId === 'string' || typeof v.receiptId === 'string',
-              pending: d.metadata.hasPendingWrites,
-            };
-          })
-          .sort(byDateDesc),
-      ),
+    (snap) => onChange(snap.docs.map(debtFromDoc).sort(byDateDesc)),
     onError,
   );
 }

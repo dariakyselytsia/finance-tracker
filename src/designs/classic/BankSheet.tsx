@@ -3,6 +3,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import { duplicateRange, findDuplicates, moveRow, withRate, type BankRow, type Recorded } from '../../data/bank';
 import type { BankFile } from '../../data/bankScan';
+import { IMPORT_ACCEPT } from '../../data/importFile';
 import { categoriesOf, type Category } from '../../data/categories';
 import { formatCurrency, formatRate, nbpRate } from '../../data/currency';
 import { dateShort, isIsoDate, today } from '../../data/dates';
@@ -29,6 +30,8 @@ interface Props {
   categories: Category[];
   /** The Ledger the payments go to by default. */
   startLedger: LedgerId;
+  /** Banking screenshots and statements (the default), or a file exported from here or another app. */
+  source?: 'bank' | 'file';
   onSaved: (date: string) => void;
   onClose: () => void;
   onError: (message: string) => void;
@@ -37,8 +40,11 @@ interface Props {
 type Step =
   | { name: 'pick' }
   | { name: 'reading'; count: number }
-  | { name: 'failed'; files: BankFile[] | null; message: string }
-  | { name: 'review'; rows: BankRow[]; recorded: Recorded[]; checked: boolean };
+  | { name: 'failed'; retry: (() => void) | null; message: string }
+  | { name: 'review'; rows: BankRow[]; recorded: Recorded[]; checked: boolean; theirs: number };
+
+/** What was read: the rows, and how many were left out as the other person's. */
+type Read = { rows: BankRow[]; theirs: number };
 
 /** At most this many files at once, and this much in all: the request to Gemini has a size limit. */
 const FILES_MAX = 10;
@@ -75,18 +81,29 @@ async function prepare(files: File[]): Promise<BankFile[]> {
 }
 
 /** Expenses from banking screenshots or a statement: Gemini reads them, the person reviews and saves. */
-export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSaved, onClose, onError }: Props) {
+export function BankSheet({
+  firebaseApp,
+  db,
+  who,
+  categories,
+  startLedger,
+  source = 'bank',
+  onSaved,
+  onClose,
+  onError,
+}: Props) {
+  const fromFile = source === 'file';
   const [ledger, setLedger] = useState<LedgerId>(startLedger);
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const online = useOnline();
   const fileInput = useRef<HTMLInputElement>(null);
   useModal(onClose);
 
-  async function read(files: BankFile[]) {
-    setStep({ name: 'reading', count: files.length });
+  /** Reads, converts other currencies, checks for duplicates, and shows the rows to review. */
+  async function review(count: number, load: () => Promise<Read>, retry: () => void) {
+    setStep({ name: 'reading', count });
     try {
-      const { scanBank } = await import('../../data/bankScan');
-      const found = await scanBank(firebaseApp, files, ledger, categories);
+      const { rows: found, theirs } = await load();
       // Payments shown in another currency: to złoty at NBP's rate for their day.
       const rows = await Promise.all(
         found.map((r) =>
@@ -99,7 +116,15 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
         ),
       );
       if (rows.length === 0) {
-        setStep({ name: 'failed', files, message: 'Не знайшла жодної витрати. Спробуй інший скріншот.' });
+        setStep({
+          name: 'failed',
+          retry,
+          message: fromFile
+            ? theirs
+              ? `У файлі лише записи, за які платив ${PERSON_MARK[who === 'her' ? 'his' : 'her']}: їх імпортує він сам.`
+              : 'Не знайшла жодної Транзакції у файлі.'
+            : 'Не знайшла жодної витрати. Спробуй інший скріншот.',
+        });
         return;
       }
       const range = duplicateRange(rows);
@@ -111,20 +136,57 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
         checked = false;
       }
       const dups = findDuplicates(rows, recorded);
-      setStep({ name: 'review', rows: rows.map((r) => ({ ...r, include: !dups.has(r.key) })), recorded, checked });
+      setStep({
+        name: 'review',
+        rows: rows.map((r) => ({ ...r, include: !dups.has(r.key) })),
+        recorded,
+        checked,
+        theirs,
+      });
     } catch (err) {
-      setStep({ name: 'failed', files, message: errorMessage(err) });
+      setStep({ name: 'failed', retry, message: errorMessage(err) });
     }
+  }
+
+  function read(files: BankFile[]) {
+    void review(
+      files.length,
+      async () => {
+        const { scanBank } = await import('../../data/bankScan');
+        return { rows: await scanBank(firebaseApp, files, ledger, categories), theirs: 0 };
+      },
+      () => read(files),
+    );
+  }
+
+  /** This app's own file is read at once; another app's table goes to Gemini. */
+  function readFile(file: File) {
+    void review(
+      1,
+      async () => {
+        const { readImportFile } = await import('../../data/importFile');
+        const found = await readImportFile(file, who, categories);
+        if (found.kind === 'own') return found.imported;
+        if (!navigator.onLine) throw new Error('offline');
+        const { scanTable } = await import('../../data/bankScan');
+        return { rows: await scanTable(firebaseApp, found.csv, ledger, who, categories), theirs: 0 };
+      },
+      () => readFile(file),
+    );
   }
 
   async function onFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
+    if (fromFile) {
+      readFile(list[0]);
+      return;
+    }
     try {
-      await read(await prepare([...list]));
+      read(await prepare([...list]));
     } catch (err) {
       setStep({
         name: 'failed',
-        files: null,
+        retry: null,
         message: `Не вдалося відкрити файл: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
@@ -145,12 +207,12 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
         data-ledger={ledger}
         role="dialog"
         aria-modal="true"
-        aria-label="З банку"
+        aria-label={fromFile ? 'Імпорт з файлу' : 'З банку'}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.form}>
           <div className={styles.head}>
-            <h2 className={scan.title}>З банку</h2>
+            <h2 className={scan.title}>{fromFile ? 'Імпорт з файлу' : 'З банку'}</h2>
             <button type="button" className={styles.close} aria-label="Закрити" onClick={onClose}>
               ×
             </button>
@@ -159,8 +221,8 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
           <input
             ref={fileInput}
             type="file"
-            accept="image/*,application/pdf"
-            multiple
+            accept={fromFile ? IMPORT_ACCEPT : 'image/*,application/pdf'}
+            multiple={!fromFile}
             hidden
             onChange={(e) => {
               void onFiles(e.target.files);
@@ -171,7 +233,7 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
           {step.name === 'pick' && (
             <>
               <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Куди записати</legend>
+                <legend className={styles.label}>{fromFile ? 'Куди записати витрати' : 'Куди записати'}</legend>
                 <div className={styles.segmented} role="radiogroup" aria-label="Журнал">
                   {([who, 'shared'] as const).map((l) => (
                     <button
@@ -186,10 +248,30 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
                     </button>
                   ))}
                 </div>
-                <p className={scan.hint}>Кожну витрату потім можна зробити спільною чи поділити.</p>
+                <p className={scan.hint}>
+                  {fromFile
+                    ? 'Для файлу з іншого застосунку. У файлі звідси Журнал уже вказано; доходи завжди йдуть у твій.'
+                    : 'Кожну витрату потім можна зробити спільною чи поділити.'}
+                </p>
               </fieldset>
 
-              {online ? (
+              {fromFile ? (
+                <>
+                  <button
+                    type="button"
+                    className={`${app.buttonPrimary} ${scan.big}`}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    📄 Обрати файл
+                  </button>
+                  <p className={scan.hint}>
+                    Excel (.xlsx) чи CSV, експортований звідси або з іншого застосунку чи банку, або резервна копія
+                    (.json). Свій файл читаю одразу; чужий читає Gemini
+                    {online ? '' : ', тому для нього потрібен інтернет'}. Перед збереженням усе можна перевірити, а те,
+                    що вже записано, буде позначено.
+                  </p>
+                </>
+              ) : online ? (
                 <>
                   <button
                     type="button"
@@ -225,12 +307,8 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
                 <button type="button" className={app.button} onClick={() => fileInput.current?.click()}>
                   Інші файли
                 </button>
-                {step.files && (
-                  <button
-                    type="button"
-                    className={`${app.buttonPrimary} ${styles.save}`}
-                    onClick={() => step.files && void read(step.files)}
-                  >
+                {step.retry && (
+                  <button type="button" className={`${app.buttonPrimary} ${styles.save}`} onClick={step.retry}>
                     Спробувати ще раз
                   </button>
                 )}
@@ -245,6 +323,7 @@ export function BankSheet({ firebaseApp, db, who, categories, startLedger, onSav
               initial={step.rows}
               recorded={step.recorded}
               checked={step.checked}
+              theirs={step.theirs}
               onSave={save}
               onRetake={() => fileInput.current?.click()}
             />
@@ -262,16 +341,21 @@ interface ReviewProps {
   recorded: Recorded[];
   /** False when the duplicate check couldn't run. */
   checked: boolean;
+  /** Rows of an imported file left out: the other person paid them. */
+  theirs: number;
   onSave: (rows: BankRow[]) => void;
   onRetake: () => void;
 }
 
-function Review({ who, categories, initial, recorded, checked, onSave, onRetake }: ReviewProps) {
+function Review({ who, categories, initial, recorded, checked, theirs, onSave, onRetake }: ReviewProps) {
   const [rows, setRows] = useState(initial);
   const [badRows, setBadRows] = useState<ReadonlySet<string>>(new Set());
   const dups = findDuplicates(rows, recorded);
   const chosen = rows.filter((r) => r.include);
-  const sum = chosen.reduce((s, r) => s + r.amount, 0);
+  const spent = chosen.filter((r) => r.kind === 'expense');
+  const earned = chosen.filter((r) => r.kind === 'income');
+  const sum = spent.reduce((s, r) => s + r.amount, 0);
+  const income = earned.reduce((s, r) => s + r.amount, 0);
   const owed = chosen.reduce((s, r) => s + owedFor(r.amount, r.split), 0);
   const valid = chosen.every((r) => !badRows.has(r.key) && isIsoDate(r.date));
 
@@ -289,6 +373,12 @@ function Review({ who, categories, initial, recorded, checked, onSave, onRetake 
   return (
     <>
       {!checked && <p className={scan.warn}>Не вдалося перевірити, чи щось із цього вже записано.</p>}
+      {theirs > 0 && (
+        <p className={scan.hint}>
+          Пропущено {theirs}: за них платив {PERSON_MARK[who === 'her' ? 'his' : 'her']}, тож імпортувати їх може лише
+          він.
+        </p>
+      )}
       <div className={scan.lines}>
         <span className={styles.label}>
           Знайдено ({rows.length}), обрано {chosen.length}
@@ -310,12 +400,18 @@ function Review({ who, categories, initial, recorded, checked, onSave, onRetake 
         <div className={scan.preview}>
           <span className={styles.label}>Буде записано</span>
           <ul>
-            <li>
-              <span>
-                {chosen.length} {chosen.length === 1 ? 'витрата' : chosen.length < 5 ? 'витрати' : 'витрат'}
-              </span>
-              <span className={scan.money}>{formatPln(sum)}</span>
-            </li>
+            {spent.length > 0 && (
+              <li>
+                <span>{plural(spent.length, 'витрата', 'витрати', 'витрат')}</span>
+                <span className={scan.money}>{formatPln(sum)}</span>
+              </li>
+            )}
+            {earned.length > 0 && (
+              <li>
+                <span>{plural(earned.length, 'дохід', 'доходи', 'доходів')}</span>
+                <span className={scan.money}>+{formatPln(income)}</span>
+              </li>
+            )}
             {owed > 0 && (
               <li>
                 <span>
@@ -355,9 +451,17 @@ interface RowProps {
   onValid: (ok: boolean) => void;
 }
 
+/** "1 витрата", "3 витрати", "12 витрат". */
+function plural(n: number, one: string, few: string, many: string): string {
+  const last = n % 10;
+  const teen = n % 100 >= 11 && n % 100 <= 14;
+  return `${n} ${!teen && last === 1 ? one : !teen && last >= 2 && last <= 4 ? few : many}`;
+}
+
 function RowEditor({ who, row, duplicate, categories, onChange, onValid }: RowProps) {
   const [amountText, setAmountText] = useState(amountInputValue(row.amount));
-  const choices = categoriesOf(categories, row.ledger, 'expense').filter((c) => !c.archived);
+  const choices = categoriesOf(categories, row.ledger, row.kind).filter((c) => !c.archived);
+  const income = row.kind === 'income';
 
   return (
     <div className={`${scan.line} ${own.row}`} data-ledger={row.ledger} data-off={!row.include}>
@@ -384,29 +488,34 @@ function RowEditor({ who, row, duplicate, categories, onChange, onValid }: RowPr
             onChange((r) => ({ ...r, date: v }));
           }}
         />
-        <select
-          className={scan.ledgerBtn}
-          value={whoseOf(row.ledger === 'shared', row.split)}
-          aria-label="Чия витрата"
-          disabled={!row.include}
-          onChange={(e) => {
-            const { shared, split } = fromWhose(e.target.value as Whose);
-            onChange((r) => moveRow(r, shared ? 'shared' : who, split, categories));
-          }}
-        >
-          {WHOSE.map((w) => (
-            <option key={w} value={w}>
-              {whoseLabel(w, who)}
-            </option>
-          ))}
-        </select>
+        {income ? (
+          // Income is only ever personal.
+          <span className={`${scan.ledgerBtn} ${own.income}`}>дохід</span>
+        ) : (
+          <select
+            className={scan.ledgerBtn}
+            value={whoseOf(row.ledger === 'shared', row.split)}
+            aria-label="Чия витрата"
+            disabled={!row.include}
+            onChange={(e) => {
+              const { shared, split } = fromWhose(e.target.value as Whose);
+              onChange((r) => moveRow(r, shared ? 'shared' : who, split, categories));
+            }}
+          >
+            {WHOSE.map((w) => (
+              <option key={w} value={w}>
+                {whoseLabel(w, who)}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <input
         className={`${styles.input} ${scan.name}`}
         value={row.merchant}
         maxLength={NOTE_MAX}
-        placeholder="кому заплачено"
+        placeholder={income ? 'від кого' : 'кому заплачено'}
         aria-label="Опис"
         disabled={!row.include}
         onChange={(e) => {

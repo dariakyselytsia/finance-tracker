@@ -25,6 +25,7 @@ const categories: Category[] = [
 const row = (over: Partial<BankRow>): BankRow => ({
   key: 'k',
   include: true,
+  kind: 'expense',
   date: '2026-12-06',
   amount: 4599,
   merchant: 'Biedronka',
@@ -33,6 +34,7 @@ const row = (over: Partial<BankRow>): BankRow => ({
   categoryId: 'groceries',
   foreignCurrency: null,
   original: null,
+  tag: '',
   ...over,
 });
 

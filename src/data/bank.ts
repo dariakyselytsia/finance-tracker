@@ -1,4 +1,4 @@
-import { categoriesOf, OTHER_ID, type Category } from './categories';
+import { categoriesOf, OTHER_ID, type Category, type CategoryKind } from './categories';
 import { toPln, type Original } from './currency';
 import { isIsoDate, today, type IsoDate } from './dates';
 import { AMOUNT_MAX, type Grosze } from './money';
@@ -6,12 +6,14 @@ import type { Split } from './split';
 import { NOTE_MAX } from './transactions';
 import type { LedgerId } from './types';
 
-/** One payment read from a banking screenshot or statement, while it is reviewed. */
+/** One payment read from a banking screenshot, a statement or an imported file, while it is reviewed. */
 export interface BankRow {
   /** Stable React key; not stored. */
   key: string;
   /** Saved only when ticked. */
   include: boolean;
+  /** Banking screenshots give only Expenses; an imported file can have income too. */
+  kind: CategoryKind;
   date: IsoDate;
   amount: Grosze;
   /** The merchant or recipient; becomes the Expense's note. */
@@ -28,6 +30,8 @@ export interface BankRow {
   foreignCurrency: string | null;
   /** The amount as the bank showed it, once converted at a rate. */
   original: Original | null;
+  /** A Deduction's Tag ("ZUS"), from an imported file; empty otherwise. */
+  tag: string;
 }
 
 /** What the model is asked to return (amounts as printed). */
@@ -41,7 +45,7 @@ export interface ModelPayment {
 }
 
 let keySeq = 0;
-const newKey = () => `bank-${++keySeq}`;
+export const newKey = () => `bank-${++keySeq}`;
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
@@ -51,31 +55,45 @@ const toGrosze = (v: unknown): Grosze => {
 };
 
 /**
- * Turns the model's answer into rows for review: only money going out, with
- * an amount. Unknown Categories become Other; a missing date becomes today.
+ * Turns the model's answer into rows for review, those with an amount: money
+ * going out, and with `incomes` money coming in too (to the person's own
+ * Ledger, `who`: income is never shared). Unknown Categories become Other; a
+ * missing date becomes today.
  */
-export function rowsFromModel(raw: unknown, ledger: LedgerId, categories: readonly Category[]): BankRow[] {
-  const allowed = new Set(
-    categoriesOf(categories, ledger, 'expense')
-      .filter((c) => !c.archived)
-      .map((c) => c.id),
-  );
+export function rowsFromModel(
+  raw: unknown,
+  ledger: LedgerId,
+  categories: readonly Category[],
+  incomes: { who: LedgerId } | null = null,
+): BankRow[] {
+  const allowed = (l: LedgerId, kind: CategoryKind) =>
+    new Set(
+      categoriesOf(categories, l, kind)
+        .filter((c) => !c.archived)
+        .map((c) => c.id),
+    );
+  const expenseIds = allowed(ledger, 'expense');
+  const incomeIds = incomes ? allowed(incomes.who, 'income') : new Set<string>();
   const list = Array.isArray(raw) ? (raw as ModelPayment[]) : [];
   return list
-    .filter((p) => p && p.outgoing !== false)
+    .filter((p) => p && (p.outgoing !== false || incomes))
     .map((p): BankRow => {
       const currency = text(p.currency, 8).toUpperCase();
+      const kind: CategoryKind = p.outgoing === false ? 'income' : 'expense';
+      const ids = kind === 'income' ? incomeIds : expenseIds;
       return {
         key: newKey(),
         include: true,
+        kind,
         date: typeof p.date === 'string' && isIsoDate(p.date) ? p.date : today(),
         amount: toGrosze(p.amount),
         merchant: text(p.merchant, NOTE_MAX),
-        ledger,
+        ledger: kind === 'income' && incomes ? incomes.who : ledger,
         split: 'none',
-        categoryId: typeof p.categoryId === 'string' && allowed.has(p.categoryId) ? p.categoryId : OTHER_ID.expense,
+        categoryId: typeof p.categoryId === 'string' && ids.has(p.categoryId) ? p.categoryId : OTHER_ID[kind],
         foreignCurrency: /^[A-Z]{3}$/.test(currency) && currency !== 'PLN' ? currency : null,
         original: null,
+        tag: '',
       };
     })
     .filter((r) => r.amount > 0);
@@ -86,17 +104,21 @@ export function rowsFromModel(raw: unknown, ledger: LedgerId, categories: readon
  * active one with the same id (the defaults do), otherwise it goes to Other.
  */
 export function moveRow(row: BankRow, to: LedgerId, split: Split, categories: readonly Category[]): BankRow {
-  const keeps = categoriesOf(categories, to, 'expense').some((c) => c.id === row.categoryId && !c.archived);
+  const keeps = categoriesOf(categories, to, row.kind).some((c) => c.id === row.categoryId && !c.archived);
   return {
     ...row,
     ledger: to,
     split: to === 'shared' ? split : 'none',
-    categoryId: keeps ? row.categoryId : OTHER_ID.expense,
+    categoryId: keeps ? row.categoryId : OTHER_ID[row.kind],
+    // A Tag is only on a personal Expense.
+    tag: to === 'shared' ? '' : row.tag,
   };
 }
 
 /** Something already recorded that a payment could be. */
 export interface Recorded {
+  /** An Expense when left out. */
+  kind?: CategoryKind;
   date: IsoDate;
   amount: Grosze;
   /** What to show: the Store of a Receipt, or an Expense's note. */
@@ -118,16 +140,16 @@ function daysBetween(a: IsoDate, b: IsoDate): number {
 export function findDuplicates(rows: readonly BankRow[], recorded: readonly Recorded[]): Map<string, Recorded> {
   const out = new Map<string, Recorded>();
   rows.forEach((row, i) => {
-    const near = (r: { date: IsoDate; amount: Grosze }) =>
-      r.amount === row.amount && daysBetween(r.date, row.date) <= DAYS_APART;
+    const near = (r: Recorded) =>
+      (r.kind ?? 'expense') === row.kind && r.amount === row.amount && daysBetween(r.date, row.date) <= DAYS_APART;
     const known = recorded.find(near);
     if (known) {
       out.set(row.key, known);
       return;
     }
-    const earlier = rows.slice(0, i).find((r) => r.amount === row.amount && r.date === row.date);
+    const earlier = rows.slice(0, i).find((r) => r.kind === row.kind && r.amount === row.amount && r.date === row.date);
     if (earlier && earlier.merchant.toLowerCase() === row.merchant.toLowerCase())
-      out.set(row.key, { date: earlier.date, amount: earlier.amount, label: 'вище в цьому ж імпорті' });
+      out.set(row.key, { kind: row.kind, date: earlier.date, amount: earlier.amount, label: 'вище в цьому ж імпорті' });
   });
   return out;
 }

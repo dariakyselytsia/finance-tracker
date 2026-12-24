@@ -197,10 +197,11 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - A found product counts on its own (the beer, not the whole Receipt), unless its Receipt's or Expense's whole Transaction is found too, so nothing counts twice.
 - On top: spent in all, how many and the average, about how often, personal and shared, the usual Store, income apart. Then month by month, each with its sum and a bar against the biggest month. A tap opens the Expense or the Receipt over the search.
 
-### 24. Export and import
-- Export to CSV and Excel: Transactions, Receipt lines, Debts and Deposits, by date range; also a full backup.
-- Import: Transactions from a CSV or Excel file (from another app, or a backup), with a review like the bank import's, duplicates flagged.
-- To settle first: which columns, whether a backup can be restored as a whole, and whose data an export holds (only what the person can see).
+### 24. Export and import ✓
+- «Експорт і імпорт» in the account menu. Export by period (this month, last month, this year, everything, or chosen days) to one Excel file with a sheet each for Transactions, products (Receipt lines and products on Expenses), Debts and Deposits, or one of them as CSV (";" and a decimal comma, as Excel opens it here). Only what the person can see: their own and the shared.
+- Backup: everything visible, from every month, as one .json file. It isn't restored as a whole; its Transactions come back through import.
+- Import: this app's own Excel, CSV or backup is read at once; another app's or a bank's table is read by Gemini, income included. Either way the bank import's review follows, now with income rows; what is recorded already is flagged, and rows the other person paid are left to them.
+- Excel files are written and read without a library (a small ZIP writer and reader in `zip.ts`, `xlsx.ts`).
 
 ### 25. The month by AI
 - When a month ends, "Підсумки листопада ✨": not a paragraph but a few cards, each a finding with its own small picture: a title for the month ("місяць кав і подарунків"), what stood out against the usual, the unusual Expense, a pattern (weekends, one Store, one week), what got dearer on the Receipts, and one suggestion for the next month, checked against Category limits when there are any.

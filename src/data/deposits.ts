@@ -39,7 +39,7 @@ export function byDateDesc(a: Deposit, b: Deposit): number {
   return a.date < b.date ? 1 : a.date > b.date ? -1 : a.id.localeCompare(b.id);
 }
 
-function read(snap: QuerySnapshot): Deposit[] {
+export function read(snap: QuerySnapshot): Deposit[] {
   return snap.docs.map((d) => {
     const v = d.data();
     return {
