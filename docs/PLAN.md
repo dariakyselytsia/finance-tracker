@@ -182,7 +182,7 @@ All amounts are stored as integers in grosze (1 zł = 100) to avoid rounding err
 - The Display currency can always be typed in, and a new Expense or Income starts in it.
 - Settled: one rate for everything (today's), not each Transaction's own day's, so months compare by spending, not by the rate.
 
-Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's: the small ones first, then export and import, the month by AI, shortcuts, the year in money and quick entry, then the rest; trips, the wish list, running low at home and challenges came in the second round.
+Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's, changed on 2026-12-25 and renumbered from 26 on: quick entry first; running low at home, the shared wish list and Deposit returns moved up; Category limits, savings goals, and shortcuts and automations last.
 
 ### 21. Month forecast ✓
 - The pace already computed for «Темп витрат» projects the month's end: what is spent so far plus what the usual month spends on the days left (so rent paid on the 1st isn't counted again); with no usual month yet, the daily average so far.
@@ -204,55 +204,58 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - Excel files are written and read without a library (a small ZIP writer and reader in `zip.ts`, `xlsx.ts`).
 
 ### 25. The month by AI ✓
-- "Підсумки листопада ✨": a title for the month ("місяць кав і подарунків"), two or three sentences about it with the spent sum against the usual (and the share of income, or who paid what), then up to five cards, each a finding with its own small picture: what stood out against the usual (Categories, bars now and usual), the unusual Expense (against the usual one in its Category), a pattern (weekdays, weeks or one Store, as columns), what got dearer or cheaper on the Receipts (before → now), and one suggestion for the next month. Category limits (step 29) can join the suggestion later.
+- "Підсумки листопада ✨": a title for the month ("місяць кав і подарунків"), two or three sentences about it with the spent sum against the usual (and the share of income, or who paid what), then up to five cards, each a finding with its own small picture: what stood out against the usual (Categories, bars now and usual), the unusual Expense (against the usual one in its Category), a pattern (weekdays, weeks or one Store, as columns), what got dearer or cheaper on the Receipts (before → now), and one suggestion for the next month. Category limits (step 34) can join the suggestion later.
 - The app works out the facts (`story.ts`); Gemini (free tier) only picks and words them and names which facts each card is about; a card pointing at anything unknown is dropped, and the pictures and sums come from the facts. Saved with its facts in `stories/{ledger}_{month}` (a personal one readable by its owner only, the shared one by both), made again only on «Написати наново».
 - For each Ledger apart, personal and shared. In the Ledger, a card for any past month shown, and for last month in a new month's first week; in «Статистика», for the picked past month.
 
-### 26. Shortcuts and automations
-- Home-screen shortcuts on the app's icon (web app manifest `shortcuts`): «+ Витрата», «Скан Чека», «З банку».
-- Automations: a link that opens the Expense form already filled in (amount, note, Category, shared), so an iOS Shortcut or an Android automation can add an Expense, e.g. one that runs after a card payment and passes its amount and merchant.
-- To settle first: which automations are worth it on your phones, and whether such a link saves at once or only fills the form.
+### 26. Quick entry: text and voice
+- Type or say "кава 12 злотих", "продукти 84 Biedronka навпіл" and get the Expense form filled in: amount, Category, note, Whose, Currency. Gemini (free tier, as for Receipts) reads the text; the browser's own speech recognition turns speech into text, free and with no key.
+- Settled: a line at the top of the form that + opens. One Expense fills the form; several at once ("кава 12, таксі 30") open the same review list as the bank import.
+- Leaning towards sending the recorded voice to Gemini instead of the browser's speech recognition, which is unreliable in a home-screen app on iPhone.
 
 ### 27. Year in money
 - "Рік у грошах", like a year-end recap: the biggest Categories, the most expensive day and month, the favourite Store, who paid more for the shared, what got dearer the most, Recurring payments over the year, a few playful facts. As cards to swipe through, in the person's theme.
 - To settle first: which facts, personal and shared or both, and whether it can be shared as a picture.
 
-### 28. Quick entry: text and voice
-- Type or say "кава 12 злотих", "продукти 84 Biedronka навпіл" and get the Expense form filled in: amount, Category, note, Whose, Currency. Gemini (free tier, as for Receipts) reads the text; the browser's own speech recognition turns speech into text, free and with no key.
-- To settle first: where the entry lives (a field above the Ledger, a button by +), and whether several Expenses can be said at once.
+### 28. Running low at home
+- From Receipts: how often each product is bought and when it was bought last, so "молоко: зазвичай раз на тиждень, востаннє 9 днів тому" shows before shopping, with a tap to add it to the shopping list.
+- To settle first: which products count (bought at least three times), and where the hints show (the shopping list, a card).
 
-### 29. Category limits
-- A monthly limit per Category ("Кафе 400 zł"), shown in the Ledger's bars and the Overview: how much is left, amber from 80%, red past it; with the month forecast (step 21), whether it will be passed at this pace.
-- To settle first: limits per person and for the shared Ledger, whether they carry over, and whether there is a limit for the month as a whole.
+### 29. Shared wish list
+- Things to buy later ("пилосос ~800 zł"), each with a rough price, who wants it and how much is put aside; the price can be followed from Receipts when it is bought in a Store you scan; "купили" turns it into an Expense.
+- To settle first: whether putting money aside here is the same as a savings goal (step 35), and whether the list is shared only.
 
-### 30. Recurring payments and reminders
+### 30. Deposit returns on a later Receipt
+- When a scanned Receipt has "Zwrot kaucji", offer to mark open Deposits as returned for that amount, instead of by hand.
+- To settle first: how to match the amount to Deposits (oldest first, or picked), and what to do when it doesn't add up.
+
+### 31. Recurring payments and reminders
 - The Recurring payments found in statistics get their own list: each one's yearly cost ("Spotify 360 zł/рік"), when the next is due, and whether this month's has come; one can be confirmed or dismissed.
 - Reminders: "завтра Оренда", "3 Кауції чекають повернення", "ти ще не вносила витрати 3 дні". Push notifications through Firebase Cloud Messaging (free); with no Cloud Functions on the Spark plan, a scheduled GitHub Actions workflow can send them. On iPhone this works only for the app added to the home screen.
 - To settle first: which reminders, at what time, and whether in-app reminders (a card in the Ledger) are enough to start with.
 
-### 31. Savings goals
-- A goal ("Відпустка: 8 000 zł до червня"), personal or shared: money put towards it, who put how much, and when it will be reached at this pace.
-- To settle first: whether money put aside is a Transaction (and leaves the month's balance) or only a mark, and whether a goal can be spent from.
-
-### 32. Deposit returns on a later Receipt
-- When a scanned Receipt has "Zwrot kaucji", offer to mark open Deposits as returned for that amount, instead of by hand.
-- To settle first: how to match the amount to Deposits (oldest first, or picked), and what to do when it doesn't add up.
-
-### 33. Trips and events
+### 32. Trips and events
 - A tag on Transactions across Categories ("Відень, грудень 2026"): what the trip cost in all, on what, per day, in which currencies, and who owes whom for it alone. Tagging can follow dates: everything between the trip's first and last day, offered for review.
 - To settle first: whether a trip is shared only or personal too, and whether its Debts are settled apart from the rest.
 
-### 34. Shared wish list
-- Things to buy later ("пилосос ~800 zł"), each with a rough price, who wants it and how much is put aside; the price can be followed from Receipts when it is bought in a Store you scan; "купили" turns it into an Expense.
-- To settle first: whether putting money aside here is the same as a savings goal (step 31), and whether the list is shared only.
-
-### 35. Running low at home
-- From Receipts: how often each product is bought and when it was bought last, so "молоко: зазвичай раз на тиждень, востаннє 9 днів тому" shows before shopping, with a tap to add it to the shopping list.
-- To settle first: which products count (bought at least three times), and where the hints show (the shopping list, a card).
-
-### 36. Challenges and achievements
+### 33. Challenges and achievements
 - Challenges taken on together or alone ("тиждень без доставки", "місяць у межах лімітів", "кафе не більше 3 разів"), followed from Transactions, and stickers for what was reached, drawn per theme.
 - To settle first: which challenges, who sees whose, and whether there are streaks.
+
+### 34. Category limits
+- A monthly limit per Category ("Кафе 400 zł"), shown in the Ledger's bars and the Overview: how much is left, amber from 80%, red past it; with the month forecast (step 21), whether it will be passed at this pace.
+- To settle first: limits per person and for the shared Ledger, whether they carry over, and whether there is a limit for the month as a whole.
+
+### 35. Savings goals
+- A goal ("Відпустка: 8 000 zł до червня"), personal or shared: money put towards it, who put how much, and when it will be reached at this pace.
+- To settle first: whether money put aside is a Transaction (and leaves the month's balance) or only a mark, and whether a goal can be spent from.
+
+### 36. Shortcuts and automations
+- A link opens the Expense form filled in (amount, note, Category, Whose), and Apple's Shortcuts call it. The phones are two iPhones and an iPad, where a web app has no long-press shortcuts on its icon.
+- Ideas to choose from: "+ Витрата", "Скан Чека" or "Швидкий запис" as a home-screen button, a widget, the Action button or by Siri; the form opened after an Apple Pay payment with its amount and shop; a reminder on some day of the month.
+- Leaning towards: the link only fills the form and never saves by itself; the Category comes from the last Expense at the same Store.
+- Known limits, from reports rather than Apple's docs: the payment trigger can time out or pass an empty amount, and also fires for a declined payment; a link opens Safari (with its own sign-in) rather than the home-screen app, unless the undocumented `webapp://` prefix works.
+- To settle first: which shortcuts would be useful; put last because that isn't clear yet.
 
 ### Themes ✓
 - Taken out of order, after step 16. The classic design gets themes: the same layout with other colours, type and decoration. Classic (as before), Retro and Matrix, after pack-list's designs. Each person picks one in the account menu; it is remembered per device (`finance:theme` in localStorage).
@@ -268,5 +271,6 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - More themes will come from designs made in Claude Design: each is one more CSS file and an entry in `themes.ts`.
 
 ## Later
+
 - Other designs
 - Another brainstorm for new ideas, when steps 21–36 are done or as they go
