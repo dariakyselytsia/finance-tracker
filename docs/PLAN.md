@@ -208,10 +208,10 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - The app works out the facts (`story.ts`); Gemini (free tier) only picks and words them and names which facts each card is about; a card pointing at anything unknown is dropped, and the pictures and sums come from the facts. Saved with its facts in `stories/{ledger}_{month}` (a personal one readable by its owner only, the shared one by both), made again only on «Написати наново».
 - For each Ledger apart, personal and shared. In the Ledger, a card for any past month shown, and for last month in a new month's first week; in «Статистика», for the picked past month.
 
-### 26. Quick entry: text and voice
-- Type or say "кава 12 злотих", "продукти 84 Biedronka навпіл" and get the Expense form filled in: amount, Category, note, Whose, Currency. Gemini (free tier, as for Receipts) reads the text; the browser's own speech recognition turns speech into text, free and with no key.
-- Settled: a line at the top of the form that + opens. One Expense fills the form; several at once ("кава 12, таксі 30") open the same review list as the bank import.
-- Leaning towards sending the recorded voice to Gemini instead of the browser's speech recognition, which is unreliable in a home-screen app on iPhone.
+### 26. Quick entry: text and voice ✓
+- A line at the top of the form that + opens: type or say "продукти 84 Biedronka навпіл" and the form fills in: amount, currency, Category, note, Whose, date ("вчора"), a tax's Tag, or income. What wasn't said stays as the form had it; what isn't clear stays empty to be picked. Nothing is saved until the person saves.
+- Several at once ("кава 12, таксі 30") open the bank import's review list; ones without an amount are named and left out, ones like something recorded are flagged but stay ticked, and «Змінити текст» goes back.
+- Gemini (free tier) reads the text, and the voice too: up to 30 seconds, recorded in the browser and turned into 16 kHz WAV (`voice.ts`), because the browser's own speech recognition is unreliable in a home-screen app on iPhone. The recording isn't kept.
 
 ### 27. Year in money
 - "Рік у грошах", like a year-end recap: the biggest Categories, the most expensive day and month, the favourite Store, who paid more for the shared, what got dearer the most, Recurring payments over the year, a few playful facts. As cards to swipe through, in the person's theme.

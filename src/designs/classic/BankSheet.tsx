@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import { duplicateRange, findDuplicates, moveRow, withRate, type BankRow, type Recorded } from '../../data/bank';
@@ -32,6 +32,8 @@ interface Props {
   startLedger: LedgerId;
   /** Banking screenshots and statements (the default), or a file exported from here or another app. */
   source?: 'bank' | 'file';
+  /** Entries already read by the quick entry: straight to the review, with a way back to their text. */
+  quick?: { rows: BankRow[]; missing: string[]; onBack: () => void };
   onSaved: (date: string) => void;
   onClose: () => void;
   onError: (message: string) => void;
@@ -88,11 +90,13 @@ export function BankSheet({
   categories,
   startLedger,
   source = 'bank',
+  quick,
   onSaved,
   onClose,
   onError,
 }: Props) {
   const fromFile = source === 'file';
+  const title = quick ? 'Швидкий запис' : fromFile ? 'Імпорт з файлу' : 'З банку';
   const [ledger, setLedger] = useState<LedgerId>(startLedger);
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const online = useOnline();
@@ -118,12 +122,14 @@ export function BankSheet({
       if (rows.length === 0) {
         setStep({
           name: 'failed',
-          retry,
-          message: fromFile
-            ? theirs
-              ? `У файлі лише записи, за які платив ${PERSON_MARK[who === 'her' ? 'his' : 'her']}: їх імпортує він сам.`
-              : 'Не знайшла жодної Транзакції у файлі.'
-            : 'Не знайшла жодної витрати. Спробуй інший скріншот.',
+          retry: quick ? null : retry,
+          message: quick
+            ? 'Не почула жодної суми. Допиши суми в тексті.'
+            : fromFile
+              ? theirs
+                ? `У файлі лише записи, за які платив ${PERSON_MARK[who === 'her' ? 'his' : 'her']}: їх імпортує він сам.`
+                : 'Не знайшла жодної Транзакції у файлі.'
+              : 'Не знайшла жодної витрати. Спробуй інший скріншот.',
         });
         return;
       }
@@ -138,7 +144,8 @@ export function BankSheet({
       const dups = findDuplicates(rows, recorded);
       setStep({
         name: 'review',
-        rows: rows.map((r) => ({ ...r, include: !dups.has(r.key) })),
+        // Entries just typed or said are meant, even when like something recorded: only flagged.
+        rows: rows.map((r) => ({ ...r, include: Boolean(quick) || !dups.has(r.key) })),
         recorded,
         checked,
         theirs,
@@ -147,6 +154,13 @@ export function BankSheet({
       setStep({ name: 'failed', retry, message: errorMessage(err) });
     }
   }
+
+  useEffect(() => {
+    if (!quick) return;
+    const start = () => void review(quick.rows.length, async () => ({ rows: quick.rows, theirs: 0 }), start);
+    start();
+    // Read once, when the sheet opens.
+  }, []);
 
   function read(files: BankFile[]) {
     void review(
@@ -207,12 +221,12 @@ export function BankSheet({
         data-ledger={ledger}
         role="dialog"
         aria-modal="true"
-        aria-label={fromFile ? 'Імпорт з файлу' : 'З банку'}
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.form}>
           <div className={styles.head}>
-            <h2 className={scan.title}>{fromFile ? 'Імпорт з файлу' : 'З банку'}</h2>
+            <h2 className={scan.title}>{title}</h2>
             <button type="button" className={styles.close} aria-label="Закрити" onClick={onClose}>
               ×
             </button>
@@ -230,7 +244,7 @@ export function BankSheet({
             }}
           />
 
-          {step.name === 'pick' && (
+          {step.name === 'pick' && !quick && (
             <>
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>{fromFile ? 'Куди записати витрати' : 'Куди записати'}</legend>
@@ -296,7 +310,9 @@ export function BankSheet({
               <span className={own.spinner} aria-hidden="true">
                 🏦
               </span>
-              <p className={scan.readingText}>Читаю {step.count === 1 ? 'файл' : `файли (${step.count})`}…</p>
+              <p className={scan.readingText}>
+                {quick ? 'Перевіряю…' : `Читаю ${step.count === 1 ? 'файл' : `файли (${step.count})`}…`}
+              </p>
             </div>
           )}
 
@@ -304,8 +320,12 @@ export function BankSheet({
             <>
               <p className={styles.problem}>{step.message}</p>
               <div className={styles.actions}>
-                <button type="button" className={app.button} onClick={() => fileInput.current?.click()}>
-                  Інші файли
+                <button
+                  type="button"
+                  className={app.button}
+                  onClick={quick ? quick.onBack : () => fileInput.current?.click()}
+                >
+                  {quick ? 'Змінити текст' : 'Інші файли'}
                 </button>
                 {step.retry && (
                   <button type="button" className={`${app.buttonPrimary} ${styles.save}`} onClick={step.retry}>
@@ -325,7 +345,9 @@ export function BankSheet({
               checked={step.checked}
               theirs={step.theirs}
               onSave={save}
-              onRetake={() => fileInput.current?.click()}
+              missing={quick?.missing ?? []}
+              retakeLabel={quick ? 'Змінити текст' : 'Інші файли'}
+              onRetake={quick ? quick.onBack : () => fileInput.current?.click()}
             />
           )}
         </div>
@@ -344,10 +366,24 @@ interface ReviewProps {
   /** Rows of an imported file left out: the other person paid them. */
   theirs: number;
   onSave: (rows: BankRow[]) => void;
+  /** Quick entries left out for having no amount. */
+  missing: string[];
+  retakeLabel: string;
   onRetake: () => void;
 }
 
-function Review({ who, categories, initial, recorded, checked, theirs, onSave, onRetake }: ReviewProps) {
+function Review({
+  who,
+  categories,
+  initial,
+  recorded,
+  checked,
+  theirs,
+  missing,
+  retakeLabel,
+  onSave,
+  onRetake,
+}: ReviewProps) {
   const [rows, setRows] = useState(initial);
   const [badRows, setBadRows] = useState<ReadonlySet<string>>(new Set());
   const dups = findDuplicates(rows, recorded);
@@ -373,6 +409,9 @@ function Review({ who, categories, initial, recorded, checked, theirs, onSave, o
   return (
     <>
       {!checked && <p className={scan.warn}>Не вдалося перевірити, чи щось із цього вже записано.</p>}
+      {missing.length > 0 && (
+        <p className={scan.warn}>Без суми, тому не записую: {missing.join(', ')}. Допиши суму в тексті.</p>
+      )}
       {theirs > 0 && (
         <p className={scan.hint}>
           Пропущено {theirs}: за них платив {PERSON_MARK[who === 'her' ? 'his' : 'her']}, тож імпортувати їх може лише
@@ -427,7 +466,7 @@ function Review({ who, categories, initial, recorded, checked, theirs, onSave, o
 
       <div className={styles.actions}>
         <button type="button" className={app.button} onClick={onRetake}>
-          Інші файли
+          {retakeLabel}
         </button>
         <button
           type="button"

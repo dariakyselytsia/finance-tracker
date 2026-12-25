@@ -17,7 +17,9 @@ import {
 } from '../../data/transactions';
 import { addItem } from '../../data/shopping';
 import { deleteTransaction, saveTransaction, type ProductsSave } from '../../data/transactionStore';
+import type { BankRow } from '../../data/bank';
 import { rememberTag } from '../../data/categoryStore';
+import { rowsFromQuick } from '../../data/quickEntry';
 import type { LedgerId, Person } from '../../data/types';
 import { depositLedger, openTotal } from '../../data/deposits';
 import { useDeposits } from '../../hooks/useDeposits';
@@ -51,7 +53,8 @@ interface Props {
   onStats: () => void;
 }
 
-type Editing = { tx: Transaction | null } | null;
+/** `quick` is the quick entry's text, when coming back to change it. */
+type Editing = { tx: Transaction | null; quick?: string } | null;
 type CategoryRef = { ledger: LedgerId; id: string };
 
 const signed = (g: number) => `${g < 0 ? '−' : g > 0 ? '+' : ''}${formatMoney(Math.abs(g))}`;
@@ -66,6 +69,9 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const closeImport = useCallback(() => setImporting(false), []);
+  /** Several entries typed or said at once, being reviewed. */
+  const [quick, setQuick] = useState<{ rows: BankRow[]; missing: string[]; text: string } | null>(null);
+  const closeQuick = useCallback(() => setQuick(null), []);
   const [searching, setSearching] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
   const [showDeposits, setShowDeposits] = useState(false);
@@ -540,13 +546,42 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
         />
       )}
 
+      {quick && (
+        <BankSheet
+          firebaseApp={firebaseApp}
+          db={db}
+          who={who}
+          categories={categories}
+          startLedger={ledger}
+          quick={{
+            ...quick,
+            onBack: () => {
+              setQuick(null);
+              setEditing({ tx: null, quick: quick.text });
+            },
+          }}
+          onSaved={(date) => {
+            setQuick(null);
+            setMonth(monthOf(date));
+          }}
+          onClose={closeQuick}
+          onError={setError}
+        />
+      )}
+
       {editing && (
         <TransactionSheet
+          firebaseApp={firebaseApp}
           db={db}
           who={who}
           categories={categories}
           transaction={editing.tx}
           startShared={isShared}
+          quickText={editing.quick}
+          onSeveral={(items, text) => {
+            setEditing(null);
+            setQuick({ ...rowsFromQuick(items, who), text });
+          }}
           onSave={save}
           onDelete={() => {
             if (editing.tx) write(deleteTransaction(db, editing.tx));

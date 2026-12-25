@@ -1,4 +1,5 @@
-import { useContext, useEffect, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
 import {
   categoriesOf,
@@ -22,6 +23,7 @@ import { AMOUNT_MAX, amountInputValue, formatMoney, formatPln, parseAmount, type
 import { loadPricePoints } from '../../data/priceStore';
 import type { PricePoint } from '../../data/prices';
 import { parseProducts, productInput, type Product, type ProductInput } from '../../data/products';
+import type { QuickItem } from '../../data/quickEntry';
 import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split';
 import { loadProducts, type ProductsSave } from '../../data/transactionStore';
 import { NOTE_MAX, type Transaction, type TransactionDraft } from '../../data/transactions';
@@ -31,10 +33,12 @@ import app from './App.module.css';
 import { CurrenciesContext, DisplayContext } from './currencies';
 import { PERSON_MARK } from './people';
 import { ProductsField, ProductsList } from './ProductsField';
+import { QuickEntry } from './QuickEntry';
 import styles from './Sheet.module.css';
 import { Backdrop } from './Backdrop';
 
 interface Props {
+  firebaseApp: FirebaseApp;
   db: Firestore;
   /** The person using the app. */
   who: Person;
@@ -43,6 +47,10 @@ interface Props {
   transaction: Transaction | null;
   /** A new Transaction starts as a Shared expense (opened from the shared Ledger). */
   startShared: boolean;
+  /** The quick entry's text to start with, when coming back to change it. */
+  quickText?: string;
+  /** The quick entry held several entries: they are reviewed as a list instead of in this form. */
+  onSeveral: (items: QuickItem[], text: string) => void;
   /** `products` is null when they weren't loaded or can't be changed here: leave them as they are. */
   onSave: (draft: TransactionDraft, products: ProductsSave | null) => void;
   onDelete: () => void;
@@ -75,11 +83,14 @@ export function whoseLabel(w: Whose, payer: Person): string {
 type ProductsLoad = { status: 'loading' } | { status: 'ready'; saved: Product[]; store: string } | { status: 'failed' };
 
 export function TransactionSheet({
+  firebaseApp,
   db,
   who,
   categories,
   transaction,
   startShared,
+  quickText = '',
+  onSeveral,
   onSave,
   onDelete,
   onClose,
@@ -104,9 +115,10 @@ export function TransactionSheet({
   const shownIn = useContext(DisplayContext);
   const savedOriginal = transaction?.original ?? null;
   const currencies = ['PLN', ...enabled];
-  if (savedOriginal && !currencies.includes(savedOriginal.currency)) currencies.push(savedOriginal.currency);
   // A new one starts in the Display currency; a saved one in what it was entered in.
   const [currency, setCurrency] = useState<string>(savedOriginal?.currency ?? (transaction ? 'PLN' : shownIn));
+  // One not turned on: saved with the Transaction, or named in the quick entry.
+  for (const c of [savedOriginal?.currency, currency]) if (c && !currencies.includes(c)) currencies.push(c);
   const [amount, setAmount] = useState(
     transaction ? amountInputValue(savedOriginal ? savedOriginal.amount : transaction.amount) : '',
   );
@@ -266,8 +278,36 @@ export function TransactionSheet({
   }
 
   function pickWhose(w: Whose) {
+    beforeQuick.current = null;
     setWhose(w);
     keepCategoryIfIn(w !== 'mine' ? 'shared' : who, kind);
+  }
+
+  // Whose and currency as they were before the quick entry filled them, so
+  // reading a changed text doesn't inherit them from the last one. Picking
+  // either by hand makes what the form has count again.
+  const beforeQuick = useRef<{ whose: Whose; currency: string } | null>(null);
+
+  /** Fills the form from the quick entry; what it couldn't tell stays empty to be picked. */
+  function fill(items: QuickItem[], text: string) {
+    if (items.length > 1) {
+      onSeveral(items, text);
+      return;
+    }
+    const x = items[0];
+    beforeQuick.current ??= { whose, currency };
+    setKind(x.kind);
+    if (x.kind === 'expense') setWhose(x.whose);
+    setCurrency(x.currency);
+    if (x.currency === 'PLN') setRate({ status: 'none' });
+    setPlnText(null);
+    setAmount(x.amount === null ? '' : amountInputValue(x.amount));
+    setCategoryId(x.categoryId);
+    setDate(x.date);
+    setNote(x.note);
+    setTag(x.tag);
+    // Shows at once what is still missing.
+    setTried(true);
   }
 
   const owed = parsed === null ? 0 : owedFor(parsed, split);
@@ -319,6 +359,16 @@ export function TransactionSheet({
               ×
             </button>
           </div>
+
+          {!transaction && (
+            <QuickEntry
+              firebaseApp={firebaseApp}
+              categories={categories}
+              defaults={{ who, ...(beforeQuick.current ?? { whose, currency }) }}
+              startText={quickText}
+              onRead={fill}
+            />
+          )}
 
           {locked && (
             <div className={styles.locked}>
@@ -382,6 +432,7 @@ export function TransactionSheet({
                     className={styles.segment}
                     disabled={amountLocked && currency !== c}
                     onClick={() => {
+                      beforeQuick.current = null;
                       setCurrency(c);
                       setPlnText(null);
                       if (c === 'PLN') setRate({ status: 'none' });
