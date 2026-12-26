@@ -32,6 +32,7 @@ import { DepositsSheet } from './DepositsSheet';
 import { OriginalAmount } from './OriginalAmount';
 import { OverviewCards } from './OverviewCard';
 import { StoryEntry, StorySheet, storyMonth } from './StorySheet';
+import { festiveYear, YearEntry } from './year/YearEntry';
 import { FabIcon, ScreenArt } from './ThemeChrome';
 import { OverviewSheet } from './OverviewSheet';
 import { ReceiptSheet } from './ReceiptSheet';
@@ -363,6 +364,9 @@ export function LedgerScreen({ firebaseApp, db, who, categories, onStats }: Prop
               </section>
             )}
 
+            {festiveYear() !== null && (
+              <YearEntry key={ledger} db={db} who={who} ledger={ledger} year={festiveYear()!} categories={categories} />
+            )}
             {storyMonth(month) && (
               <StoryEntry
                 key={`${ledger}/${storyMonth(month)}/${storyVersion}`}

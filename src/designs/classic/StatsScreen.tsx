@@ -20,6 +20,7 @@ import { Legend, MonthColumns, SERIES, type Series } from './charts';
 import { PERSON_MARK } from './people';
 import { PricesView } from './PricesView';
 import { StoryEntry, StorySheet } from './StorySheet';
+import { YearEntry } from './year/YearEntry';
 import {
   CalendarCard,
   ContributionCard,
@@ -306,6 +307,18 @@ function Months({
           month={story}
           categories={categories}
           onClose={closeStory}
+        />
+      )}
+
+      {!noData && (
+        <YearEntry
+          key={`${ledger}/${months[selected].slice(0, 4)}`}
+          className={ov.wide}
+          db={db}
+          who={who}
+          ledger={ledger}
+          year={Number(months[selected].slice(0, 4))}
+          categories={categories}
         />
       )}
 

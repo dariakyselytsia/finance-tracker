@@ -1,0 +1,141 @@
+/* What the themes' slides have in common: how a page is laid out and how its words come in.
+   Fonts and colours come from the theme: --kick, --head, --body, --lit. */
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 9cqh 7cqw 9cqh;
+  overflow: hidden;
+  font-family: var(--body);
+}
+.kicker {
+  position: relative;
+  margin: 0 0 1.4cqh;
+  font: 600 3.1cqw/1.35 var(--kick);
+  letter-spacing: var(--kick-gap, 0.16em);
+  text-transform: var(--kick-case, uppercase);
+  color: var(--kick-ink, inherit);
+  animation: rise 0.7s 0.2s both;
+}
+.title {
+  position: relative;
+  margin: 0;
+  font: var(--head-weight, 600) 8.2cqw/1.14 var(--head);
+  letter-spacing: var(--head-gap, 0);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  animation: rise 0.8s 0.3s both;
+}
+.big {
+  position: relative;
+  font: var(--head-weight, 600) 15cqw/1.08 var(--head);
+  letter-spacing: var(--head-gap, 0);
+  color: var(--lit);
+  white-space: nowrap;
+  animation: press 0.7s 0.45s both cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.small {
+  position: relative;
+  margin: 1.2cqh 0 0;
+  font-size: 3.8cqw;
+  line-height: 1.45;
+  opacity: 0.8;
+  animation: rise 0.7s 0.7s both;
+}
+.hint {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + var(--hint-at, 3cqh));
+  margin: 0;
+  padding: 0 14cqw;
+  font: 500 3.5cqw/1.3 var(--kick);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+.list {
+  position: relative;
+  width: 100%;
+  margin: 2cqh 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 4cqw;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 4cqw;
+  padding: 1cqh 0;
+  text-align: left;
+  animation: rise 0.6s calc(0.9s + var(--i, 0) * 0.16s) both;
+}
+.list li > span:last-child {
+  white-space: nowrap;
+}
+.tap {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.burst {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+.burst > span {
+  position: absolute;
+  animation: fly 1.6s both cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+
+.balls {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+}
+.balls > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  cursor: grab;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5cqw);
+  }
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: 1.6;
+    filter: blur(6px);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes fly {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) rotate(0) scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--r)) rotate(var(--t)) scale(1.1);
+  }
+}

@@ -213,9 +213,12 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - Several at once ("кава 12, таксі 30") open the bank import's review list; ones without an amount are named and left out, ones like something recorded are flagged but stay ticked, and «Змінити текст» goes back.
 - Gemini (free tier) reads the text, and the voice too: up to 30 seconds, recorded in the browser and turned into 16 kHz WAV (`voice.ts`), because the browser's own speech recognition is unreliable in a home-screen app on iPhone. The recording isn't kept.
 
-### 27. Year in money
-- "Рік у грошах", like a year-end recap: the biggest Categories, the most expensive day and month, the favourite Store, who paid more for the shared, what got dearer the most, Recurring payments over the year, a few playful facts. As cards to swipe through, in the person's theme.
-- To settle first: which facts, personal and shared or both, and whether it can be shared as a picture.
+### 27. Year in money ✓
+- "Рік у грошах": a full-screen show of up to 15 slides: cover, the year in numbers, guess the first Category, the top ones, months, the dearest day, the biggest Expense, weekdays, days without Expenses, the favourite Store, the product of the year, what got dearer, Recurring payments, the two of you, and a "money character". A slide with too little behind it is left out, so a year just begun is short. The person's own Ledger or the shared one; no sharing as a picture.
+- The way in is a card in «Статистика», always, for the picked month's year; and in the Ledger from 20 December to 15 January.
+- The facts are worked out in `year.ts`, with no AI. `year/YearShow.tsx` is the show itself: a tap or swipe turns, holding pauses, it moves on by itself except where it waits for something to be done; with reduced motion nothing moves by itself. `year/kit.tsx` has what the themes share (sums that run up, a cover to wipe off, balls with weight, press and hold).
+- Every theme tells the year its own way, with its own art, transitions and things to touch, loaded only when opened: Noir an old magazine behind a lace curtain, Classic a keepsake album, Retro a computer of 2006, Matrix a break-in, Plum Glass chrome and glass, Sand & Dusk one day from dawn to the stars. A new theme needs one more folder in `year/` and a line in `YearEntry.tsx`.
+- The pictures are the user's, cut out and made small; the originals stay in `design/year/`, which git ignores. Retro's digits are Press Start 2P (OFL), as Pixelify Sans's are easy to take for one another.
 
 ### 28. Running low at home
 - From Receipts: how often each product is bought and when it was bought last, so "молоко: зазвичай раз на тиждень, востаннє 9 днів тому" shows before shopping, with a tap to add it to the shopping list.

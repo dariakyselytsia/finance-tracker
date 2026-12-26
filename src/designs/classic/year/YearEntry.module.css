@@ -1,0 +1,97 @@
+/* The way into «Рік у грошах»: a card with the year in large type behind it and a light passing over. */
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 92px;
+  overflow: hidden;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.year {
+  position: absolute;
+  right: 56px;
+  top: 50%;
+  translate: 0 -50%;
+  font: 800 92px/1 var(--h1-font, var(--font-body));
+  letter-spacing: -0.05em;
+  color: var(--accent);
+  opacity: 0.14;
+}
+.text {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+.text b {
+  font-size: 20px;
+  line-height: 1.15;
+}
+.text span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.play {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-content: center;
+  width: 46px;
+  height: 46px;
+  padding-left: 3px;
+  border-radius: var(--pill, 999px);
+  background: var(--accent-fill, var(--accent));
+  color: var(--on-accent);
+  animation: beat 2.4s ease-in-out infinite;
+}
+.entry > .play::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+  animation: ripple 2.4s ease-out infinite;
+}
+
+.waiting {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: rgba(12, 8, 12, 0.86);
+  color: #fff;
+  text-align: center;
+}
+.waiting span {
+  font-size: 44px;
+  animation: turn 2.4s ease-in-out infinite;
+}
+.waiting p {
+  margin: 0;
+}
+
+@keyframes beat {
+  50% {
+    scale: 1.08;
+  }
+}
+@keyframes ripple {
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(180deg) scale(1.15);
+  }
+}

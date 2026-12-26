@@ -253,7 +253,7 @@
 }
 
 /* Sheets: frosted, lit from the top in their Ledger's colour, the page blurred behind. */
-.classic[data-theme='plum'] [role='dialog'] {
+.classic[data-theme='plum'] [role='dialog']:not([data-show]) {
   background:
     radial-gradient(120% 40% at 50% 0%, color-mix(in oklab, var(--accent), transparent 86%), transparent 70%),
     linear-gradient(180deg, #211a27, #17121c);
@@ -261,7 +261,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, 0.7);
 }
-.classic[data-theme='plum'] [role='dialog']::before {
+.classic[data-theme='plum'] [role='dialog']:not([data-show])::before {
   content: '';
   position: static;
   display: block;
