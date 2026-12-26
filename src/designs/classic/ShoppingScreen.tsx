@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Firestore } from 'firebase/firestore';
+import { today } from '../../data/dates';
+import { everyLabel, hasRhythm, runningLow, snoozeUntil, type Snoozed } from '../../data/restock';
 import {
   addItem,
   clearBought,
@@ -10,6 +12,9 @@ import {
   updateItem,
   type ShoppingItem,
 } from '../../data/shopping';
+import type { Person } from '../../data/types';
+import { plural } from '../../data/words';
+import { usePricePoints } from '../../hooks/usePricePoints';
 import app from './App.module.css';
 import ledger from './Ledger.module.css';
 import styles from './Shopping.module.css';
@@ -17,7 +22,7 @@ import styles from './Shopping.module.css';
 type Load = { status: 'loading' } | { status: 'ready'; items: ShoppingItem[] } | { status: 'error'; message: string };
 
 /** The one Shopping list both people share. */
-export function ShoppingScreen({ db }: { db: Firestore }) {
+export function ShoppingScreen({ db, who }: { db: Firestore; who: Person }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [error, setError] = useState<string | null>(null);
 
@@ -86,7 +91,113 @@ export function ShoppingScreen({ db }: { db: Firestore }) {
           </>
         )}
       </section>
+
+      {load.status === 'ready' && (
+        <RunningLow db={db} who={who} items={items} onAdd={(name) => write(addItem(db, name, ''))} />
+      )}
     </div>
+  );
+}
+
+/** How many show before "ще …". */
+const LOW_SHOWN = 5;
+const SNOOZED = 'finance:stillhave';
+
+function readSnoozed(): Snoozed {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SNOOZED) ?? '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Snoozed) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** «Мабуть, закінчується»: products whose usual time between purchases has passed, to add with a tap. */
+function RunningLow({
+  db,
+  who,
+  items,
+  onAdd,
+}: {
+  db: Firestore;
+  who: Person;
+  items: readonly ShoppingItem[];
+  onAdd: (name: string) => void;
+}) {
+  const prices = usePricePoints(db, who);
+  const [snoozed, setSnoozed] = useState(readSnoozed);
+  const [all, setAll] = useState(false);
+  const now = today();
+  const points = prices.status === 'ready' ? prices.points : null;
+  const low = useMemo(
+    () =>
+      points
+        ? runningLow(
+            points,
+            now,
+            items.map((i) => i.text),
+            snoozed,
+          )
+        : [],
+    [points, now, items, snoozed],
+  );
+  // Only a help: with no history to read, the list is all there is.
+  if (!points) return null;
+  const shown = all ? low : low.slice(0, LOW_SHOWN);
+
+  const putOff = (p: (typeof low)[number]) => {
+    // What has come due again needn't be remembered.
+    const kept = Object.entries(snoozed).filter(([, until]) => until > now);
+    const next = { ...Object.fromEntries(kept), [p.key]: snoozeUntil(p, now) };
+    setSnoozed(next);
+    try {
+      localStorage.setItem(SNOOZED, JSON.stringify(next));
+    } catch {
+      // Storage blocked: put off until the page is opened again.
+    }
+  };
+
+  return (
+    <section className={app.card} data-ledger="shared">
+      <h2 className={app.cardTitle}>Мабуть, закінчується</h2>
+      {low.length === 0 ? (
+        <p className={app.muted}>
+          {hasRhythm(points, now)
+            ? 'Наче всього вистачає.'
+            : 'Коли продукт трапиться в Чеках у три різні дні, тут з’явиться підказка, що пора докупити.'}
+        </p>
+      ) : (
+        <ul className={styles.list}>
+          {shown.map((p) => (
+            <li key={p.key} className={styles.item}>
+              <span className={styles.low}>
+                {p.name}
+                <small>
+                  <span>{everyLabel(p.every)}</span>
+                  <span>востаннє {plural(p.since, 'день', 'дні', 'днів')} тому</span>
+                </small>
+              </span>
+              <button type="button" className={styles.clear} aria-label={`Ще є: ${p.name}`} onClick={() => putOff(p)}>
+                ще є
+              </button>
+              <button
+                type="button"
+                className={styles.addBtn}
+                aria-label={`Додати в список: ${p.name}`}
+                onClick={() => onAdd(p.name)}
+              >
+                +
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {low.length > LOW_SHOWN && (
+        <button type="button" className={styles.clear} onClick={() => setAll(!all)}>
+          {all ? 'менше' : `ще ${low.length - LOW_SHOWN}`}
+        </button>
+      )}
+    </section>
   );
 }
 

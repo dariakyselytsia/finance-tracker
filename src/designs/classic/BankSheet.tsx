@@ -13,6 +13,7 @@ import { fromWhose, owedFor, whoseOf, WHOSE, type Whose } from '../../data/split
 import { loadRecorded, saveBankRows } from '../../data/transactionStore';
 import { NOTE_MAX } from '../../data/transactions';
 import type { LedgerId, Person } from '../../data/types';
+import { plural } from '../../data/words';
 import { useModal } from '../../hooks/useModal';
 import { useOnline } from '../../hooks/useOnline';
 import { PERSON_MARK } from './people';
@@ -488,13 +489,6 @@ interface RowProps {
   categories: Category[];
   onChange: (change: (r: BankRow) => BankRow) => void;
   onValid: (ok: boolean) => void;
-}
-
-/** "1 витрата", "3 витрати", "12 витрат". */
-function plural(n: number, one: string, few: string, many: string): string {
-  const last = n % 10;
-  const teen = n % 100 >= 11 && n % 100 <= 14;
-  return `${n} ${!teen && last === 1 ? one : !teen && last >= 2 && last <= 4 ? few : many}`;
 }
 
 function RowEditor({ who, row, duplicate, categories, onChange, onValid }: RowProps) {

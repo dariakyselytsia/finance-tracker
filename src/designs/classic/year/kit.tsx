@@ -11,7 +11,10 @@ import {
 } from 'react';
 import { formatMoneyWhole, type Grosze } from '../../../data/money';
 import type { CharacterId, YearFacts, YearPart } from '../../../data/year';
+import { plural } from '../../../data/words';
 import base from './base.module.css';
+
+export { plural };
 
 /** Pieces every theme's «Рік у грошах» is built from. */
 
@@ -23,13 +26,6 @@ export const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').ma
 
 /** CSS custom properties in a style prop. */
 export const vars = (v: Record<`--${string}`, string | number>) => v as CSSProperties;
-
-/** "1 покупка", "3 покупки", "12 покупок". */
-export function plural(n: number, one: string, few: string, many: string): string {
-  const last = n % 10;
-  const teen = n % 100 >= 11 && n % 100 <= 14;
-  return `${n} ${!teen && last === 1 ? one : !teen && last >= 2 && last <= 4 ? few : many}`;
-}
 
 /** 0 to 1 over `ms` after `delay`, easing out. */
 export function useProgress(ms: number, delay = 0, run = true): number {

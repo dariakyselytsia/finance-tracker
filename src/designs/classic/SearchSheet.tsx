@@ -8,6 +8,7 @@ import { subscribeSearchLines } from '../../data/searchStore';
 import { subscribeVisible } from '../../data/transactionStore';
 import type { Transaction } from '../../data/transactions';
 import type { Person } from '../../data/types';
+import { plural } from '../../data/words';
 import { useModal } from '../../hooks/useModal';
 import { PERSON_MARK } from './people';
 import app from './App.module.css';
@@ -26,13 +27,6 @@ interface Props {
 }
 
 type Load<T> = T | null;
-
-/** "1 витрата", "3 витрати", "12 витрат". */
-function plural(n: number, one: string, few: string, many: string): string {
-  const last = n % 10;
-  const teen = n % 100 >= 11 && n % 100 <= 14;
-  return `${n} ${!teen && last === 1 ? one : !teen && last >= 2 && last <= 4 ? few : many}`;
-}
 
 /** A word long enough to search by, or any number. */
 const searchable = (q: string) => q.trim().length >= 2 || /\d/.test(q);

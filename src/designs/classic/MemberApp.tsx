@@ -166,7 +166,7 @@ export function MemberApp({
         ) : categories.status === 'loading' ? (
           <Loader />
         ) : screen === 'shopping' ? (
-          <ShoppingScreen db={db} />
+          <ShoppingScreen db={db} who={who} />
         ) : screen === 'debts' ? (
           <DebtsScreen db={db} who={who} />
         ) : screen === 'stats' ? (

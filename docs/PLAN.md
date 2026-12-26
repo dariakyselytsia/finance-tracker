@@ -220,9 +220,9 @@ Steps 21–36 came out of two brainstorms on 2026-12-11. The order is the user's
 - Every theme tells the year its own way, with its own art, transitions and things to touch, loaded only when opened: Noir an old magazine behind a lace curtain, Classic a keepsake album, Retro a computer of 2006, Matrix a break-in, Plum Glass chrome and glass, Sand & Dusk one day from dawn to the stars. A new theme needs one more folder in `year/` and a line in `YearEntry.tsx`.
 - The pictures are the user's, cut out and made small; the originals stay in `design/year/`, which git ignores. Retro's digits are Press Start 2P (OFL), as Pixelify Sans's are easy to take for one another.
 
-### 28. Running low at home
-- From Receipts: how often each product is bought and when it was bought last, so "молоко: зазвичай раз на тиждень, востаннє 9 днів тому" shows before shopping, with a tap to add it to the shopping list.
-- To settle first: which products count (bought at least three times), and where the hints show (the shopping list, a card).
+### 28. Running low at home ✓
+- «Мабуть, закінчується» under the Shopping list: products bought on at least three different days, once their usual time between purchases (the median) has passed: "Молоко: раз на тиждень, востаннє 9 днів тому". + puts one on the list; «ще є» hides it for half its usual time, on this device. The most overdue first, five before "ще …".
+- Worked out in `restock.ts` from the same history as prices: Receipt lines and products on Expenses, one's own, shared, and the other person's private purchases of the same products (only as "last bought", never whose). Left out: what is on the list already, bought or not, under a longer or shorter name too, and what hasn't been bought for three times its usual time and a week, as likely given up.
 
 ### 29. Shared wish list
 - Things to buy later ("пилосос ~800 zł"), each with a rough price, who wants it and how much is put aside; the price can be followed from Receipts when it is bought in a Store you scan; "купили" turns it into an Expense.
